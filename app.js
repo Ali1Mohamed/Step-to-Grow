@@ -1,374 +1,193 @@
 (() => {
   'use strict';
 
+  const DATA = window.STG_DATA || { EGYPT_GOVS: [], COUNTRIES: [], QUOTES: [], LANG_META: [], EXTRA_LANGS: {}, ACHIEVEMENTS: [] };
   const STORAGE_KEY = 'yawmi_dashboard_v2';
   const LEGACY_KEY = 'yawmi_dashboard_v1';
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
   const RING_CIRCUMFERENCE = 2 * Math.PI * 106;
+  const PRAYER_KEYS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+  const TREE_EMOJIS = ['🌲', '🌳', '🌴', '🌿', '🌸', '🍃', '🌵'];
 
-  // ---------- Full Arabic / English Dictionary ----------
-  const I18N = {
+  // ---------- I18N (Arabic, English + 4 extra languages via EXTRA_LANGS) ----------
+  const BASE_I18N = {
     ar: {
-      doc_title: 'يومي — داشبورد الحياة اليومية',
-      brand_name: 'يومي',
-      brand_sub: 'حياتك ومذاكرتك وميزانيتك',
-      nav_overview: 'نظرة عامة',
-      nav_prayer: 'الصلاة والورد',
-      nav_tasks: 'المهام',
-      nav_habits: 'العادات',
-      nav_pomodoro: 'المذاكرة والتركيز',
-      nav_expenses: 'المصاريف والتوفير',
-      nav_journal: 'المفكرة والعدّادات',
-      mob_home: 'الرئيسية', mob_prayer: 'الصلاة', mob_tasks: 'المهام',
-      mob_study: 'مذاكرة', mob_exp: 'مصاريف', mob_journal: 'مفكرة',
-      saved_local: 'محفوظ محلياً',
-      btn_themes: '🎨 الثيمات',
-      btn_quick_expense: '+ مصروف سريع',
-      demo_load: 'جرّب ببيانات تجريبية',
-      demo_reload: 'بيانات تجريبية',
-      next_prayer: 'الصلاة القادمة',
-      btn_track_prayers: 'تتبع الصلوات ←',
-      water_title: '💧 شرب المية اليوم',
-      cups: 'كوبايات',
-      kpi_tasks: 'مهام اليوم',
-      kpi_worship_habits: 'الصلوات والعادات',
-      kpi_today_exp: 'مصروف اليوم',
-      kpi_savings_left: 'المتبقي للتحويش',
-      kpi_today_total: 'إجمالي اليوم',
-      kpi_month_total: 'إجمالي الشهر',
-      kpi_top_cat: 'أكتر فئة صرف',
-      kpi_nospend: 'أيام بدون مصاريف',
-      ov_top_tasks: 'أهم مهام اليوم',
-      view_all: 'عرض الكل ←',
-      ov_quick_focus: 'مذاكرة وتركيز سريع',
-      open_player_timer: 'المشغّل والمؤقت ←',
-      ov_quick_prayers: 'صلوات اليوم السريعة',
-      wird_adhkar: 'الورد والأذكار ←',
-      ov_habits: 'عادات اليوم',
-      manage_habits: 'إدارة العادات ←',
-      ov_top_spending: 'أكتر حاجة بتصرف عليها',
-      details: 'التفاصيل ←',
-      ov_savings_jars: 'حصّالات التوفير',
-      manage_savings: 'إدارة التحويش ←',
-      ph_new_task: 'اكتب مهمة جديدة...',
-      prio_high: 'عالية', prio_medium: 'متوسطة', prio_low: 'منخفضة',
+      doc_title: 'Step to Grow — قَدَم', brand_sub: 'قَدَم • Qadam',
+      nav_overview: 'نظرة عامة', nav_prayer: 'الصلاة والورد', nav_tasks: 'المهام',
+      nav_schedule: 'جدول اليوم', nav_habits: 'العادات', nav_pomodoro: 'المذاكرة والموسيقى',
+      nav_expenses: 'المصاريف والتوفير', nav_growth: 'الإنجازات والتحديات', nav_journal: 'المفكرة والعدّادات',
+      mob_home: 'الرئيسية', mob_prayer: 'الصلاة', mob_tasks: 'المهام', mob_study: 'مذاكرة', mob_exp: 'مصاريف', mob_growth: 'إنجاز',
+      saved_local: 'محفوظ محلياً', btn_themes: '🎨 الثيمات', btn_quick_expense: '+ مصروف سريع',
+      demo_load: 'بيانات تجريبية', demo_reload: 'بيانات تجريبية',
+      daily_quote: '✨ نصيحة واقتباس اليوم', next_prayer: 'الصلاة القادمة', btn_track_prayers: 'تتبع الصلوات ←',
+      water_title: '💧 شرب المية اليوم', cups: 'كوبايات',
+      kpi_tasks: 'مهام اليوم', kpi_worship_habits: 'الصلوات والعادات', kpi_today_exp: 'مصروف اليوم', kpi_savings_left: 'المتبقي للتحويش',
+      kpi_today_total: 'إجمالي اليوم', kpi_month_total: 'إجمالي الشهر', kpi_top_cat: 'أكتر فئة صرف', kpi_nospend: 'أيام بدون مصاريف',
+      ov_top_tasks: 'أهم مهام اليوم', view_all: 'عرض الكل ←', ov_quick_focus: 'مذاكرة وتركيز سريع',
+      open_player_timer: 'المشغّل والمؤقت ←', ov_quick_prayers: 'صلوات اليوم السريعة', wird_adhkar: 'الورد والأذكار ←',
+      ov_habits: 'عادات اليوم', manage_habits: 'إدارة ←', ov_top_spending: 'أكتر حاجة بتصرف عليها',
+      details: 'التفاصيل ←', ov_savings_jars: 'حصّالات التوفير', manage_savings: 'إدارة التحويش ←',
+      ph_new_task: 'اكتب مهمة جديدة...', prio_high: 'عالية', prio_medium: 'متوسطة', prio_low: 'منخفضة',
       prio_high_full: 'أولوية عالية', prio_medium_full: 'أولوية متوسطة', prio_low_full: 'أولوية منخفضة',
-      add: 'إضافة', add_plus: '+ إضافة', save: 'حفظ', cancel: 'إلغاء', close: 'إغلاق', confirm: 'تأكيد',
-      clear: 'مسح', reset: 'تصفير', update: 'تحديث', disable: 'إيقاف',
-      today_timings: 'مواقيت اليوم',
-      refresh_timings: '🔄 تحديث المواقيت',
-      city_settings: '⚙️ المدينة وطريقة الحساب',
-      lbl_gov: 'المحافظة (مصر)', custom_city: 'مدينة أخرى (يدوي)',
-      lbl_city: 'المدينة / المحافظة', lbl_country: 'الدولة', lbl_method: 'طريقة الحساب',
-      method_5: 'الهيئة المصرية العامة للمساحة', method_4: 'أم القرى (مكة المكرمة)',
-      method_3: 'رابطة العالم الإسلامي', method_8: 'الخليج / دبي',
-      method_2: 'أمريكا الشمالية (ISNA)', method_1: 'كراتشي',
-      lbl_alert_min: 'تنبيه قبل الأذان بـ (دقائق)', lbl_offset_min: 'تعديل يدوي لفارق الدقائق',
-      save_fetch: 'حفظ وجلب المواقيت',
-      prayer_week_title: 'تتبع الصلوات (آخر 7 أيام)',
-      week_commit: 'التزام الأسبوع:',
-      quran_title: '📖 الورد اليومي للقرآن',
-      pages_today: 'صفحة اليوم',
-      juz_btn: 'جزء (20 ص)',
-      khatmah_total: 'إجمالي الختمة الحالية:',
-      daily_target: 'هدفي اليومي:',
-      new_khatmah: 'بدء ختمة جديدة',
-      khatmah_pct: 'من الختمة',
-      tasbeeh_title: '📿 السبحة الإلكترونية',
-      open_target: 'مفتوح',
-      target_lbl: 'الهدف:',
-      tasbeeh_total_lbl: 'إجمالي تسبيحاتك المحفوظة:',
-      adhkar_title: 'أذكار الصباح والمساء',
-      adhkar_morning: 'أذكار الصباح', adhkar_evening: 'أذكار المساء',
-      reset_adhkar: 'تصفير عدّاد الأذكار لليوم',
-      ph_task_full: 'إيه المهمة اللي عايز تنجزها؟',
-      ph_tag: 'تصنيف (شغل/شخصي)',
-      add_task: '+ إضافة مهمة',
-      filter_all: 'الكل', filter_today: 'اليوم', filter_active: 'قيد التنفيذ',
-      filter_done: 'مكتملة', filter_high: 'عالية فقط',
-      clear_done: 'مسح المكتملة',
-      ph_habit: 'اسم العادة اليومية (مثلاً: قراءة 15 دقيقة)',
-      add_habit: '+ إضافة عادة',
-      habits_empty: 'مفيش عادات مضافة لسه — ابدأ بعادة واحدة بسيطة!',
-      mode_focus: 'تركيز', mode_short: 'راحة قصيرة', mode_long: 'راحة طويلة',
-      lbl_subject: 'المادة / المجال:', lbl_linked_task: 'المهمة المرتبطة:',
-      no_linked_task: '— بدون ربط بمهمة —',
-      btn_start: 'ابدأ', btn_pause: 'إيقاف مؤقت', btn_stop_short: 'إيقاف',
+      add: 'إضافة', add_plus: '+ إضافة', save: 'حفظ', cancel: 'إلغاء', close: 'إغلاق', confirm: 'تأكيد', clear: 'مسح', reset: 'تصفير', disable: 'إيقاف',
+      today_timings: 'مواقيت اليوم', refresh_timings: '🔄 تحديث', city_settings: '⚙️ الدولة والمدينة',
+      lbl_country_pick: 'الدولة (كل الدول)', lbl_gov: 'المحافظة (مصر)', lbl_city: 'المدينة (يدوي)', lbl_country: 'اسم الدولة',
+      lbl_method: 'طريقة الحساب', method_5: 'الهيئة المصرية للمساحة', method_4: 'أم القرى (مكة)',
+      method_3: 'رابطة العالم الإسلامي', method_8: 'الخليج / دبي', method_2: 'ISNA', method_1: 'كراتشي', method_13: 'ديانت (تركيا)',
+      lbl_alert_min: 'تنبيه (د)', lbl_offset_min: 'فارق (د)', save_fetch: 'حفظ وجلب المواقيت',
+      prayer_week_title: 'تتبع الصلوات (آخر 7 أيام)', week_commit: 'التزام الأسبوع:',
+      quran_title: '📖 الورد اليومي للقرآن', pages_today: 'صفحة اليوم', juz_btn: 'جزء (20 ص)',
+      khatmah_total: 'إجمالي الختمة:', daily_target: 'هدفي اليومي:', new_khatmah: 'ختمة جديدة', khatmah_pct: 'من الختمة',
+      tasbeeh_title: '📿 السبحة الإلكترونية', open_target: 'مفتوح', target_lbl: 'الهدف:', tasbeeh_total_lbl: 'الإجمالي المحفوظ:',
+      adhkar_title: 'أذكار الصباح والمساء', adhkar_morning: 'أذكار الصباح', adhkar_evening: 'أذكار المساء', reset_adhkar: 'تصفير الأذكار لليوم',
+      ph_task_full: 'إيه المهمة اللي عايز تنجزها؟', ph_tag: 'تصنيف', add_task: '+ إضافة مهمة',
+      filter_all: 'الكل', filter_today: 'اليوم', filter_active: 'قيد التنفيذ', filter_done: 'مكتملة', filter_high: 'عالية فقط', clear_done: 'مسح المكتملة',
+      schedule_title: '📅 تقسيم ساعات اليوم (Time Blocking)', schedule_sub: 'اكتب خطتك في كل ساعة (مذاكرة، شغل، صلاة، راحة) وتتحفظ تلقائياً.', clear_day: 'مسح اليوم',
+      ph_habit: 'اسم العادة اليومية', add_habit: '+ إضافة عادة', habits_empty: 'مفيش عادات مضافة لسه!',
+      mode_focus: 'تركيز', mode_short: 'راحة قصيرة', mode_long: 'راحة طويلة', lbl_subject: 'المادة:', lbl_linked_task: 'المهمة:',
+      no_linked_task: '— بدون ربط بمهمة —', btn_start: 'ابدأ', btn_pause: 'إيقاف مؤقت', btn_stop_short: 'إيقاف',
       reset_btn: 'إعادة', skip_btn: 'تخطي',
-      yt_auto_lbl: 'تشغيل قائمة اليوتيوب تلقائياً مع المذاكرة وإيقافها في الراحة',
+      yt_auto_lbl: 'تشغيل الموسيقى تلقائياً مع المذاكرة وإيقافها في الراحة',
+      strict_forest_lbl: 'وضع شجرة التركيز الصارم (تذبل الشجرة لو استسلمت بدري)',
       pomo_sound_lbl: 'صوت تنبيه عند انتهاء الجلسة',
-      yt_title: '🎵 قائمة المذاكرة (YouTube)', yt_open: 'فتح في يوتيوب ↗',
+      music_hub_title: '🎧 مشغّل الموسيقى (Spotify / YouTube / الكل)', yt_open: 'فتح خارجياً ↗',
       yt_file_title: 'لتشغيل يوتيوب بدون الخطأ 153',
-      yt_file_desc: 'متصفحات الويب بتمنع تضمين يوتيوب عند فتح الملف مباشرة من file://. شغّل الداشبورد من ملف Start-Yawmi.bat وهتشتغل القائمة جوه الصفحة تلقائياً!',
-      yt_open_now: 'افتح القائمة في يوتيوب الآن ↗',
-      yt_helper: 'شغّل الداشبورد من Start-Yawmi.bat لتعمل القائمة تلقائياً بدون الخطأ 153.',
-      yt_helper_http: 'القائمة مدمجة عبر السيرفر المحلي وجاهزة للتشغيل التلقائي مع المؤقت ✅',
-      ph_yt_url: 'رابط أو ID قائمة يوتيوب',
-      ambient_title: '🌧 أصوات تركيز بدون نت',
-      amb_off: 'إيقاف', amb_rain: '🌧 مطر هادي', amb_brown: '🌊 ضوضاء دافئة', amb_wind: '🍃 هواء/موج',
-      volume: 'مستوى الصوت',
-      study_week_title: 'إحصائيات المذاكرة الأسبوعية',
-      sessions_today: 'جلسات اليوم', minutes_today: 'دقايق اليوم', sessions_total: 'إجمالي الجلسات',
-      subjects_title: 'مواد المذاكرة', ph_subject: 'أضف مادة (برمجة، فيزياء...)',
-      timer_durations: 'إعدادات مدد المؤقت',
-      dur_focus: 'تركيز (د)', dur_short: 'راحة قصيرة', dur_long: 'راحة طويلة',
-      export_csv: 'تصدير CSV (Excel)',
-      add_exp_title: 'تسجيل مصروف في ثواني',
-      amount: 'المبلغ', category: 'الفئة', note: 'ملاحظة', note_opt: 'ملاحظة (اختياري)',
-      ph_exp_note: 'غداء، مواصلات، قهوة', date: 'التاريخ', action: 'إجراء',
+      yt_file_desc: 'افتح التطبيق عبر Start-Yawmi.bat أو من رابط GitHub Pages (HTTPS) عشان يشتغل المشغّل جوه الصفحة!',
+      yt_open_now: 'فتح القائمة الآن ↗', ph_music_url: 'الصق رابط بلاي ليست Spotify / YouTube / SoundCloud...', load_save: 'تشغيل وحفظ',
+      ambient_title: '🌧 أصوات تركيز بدون نت', amb_off: 'إيقاف', amb_rain: '🌧 مطر', amb_brown: '🌊 ضوضاء دافئة', amb_wind: '🍃 هواء', volume: 'مستوى الصوت',
+      forest_title: '🌳 حديقة التركيز الخاصة بك (Focus Forest)',
+      study_week_title: 'إحصائيات المذاكرة الأسبوعية', sessions_today: 'جلسات اليوم', minutes_today: 'دقايق اليوم', sessions_total: 'الإجمالي',
+      subjects_title: 'مواد المذاكرة', ph_subject: 'أضف مادة...', timer_durations: 'إعدادات مدد المؤقت', dur_focus: 'تركيز (د)', dur_short: 'راحة قصيرة', dur_long: 'راحة طويلة',
+      export_csv: 'تصدير CSV (Excel)', add_exp_title: 'تسجيل مصروف في ثواني', amount: 'المبلغ', category: 'الفئة', note: 'ملاحظة', note_opt: 'ملاحظة', ph_exp_note: 'غداء، مواصلات', date: 'التاريخ', action: 'إجراء',
       log_expense: '+ تسجيل المصروف', save_edit: 'حفظ التعديل', cancel_edit: 'إلغاء التعديل',
-      budget_plan_title: 'خطة الميزانية والتوفير الشهري',
-      savings_mechanism: 'آلية التحويش',
-      monthly_income: 'الدخل الشهري', savings_target_lbl: 'هدف التحويش الشهري',
-      fixed: 'مبلغ', quick_rule: 'قاعدة سريعة:', save_plan: 'حفظ خطة الشهر',
-      six_month_title: 'مقارنة آخر 6 شهور (المصاريف مقابل التوفير المتوقع)',
-      legend_exp: 'المصاريف', legend_save: 'التوفير المتوقع',
-      donut_title: 'توزيع المصاريف حسب الفئة',
-      goals_title: 'حصّالات وأهداف التوفير', new_goal: '+ هدف جديد',
-      goal_name: 'اسم الهدف', goal_target: 'المبلغ المطلوب', goal_saved: 'محوّش حالياً', icon: 'أيقونة',
-      bills_title: '🧾 الفواتير والاشتراكات الثابتة الشهرية', new_bill: '+ فاتورة ثابتة',
-      bill_name: 'اسم الفاتورة', bill_day: 'يوم الاستحقاق',
-      history_title: 'سجل مصاريف الشهر', ph_search: 'ابحث بملاحظة أو مبلغ...',
-      expenses_empty: 'مفيش مصاريف مسجلة في الشهر ده لسه.',
-      journal_title: '📝 مفكرة وتقييم اليوم',
-      mood_lbl: 'مزاجك / طاقتك النهارده',
+      budget_plan_title: 'خطة الميزانية والتوفير الشهري', savings_mechanism: 'آلية التحويش', monthly_income: 'الدخل الشهري', savings_target_lbl: 'هدف التحويش', fixed: 'مبلغ', quick_rule: 'قاعدة:', save_plan: 'حفظ خطة الشهر',
+      six_month_title: 'مقارنة آخر 6 شهور', legend_exp: 'المصاريف', legend_save: 'التوفير', donut_title: 'توزيع المصاريف حسب الفئة',
+      goals_title: 'حصّالات التوفير', new_goal: '+ هدف جديد', goal_name: 'اسم الهدف', goal_target: 'المبلغ المطلوب', goal_saved: 'محوّش حالياً', icon: 'أيقونة',
+      bills_title: '🧾 الفواتير والاشتراكات (كاشف التسريب)', new_bill: '+ فاتورة', bill_name: 'الاسم', bill_day: 'اليوم',
+      debts_title: '🤝 الديون والسلف (ليك وعليك)', new_debt: '+ سلفة', person_name: 'اسم الشخص', debt_type: 'النوع', owed_to_me: 'فلوس ليا', i_owe: 'فلوس عليّا',
+      history_title: 'سجل مصاريف الشهر', ph_search: 'ابحث...', expenses_empty: 'مفيش مصاريف مسجلة في الشهر ده.',
+      download_png: '📸 تحميل بطاقة إنجازك (PNG)', print_pdf: '🖨 تقرير PDF / طباعة',
+      heatmap_title: '🟩 خريطة الحرارة السنوية للالتزام (Heatmap)', badges_title: '🏆 أوسمة الاجتهاد والمثابرة',
+      challenges_title: '🤝 تحديات بينك وبين صحابك (رابط مشاركة)', new_challenge: '+ تحدي جديد',
+      ch_name: 'اسم التحدي', ch_type: 'نوع القياس', ch_goal: 'الهدف الرقمي', create_challenge: 'إنشاء التحدي وتوليد الرابط',
+      ch_prayers: 'صلوات مسجلة', ch_study: 'دقائق مذاكرة', ch_quran: 'صفحات قرآن', ch_tasks: 'مهام منجزة', ch_habits: 'إنجازات عادات',
+      journal_title: '📝 مفكرة وتقييم اليوم', mood_lbl: 'مزاجك / طاقتك',
       mood_fire: '🔥 حماس', mood_happy: '😄 مبسوط', mood_good: '🙂 تمام', mood_ok: '😐 عادي', mood_tired: '😓 مضغوط',
-      win_lbl: 'أهم حاجة أنجزتها النهارده', tomorrow_lbl: 'ملاحظة / خطة لبكرة',
-      save_journal: 'حفظ تقييم اليوم',
-      countdowns_title: '⏳ العدّادات التنازلية المهمة',
-      cd_title_lbl: 'الحدث / الهدف', add_cd: '+ إضافة عدّاد',
-      journal_archive_title: 'أرشيف المفكرة (آخر التدوينات)',
-      settings_title: 'الإعدادات واللغة والثيمات',
-      lbl_lang: 'اللغة / Language', lbl_currency: 'العملة',
-      choose_theme: 'اختر الثيم',
-      lbl_budget_alert: 'تنبيه الميزانية (%)', lbl_water_target: 'هدف المية (كوبايات)',
-      save_settings: 'حفظ الإعدادات',
-      pin_settings_title: 'قفل الخصوصية (PIN)',
-      pin_on: 'القفل مفعّل حالياً ✅', pin_off: 'القفل غير مفعّل حالياً.',
-      ph_pin: '4 أرقام جديدة', enable_pin: 'تفعيل / تغيير',
-      backup_title: 'النسخ الاحتياطي (محلي)',
-      export_json: 'تصدير نسخة (JSON)', import_json: 'استرجاع نسخة (JSON)',
-      reset_all: 'مسح كل البيانات',
-      quick_exp_title: 'إضافة مصروف سريع',
-      cmd_title: '⚡ أوامر وانتقال سريع (Ctrl+K)', ph_cmd: 'اكتب اسم صفحة أو إجراء...',
-      pin_title: 'داشبورد يومي مقفول', pin_sub: 'أدخل الرقم السري المكوّن من 4 أرقام',
-      pin_wrong: 'الرقم السري غير صحيح',
+      win_lbl: 'أهم حاجة أنجزتها', tomorrow_lbl: 'خطة بكرة', save_journal: 'حفظ تقييم اليوم',
+      countdowns_title: '⏳ العدّادات التنازلية', cd_title_lbl: 'الحدث', add_cd: '+ عدّاد', journal_archive_title: 'أرشيف المفكرة',
+      settings_title: 'الإعدادات والبلد والثيمات والخلفيات', lbl_username: 'اسمك (لبطاقة الإنجاز)', lbl_lang: 'اللغة / Language', lbl_currency: 'العملة',
+      choose_bg: 'خلفية متحركة (Particles)', bg_fireflies: '✨ جزيئات متطايرة', bg_stars: '🌌 نجوم ليلية', bg_constellation: '🕸 شبكة ذكية',
+      bg_bubbles: '🫧 فقاعات ناعمة', bg_rain: '🌧 مطر هادي', bg_none: 'ثابت',
+      choose_theme: 'اختر الثيم', lbl_budget_alert: 'تنبيه الميزانية (%)', lbl_water_target: 'هدف المية (كوبايات)', save_settings: 'حفظ الإعدادات',
+      pin_settings_title: 'قفل الخصوصية (PIN)', pin_on: 'القفل مفعّل ✅', pin_off: 'القفل غير مفعّل.', ph_pin: '4 أرقام', enable_pin: 'تفعيل',
+      backup_title: 'النسخ الاحتياطي (محلي)', export_json: 'تصدير JSON', import_json: 'استرجاع JSON', reset_all: 'مسح كل البيانات',
+      quick_exp_title: 'إضافة مصروف سريع', cmd_title: '⚡ أوامر سريعة (Ctrl+K)', ph_cmd: 'ابحث عن صفحة أو إجراء...',
+      pin_title: 'Step to Grow مقفول', pin_sub: 'أدخل الرقم السري المكوّن من 4 أرقام', pin_wrong: 'الرقم السري غير صحيح',
       months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
       days: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
       today_word: 'اليوم', am: 'ص', pm: 'م',
       prayers: { Fajr: 'الفجر', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء' },
-      cats: {
-        food: 'أكل وشرب', transport: 'مواصلات', bills: 'فواتير والتزامات', shopping: 'تسوق ولبس',
-        health: 'صحة وأدوية', fun: 'خروجات وترفيه', edu: 'تعليم وكورسات', other: 'أخرى',
-      },
-      themes: {
-        light: 'فاتح كلاسيكي', dark: 'داكن ليلي', emerald: 'زمردي هادي',
-        warm: 'دافئ / ورقي', ocean: 'أزرق محيطي', amoled: 'أسود AMOLED',
-      },
-      all_cats: 'كل الفئات',
-      total_word: 'الإجمالي',
-      done_word: 'تمت ✓', next_word: 'القادمة', log_word: 'سجّلها',
-      paid_word: 'مدفوعة ✓', pay_bill_btn: 'سجّلها كمصروف',
-      deposit_btn: '+ إيداع', withdraw_btn: '- سحب',
-      transfer_btn: 'تحويل للتحويش',
-      completed_pct: '% منجز',
-      no_tasks_ov: 'مفيش مهام لسه — أضف أول مهمة فوق ✨',
-      no_tasks_list: 'لا توجد مهام في هذا القسم.',
-      no_habits_ov: 'مفيش عادات مضافة لسه.',
-      no_exp_ov: 'مفيش مصاريف مسجلة الشهر ده لسه.',
-      no_goals_ov: 'اعمل أول حصّالة توفير من صفحة المصاريف.',
-      no_goals_list: 'مفيش أهداف تحويش لسه — اعمل أول حصّالة!',
-      no_bills: 'سجّل فواتيرك الثابتة (نت، إيجار، جيم، اشتراكات) عشان يفكرك بيها كل شهر.',
-      no_study: 'ابدأ أول جلسة مذاكرة عشان تظهر إحصائيات الأسبوع هنا.',
-      no_journal: 'مفيش تدوينات لسه — اكتب تقييمك لليوم واحفظه.',
-      no_cd: 'مفيش عدّادات مضافة لسه.',
-      hrs: 'ساعة', min_s: 'د', day_s: 'يوم',
-      of: 'من', left_word: 'متبقي:',
-      income_word: 'الدخل', savings_word: 'التحويش', spendable_word: 'متاح للصرف',
+      cats: { food: 'أكل وشرب', transport: 'مواصلات', bills: 'فواتير', shopping: 'تسوق', health: 'صحة', fun: 'ترفيه', edu: 'تعليم', other: 'أخرى' },
+      themes: { light: 'فاتح كلاسيكي', dark: 'داكن ليلي', emerald: 'زمردي هادي', warm: 'دافئ / ورقي', ocean: 'أزرق محيطي', amoled: 'أسود AMOLED' },
+      all_cats: 'كل الفئات', total_word: 'الإجمالي', done_word: 'تمت ✓', next_word: 'القادمة', log_word: 'سجّلها',
+      paid_word: 'مدفوعة ✓', pay_bill_btn: 'سجّلها كمصروف', deposit_btn: '+ إيداع', withdraw_btn: '- سحب', transfer_btn: 'تحويل للتحويش',
+      completed_pct: '% منجز', of: 'من', left_word: 'متبقي:', hrs: 'ساعة', min_s: 'د', day_s: 'يوم',
+      income_word: 'الدخل', savings_word: 'التحويش', spendable_word: 'متاح للصرف', custom_city: 'مدينة أخرى (يدوي)',
     },
     en: {
-      doc_title: 'Yawmi — Personal Daily Dashboard',
-      brand_name: 'Yawmi',
-      brand_sub: 'Life, Study & Budget',
-      nav_overview: 'Overview',
-      nav_prayer: 'Prayer & Adhkar',
-      nav_tasks: 'Tasks',
-      nav_habits: 'Habits',
-      nav_pomodoro: 'Study & Focus',
-      nav_expenses: 'Expenses & Savings',
-      nav_journal: 'Journal & Timers',
-      mob_home: 'Home', mob_prayer: 'Prayer', mob_tasks: 'Tasks',
-      mob_study: 'Study', mob_exp: 'Budget', mob_journal: 'Journal',
-      saved_local: 'Saved locally',
-      btn_themes: '🎨 Themes',
-      btn_quick_expense: '+ Quick Expense',
-      demo_load: 'Load Demo Data',
-      demo_reload: 'Demo Data',
-      next_prayer: 'Next Prayer',
-      btn_track_prayers: 'Track Prayers →',
-      water_title: '💧 Water Intake Today',
-      cups: 'cups',
-      kpi_tasks: 'Today Tasks',
-      kpi_worship_habits: 'Prayers & Habits',
-      kpi_today_exp: 'Spent Today',
-      kpi_savings_left: 'Projected Savings',
-      kpi_today_total: 'Today Total',
-      kpi_month_total: 'Month Total',
-      kpi_top_cat: 'Top Category',
-      kpi_nospend: 'No-Spend Days',
-      ov_top_tasks: 'Priority Tasks',
-      view_all: 'View all →',
-      ov_quick_focus: 'Quick Focus Session',
-      open_player_timer: 'Open Player →',
-      ov_quick_prayers: 'Today’s Prayers',
-      wird_adhkar: 'Wird & Adhkar →',
-      ov_habits: 'Daily Habits',
-      manage_habits: 'Manage →',
-      ov_top_spending: 'Top Spending Categories',
-      details: 'Details →',
-      ov_savings_jars: 'Savings Jars',
-      manage_savings: 'Manage →',
-      ph_new_task: 'Add a new task...',
-      prio_high: 'High', prio_medium: 'Medium', prio_low: 'Low',
+      doc_title: 'Step to Grow — Qadam', brand_sub: 'Qadam • قَدَم',
+      nav_overview: 'Overview', nav_prayer: 'Prayer & Adhkar', nav_tasks: 'Tasks',
+      nav_schedule: 'Day Schedule', nav_habits: 'Habits', nav_pomodoro: 'Study & Music',
+      nav_expenses: 'Budget & Savings', nav_growth: 'Growth & Badges', nav_journal: 'Journal & Timers',
+      mob_home: 'Home', mob_prayer: 'Prayer', mob_tasks: 'Tasks', mob_study: 'Study', mob_exp: 'Budget', mob_growth: 'Growth',
+      saved_local: 'Saved locally', btn_themes: '🎨 Themes', btn_quick_expense: '+ Quick Expense',
+      demo_load: 'Demo Data', demo_reload: 'Demo Data',
+      daily_quote: '✨ Daily Quote & Tip', next_prayer: 'Next Prayer', btn_track_prayers: 'Track Prayers →',
+      water_title: '💧 Water Intake Today', cups: 'cups',
+      kpi_tasks: 'Today Tasks', kpi_worship_habits: 'Prayers & Habits', kpi_today_exp: 'Spent Today', kpi_savings_left: 'Projected Savings',
+      kpi_today_total: 'Today Total', kpi_month_total: 'Month Total', kpi_top_cat: 'Top Category', kpi_nospend: 'No-Spend Days',
+      ov_top_tasks: 'Priority Tasks', view_all: 'View all →', ov_quick_focus: 'Quick Focus',
+      open_player_timer: 'Open Player →', ov_quick_prayers: 'Today’s Prayers', wird_adhkar: 'Adhkar →',
+      ov_habits: 'Daily Habits', manage_habits: 'Manage →', ov_top_spending: 'Top Spending',
+      details: 'Details →', ov_savings_jars: 'Savings Jars', manage_savings: 'Manage →',
+      ph_new_task: 'Add a new task...', prio_high: 'High', prio_medium: 'Medium', prio_low: 'Low',
       prio_high_full: 'High Priority', prio_medium_full: 'Medium Priority', prio_low_full: 'Low Priority',
-      add: 'Add', add_plus: '+ Add', save: 'Save', cancel: 'Cancel', close: 'Close', confirm: 'Confirm',
-      clear: 'Clear', reset: 'Reset', update: 'Update', disable: 'Disable',
-      today_timings: 'Today’s Timings',
-      refresh_timings: '🔄 Refresh Timings',
-      city_settings: '⚙️ City & Method',
-      lbl_gov: 'Governorate (Egypt)', custom_city: 'Other city (custom)',
-      lbl_city: 'City / Governorate', lbl_country: 'Country', lbl_method: 'Calculation Method',
-      method_5: 'Egyptian General Authority of Survey', method_4: 'Umm Al-Qura (Makkah)',
-      method_3: 'Muslim World League', method_8: 'Gulf Region',
-      method_2: 'ISNA (North America)', method_1: 'Karachi',
-      lbl_alert_min: 'Alert before Adhan (min)', lbl_offset_min: 'Manual minute offset',
-      save_fetch: 'Save & Fetch',
-      prayer_week_title: 'Prayer Tracker (Last 7 Days)',
-      week_commit: 'Weekly rate:',
-      quran_title: '📖 Daily Quran Reading',
-      pages_today: 'pages today',
-      juz_btn: '1 Juz (20p)',
-      khatmah_total: 'Current Khatmah:',
-      daily_target: 'Daily target:',
-      new_khatmah: 'Start New Khatmah',
-      khatmah_pct: 'of Khatmah',
-      tasbeeh_title: '📿 Digital Tasbeeh',
-      open_target: 'Open',
-      target_lbl: 'Target:',
-      tasbeeh_total_lbl: 'Total saved tasbeeh:',
-      adhkar_title: 'Morning & Evening Adhkar',
-      adhkar_morning: 'Morning', adhkar_evening: 'Evening',
-      reset_adhkar: 'Reset today’s Adhkar',
-      ph_task_full: 'What do you want to get done?',
-      ph_tag: 'Tag (work/personal)',
-      add_task: '+ Add Task',
-      filter_all: 'All', filter_today: 'Today', filter_active: 'Active',
-      filter_done: 'Completed', filter_high: 'High Only',
-      clear_done: 'Clear Done',
-      ph_habit: 'Habit name (e.g., Read 15 min)',
-      add_habit: '+ Add Habit',
-      habits_empty: 'No habits yet — start with one small daily habit!',
-      mode_focus: 'Focus', mode_short: 'Short Break', mode_long: 'Long Break',
-      lbl_subject: 'Subject:', lbl_linked_task: 'Linked Task:',
-      no_linked_task: '— No linked task —',
-      btn_start: 'Start', btn_pause: 'Pause', btn_stop_short: 'Pause',
+      add: 'Add', add_plus: '+ Add', save: 'Save', cancel: 'Cancel', close: 'Close', confirm: 'Confirm', clear: 'Clear', reset: 'Reset', disable: 'Disable',
+      today_timings: 'Today’s Timings', refresh_timings: '🔄 Refresh', city_settings: '⚙️ Country & City',
+      lbl_country_pick: 'Country (World)', lbl_gov: 'Governorate (Egypt)', lbl_city: 'City (custom)', lbl_country: 'Country Name',
+      lbl_method: 'Method', method_5: 'Egyptian Survey Authority', method_4: 'Umm Al-Qura',
+      method_3: 'Muslim World League', method_8: 'Gulf Region', method_2: 'ISNA', method_1: 'Karachi', method_13: 'Diyanet (Turkey)',
+      lbl_alert_min: 'Alert (m)', lbl_offset_min: 'Offset (m)', save_fetch: 'Save & Fetch',
+      prayer_week_title: 'Prayer Tracker (Last 7 Days)', week_commit: 'Weekly rate:',
+      quran_title: '📖 Daily Quran Reading', pages_today: 'pages today', juz_btn: '1 Juz (20p)',
+      khatmah_total: 'Current Khatmah:', daily_target: 'Daily target:', new_khatmah: 'New Khatmah', khatmah_pct: 'of Khatmah',
+      tasbeeh_title: '📿 Digital Tasbeeh', open_target: 'Open', target_lbl: 'Target:', tasbeeh_total_lbl: 'Total saved:',
+      adhkar_title: 'Morning & Evening Adhkar', adhkar_morning: 'Morning', adhkar_evening: 'Evening', reset_adhkar: 'Reset today’s Adhkar',
+      ph_task_full: 'What do you want to get done?', ph_tag: 'Tag', add_task: '+ Add Task',
+      filter_all: 'All', filter_today: 'Today', filter_active: 'Active', filter_done: 'Done', filter_high: 'High Only', clear_done: 'Clear Done',
+      schedule_title: '📅 Daily Time Blocking Schedule', schedule_sub: 'Plan each hour (study, work, prayer, rest). Saves automatically.', clear_day: 'Clear Day',
+      ph_habit: 'Habit name', add_habit: '+ Add Habit', habits_empty: 'No habits yet!',
+      mode_focus: 'Focus', mode_short: 'Short Break', mode_long: 'Long Break', lbl_subject: 'Subject:', lbl_linked_task: 'Task:',
+      no_linked_task: '— No linked task —', btn_start: 'Start', btn_pause: 'Pause', btn_stop_short: 'Pause',
       reset_btn: 'Reset', skip_btn: 'Skip',
-      yt_auto_lbl: 'Auto-play YouTube playlist on Focus & pause on break',
-      pomo_sound_lbl: 'Play chime sound when session finishes',
-      yt_title: '🎵 Study Playlist (YouTube)', yt_open: 'Open on YouTube ↗',
+      yt_auto_lbl: 'Auto-play music on Focus & pause on break',
+      strict_forest_lbl: 'Strict Focus Forest mode (sprout wilts if you quit early)',
+      pomo_sound_lbl: 'Chime sound on session end',
+      music_hub_title: '🎧 Music Hub (Spotify / YouTube / All)', yt_open: 'Open External ↗',
       yt_file_title: 'Play YouTube without Error 153',
-      yt_file_desc: 'Browsers block YouTube embeds from local file:// URLs. Launch the app via Start-Yawmi.bat and your playlist will play inside this card!',
-      yt_open_now: 'Open Playlist on YouTube ↗',
-      yt_helper: 'Launch via Start-Yawmi.bat to play embedded YouTube without Error 153.',
-      yt_helper_http: 'Embedded via local server — ready for auto-play with Pomodoro ✅',
-      ph_yt_url: 'YouTube playlist URL or ID',
-      ambient_title: '🌧 Offline Focus Sounds',
-      amb_off: 'Off', amb_rain: '🌧 Soft Rain', amb_brown: '🌊 Warm Noise', amb_wind: '🍃 Wind / Waves',
-      volume: 'Volume',
-      study_week_title: 'Weekly Study Stats',
-      sessions_today: 'Sessions Today', minutes_today: 'Minutes Today', sessions_total: 'Total Sessions',
-      subjects_title: 'Study Subjects', ph_subject: 'Add subject (Code, Physics...)',
-      timer_durations: 'Timer Durations',
-      dur_focus: 'Focus (m)', dur_short: 'Short Break', dur_long: 'Long Break',
-      export_csv: 'Export CSV (Excel)',
-      add_exp_title: 'Quick Add Expense',
-      amount: 'Amount', category: 'Category', note: 'Note', note_opt: 'Note (optional)',
-      ph_exp_note: 'Lunch, commute, coffee', date: 'Date', action: 'Action',
+      yt_file_desc: 'Launch via Start-Yawmi.bat or GitHub Pages (HTTPS) to play embedded YouTube smoothly!',
+      yt_open_now: 'Open Playlist Now ↗', ph_music_url: 'Paste Spotify / YouTube / SoundCloud playlist URL...', load_save: 'Load & Save',
+      ambient_title: '🌧 Offline Focus Sounds', amb_off: 'Off', amb_rain: '🌧 Rain', amb_brown: '🌊 Warm Noise', amb_wind: '🍃 Wind', volume: 'Volume',
+      forest_title: '🌳 Your Focus Forest Garden',
+      study_week_title: 'Weekly Study Stats', sessions_today: 'Today', minutes_today: 'Minutes', sessions_total: 'Total',
+      subjects_title: 'Study Subjects', ph_subject: 'Add subject...', timer_durations: 'Timer Durations', dur_focus: 'Focus (m)', dur_short: 'Short', dur_long: 'Long',
+      export_csv: 'Export CSV (Excel)', add_exp_title: 'Quick Add Expense', amount: 'Amount', category: 'Category', note: 'Note', note_opt: 'Note', ph_exp_note: 'Lunch, commute', date: 'Date', action: 'Action',
       log_expense: '+ Add Expense', save_edit: 'Save Changes', cancel_edit: 'Cancel Edit',
-      budget_plan_title: 'Monthly Budget & Savings Plan',
-      savings_mechanism: 'Savings Rule',
-      monthly_income: 'Monthly Income', savings_target_lbl: 'Monthly Savings Goal',
-      fixed: 'Fixed', quick_rule: 'Quick rule:', save_plan: 'Save Plan',
-      six_month_title: 'Last 6 Months (Expenses vs Projected Savings)',
-      legend_exp: 'Expenses', legend_save: 'Projected Savings',
-      donut_title: 'Spending by Category',
-      goals_title: 'Savings Jars & Goals', new_goal: '+ New Goal',
-      goal_name: 'Goal name', goal_target: 'Target amount', goal_saved: 'Saved so far', icon: 'Icon',
-      bills_title: '🧾 Recurring Monthly Bills', new_bill: '+ Recurring Bill',
-      bill_name: 'Bill name', bill_day: 'Due day',
-      history_title: 'Monthly Expense History', ph_search: 'Search note or amount...',
-      expenses_empty: 'No expenses recorded this month yet.',
-      journal_title: '📝 Daily Reflection Journal',
-      mood_lbl: 'Mood / Energy Today',
+      budget_plan_title: 'Monthly Budget & Savings Plan', savings_mechanism: 'Savings Rule', monthly_income: 'Monthly Income', savings_target_lbl: 'Savings Target', fixed: 'Fixed', quick_rule: 'Rule:', save_plan: 'Save Plan',
+      six_month_title: 'Last 6 Months Comparison', legend_exp: 'Expenses', legend_save: 'Savings', donut_title: 'Spending by Category',
+      goals_title: 'Savings Jars', new_goal: '+ New Goal', goal_name: 'Goal Name', goal_target: 'Target', goal_saved: 'Saved', icon: 'Icon',
+      bills_title: '🧾 Recurring Bills (Leak Detector)', new_bill: '+ Bill', bill_name: 'Name', bill_day: 'Day',
+      debts_title: '🤝 Debts & IOUs', new_debt: '+ Entry', person_name: 'Person', debt_type: 'Type', owed_to_me: 'Owed to me', i_owe: 'I owe',
+      history_title: 'Monthly Expense History', ph_search: 'Search...', expenses_empty: 'No expenses logged this month.',
+      download_png: '📸 Download Wrapped Card (PNG)', print_pdf: '🖨 PDF / Print Report',
+      heatmap_title: '🟩 Annual Consistency Heatmap', badges_title: '🏆 Persistence Badges',
+      challenges_title: '🤝 Friend Challenges (Share Link)', new_challenge: '+ New Challenge',
+      ch_name: 'Challenge Name', ch_type: 'Metric', ch_goal: 'Target', create_challenge: 'Create & Generate Link',
+      ch_prayers: 'Prayers Logged', ch_study: 'Study Minutes', ch_quran: 'Quran Pages', ch_tasks: 'Tasks Done', ch_habits: 'Habit Check-ins',
+      journal_title: '📝 Daily Journal', mood_lbl: 'Mood / Energy',
       mood_fire: '🔥 Motivated', mood_happy: '😄 Happy', mood_good: '🙂 Good', mood_ok: '😐 Okay', mood_tired: '😓 Stressed',
-      win_lbl: 'Biggest win today', tomorrow_lbl: 'Note / plan for tomorrow',
-      save_journal: 'Save Entry',
-      countdowns_title: '⏳ Important Countdowns',
-      cd_title_lbl: 'Event / Goal', add_cd: '+ Add Countdown',
-      journal_archive_title: 'Journal Archive',
-      settings_title: 'Settings, Language & Themes',
-      lbl_lang: 'Language / اللغة', lbl_currency: 'Currency',
-      choose_theme: 'Choose Theme',
-      lbl_budget_alert: 'Budget Alert (%)', lbl_water_target: 'Water Goal (cups)',
-      save_settings: 'Save Settings',
-      pin_settings_title: 'Privacy Lock (PIN)',
-      pin_on: 'PIN lock is enabled ✅', pin_off: 'PIN lock is disabled.',
-      ph_pin: '4-digit PIN', enable_pin: 'Enable / Change',
-      backup_title: 'Backup & Restore (Local)',
-      export_json: 'Export Backup (JSON)', import_json: 'Restore Backup (JSON)',
-      reset_all: 'Clear All Data',
-      quick_exp_title: 'Quick Add Expense',
-      cmd_title: '⚡ Quick Commands (Ctrl+K)', ph_cmd: 'Search page or action...',
-      pin_title: 'Yawmi is Locked', pin_sub: 'Enter your 4-digit PIN',
-      pin_wrong: 'Incorrect PIN',
+      win_lbl: 'Biggest win today', tomorrow_lbl: 'Plan for tomorrow', save_journal: 'Save Entry',
+      countdowns_title: '⏳ Countdowns', cd_title_lbl: 'Event', add_cd: '+ Add', journal_archive_title: 'Journal Archive',
+      settings_title: 'Settings, Country, Themes & Backgrounds', lbl_username: 'Your Name (for award card)', lbl_lang: 'Language / اللغة', lbl_currency: 'Currency',
+      choose_bg: 'Animated Background (Particles)', bg_fireflies: '✨ Fireflies', bg_stars: '🌌 Stars', bg_constellation: '🕸 Constellation',
+      bg_bubbles: '🫧 Soft Bubbles', bg_rain: '🌧 Calm Rain', bg_none: 'Off',
+      choose_theme: 'Choose Theme', lbl_budget_alert: 'Budget Alert (%)', lbl_water_target: 'Water Goal (cups)', save_settings: 'Save Settings',
+      pin_settings_title: 'Privacy Lock (PIN)', pin_on: 'PIN enabled ✅', pin_off: 'PIN disabled.', ph_pin: '4 digits', enable_pin: 'Enable',
+      backup_title: 'Backup (Local)', export_json: 'Export JSON', import_json: 'Restore JSON', reset_all: 'Clear All Data',
+      quick_exp_title: 'Quick Expense', cmd_title: '⚡ Quick Commands (Ctrl+K)', ph_cmd: 'Search page or action...',
+      pin_title: 'Step to Grow Locked', pin_sub: 'Enter your 4-digit PIN', pin_wrong: 'Incorrect PIN',
       months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
       days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
       today_word: 'Today', am: 'AM', pm: 'PM',
       prayers: { Fajr: 'Fajr', Dhuhr: 'Dhuhr', Asr: 'Asr', Maghrib: 'Maghrib', Isha: 'Isha' },
-      cats: {
-        food: 'Food & Drinks', transport: 'Transport', bills: 'Bills & Rent', shopping: 'Shopping',
-        health: 'Health', fun: 'Fun & Outings', edu: 'Education', other: 'Other',
-      },
-      themes: {
-        light: 'Classic Light', dark: 'Midnight Dark', emerald: 'Calm Emerald',
-        warm: 'Warm Paper', ocean: 'Ocean Blue', amoled: 'AMOLED Black',
-      },
-      all_cats: 'All Categories',
-      total_word: 'Total',
-      done_word: 'Done ✓', next_word: 'Next', log_word: 'Mark',
-      paid_word: 'Paid ✓', pay_bill_btn: 'Log Expense',
-      deposit_btn: '+ Deposit', withdraw_btn: '- Withdraw',
-      transfer_btn: 'Transfer Surplus',
-      completed_pct: '% done',
-      no_tasks_ov: 'No tasks yet — add your first task above ✨',
-      no_tasks_list: 'No tasks in this filter.',
-      no_habits_ov: 'No habits added yet.',
-      no_exp_ov: 'No expenses logged this month yet.',
-      no_goals_ov: 'Create your first savings jar in Expenses.',
-      no_goals_list: 'No savings goals yet — create your first jar!',
-      no_bills: 'Add recurring bills (internet, rent, gym) for monthly reminders.',
-      no_study: 'Complete your first focus session to see weekly study stats.',
-      no_journal: 'No journal entries yet — write your daily reflection.',
-      no_cd: 'No countdowns added yet.',
-      hrs: 'h', min_s: 'm', day_s: 'days',
-      of: 'of', left_word: 'Left:',
-      income_word: 'Income', savings_word: 'Savings', spendable_word: 'Spendable',
+      cats: { food: 'Food', transport: 'Transport', bills: 'Bills', shopping: 'Shopping', health: 'Health', fun: 'Fun', edu: 'Education', other: 'Other' },
+      themes: { light: 'Classic Light', dark: 'Midnight Dark', emerald: 'Calm Emerald', warm: 'Warm Paper', ocean: 'Ocean Blue', amoled: 'AMOLED Black' },
+      all_cats: 'All Categories', total_word: 'Total', done_word: 'Done ✓', next_word: 'Next', log_word: 'Mark',
+      paid_word: 'Paid ✓', pay_bill_btn: 'Log Expense', deposit_btn: '+ Deposit', withdraw_btn: '- Withdraw', transfer_btn: 'Transfer Surplus',
+      completed_pct: '% done', of: 'of', left_word: 'Left:', hrs: 'h', min_s: 'm', day_s: 'days',
+      income_word: 'Income', savings_word: 'Savings', spendable_word: 'Spendable', custom_city: 'Other city (custom)',
     },
   };
 
-  function L() { return state.settings.lang === 'en' ? 'en' : 'ar'; }
-  function t(key) { return (I18N[L()] && I18N[L()][key]) || I18N.ar[key] || key; }
+  function L() { return state.settings.lang || 'ar'; }
+  function isAr() { return L() === 'ar'; }
+  function t(key) {
+    const lang = L();
+    if (lang === 'ar') return BASE_I18N.ar[key] ?? key;
+    if (lang === 'en') return BASE_I18N.en[key] ?? key;
+    return (DATA.EXTRA_LANGS[lang] && DATA.EXTRA_LANGS[lang][key]) || BASE_I18N.en[key] || BASE_I18N.ar[key] || key;
+  }
 
   const THEMES = [
     { id: 'light', colors: ['#f4f6fb', '#4f46e5', '#0d9488'] },
@@ -379,193 +198,91 @@
     { id: 'amoled', colors: ['#000000', '#a78bfa', '#2dd4bf'] },
   ];
 
-  const PRAYER_KEYS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
-
-  const EGYPT_GOVS = [
-    { city: 'Alexandria', ar: 'الإسكندرية', en: 'Alexandria' },
-    { city: 'Cairo', ar: 'القاهرة', en: 'Cairo' },
-    { city: 'Giza', ar: 'الجيزة', en: 'Giza' },
-    { city: 'Benha', ar: 'القليوبية (بنها)', en: 'Qalyubia (Benha)' },
-    { city: 'Port Said', ar: 'بورسعيد', en: 'Port Said' },
-    { city: 'Suez', ar: 'السويس', en: 'Suez' },
-    { city: 'Mansoura', ar: 'الدقهلية (المنصورة)', en: 'Dakahlia (Mansoura)' },
-    { city: 'Zagazig', ar: 'الشرقية (الزقازيق)', en: 'Sharqia (Zagazig)' },
-    { city: 'Tanta', ar: 'الغربية (طنطا)', en: 'Gharbia (Tanta)' },
-    { city: 'Shibin El Kom', ar: 'المنوفية', en: 'Monufia' },
-    { city: 'Damanhur', ar: 'البحيرة (دمنهور)', en: 'Beheira (Damanhur)' },
-    { city: 'Kafr El Sheikh', ar: 'كفر الشيخ', en: 'Kafr El Sheikh' },
-    { city: 'Damietta', ar: 'دمياط', en: 'Damietta' },
-    { city: 'Ismailia', ar: 'الإسماعيلية', en: 'Ismailia' },
-    { city: 'Faiyum', ar: 'الفيوم', en: 'Faiyum' },
-    { city: 'Beni Suef', ar: 'بني سويف', en: 'Beni Suef' },
-    { city: 'Minya', ar: 'المنيا', en: 'Minya' },
-    { city: 'Asyut', ar: 'أسيوط', en: 'Asyut' },
-    { city: 'Sohag', ar: 'سوهاج', en: 'Sohag' },
-    { city: 'Qena', ar: 'قنا', en: 'Qena' },
-    { city: 'Luxor', ar: 'الأقصر', en: 'Luxor' },
-    { city: 'Aswan', ar: 'أسوان', en: 'Aswan' },
-    { city: 'Hurghada', ar: 'البحر الأحمر (الغردقة)', en: 'Red Sea (Hurghada)' },
-    { city: 'Kharga', ar: 'الوادي الجديد', en: 'New Valley' },
-    { city: 'Marsa Matruh', ar: 'مطروح', en: 'Matrouh' },
-    { city: 'Arish', ar: 'شمال سيناء (العريش)', en: 'North Sinai (Arish)' },
-    { city: 'Sharm El Sheikh', ar: 'جنوب سيناء (شرم الشيخ)', en: 'South Sinai (Sharm)' },
-  ];
-
-  function cityDisplayName() {
-    const c = state.settings.prayer.city || 'Alexandria';
-    const found = EGYPT_GOVS.find((g) => g.city.toLowerCase() === c.toLowerCase());
-    if (found) return L() === 'ar' ? `${found.ar}، مصر` : `${found.en}, Egypt`;
-    return `${c}, ${state.settings.prayer.country}`;
-  }
-
-  function populateGovernorateSelects() {
-    const opts = EGYPT_GOVS.map((g) => `<option value="${esc(g.city)}">${L() === 'ar' ? g.ar : g.en}</option>`).join('')
-      + `<option value="__custom__">${t('custom_city')}</option>`;
-    const matched = EGYPT_GOVS.find((g) => g.city.toLowerCase() === (state.settings.prayer.city || '').toLowerCase());
-    const val = matched ? matched.city : '__custom__';
-    ['pr-gov-quick', 'pr-gov-select'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) { el.innerHTML = opts; el.value = val; }
-    });
-  }
-
-  function getDynamicGreeting() {
-    const h = new Date().getHours();
-    if (h >= 5 && h < 12) return L() === 'ar' ? '🌅 صباح الخير، يومك مبارك' : '🌅 Good morning — make today count';
-    if (h >= 12 && h < 17) return L() === 'ar' ? '☀️ نهارك سعيد، كمّل إنجازك' : '☀️ Good afternoon — keep the momentum';
-    if (h >= 17 && h < 21) return L() === 'ar' ? '🌇 مساء الخير، راجع يومك وارتاح' : '🌇 Good evening — wrap up nicely';
-    return L() === 'ar' ? '🌙 ليلة هادية، لا تنسَ أذكارك' : '🌙 Calm night — reflect & recharge';
-  }
-
   const ADHKAR_DATA = {
     morning: [
       { id: 'm1', text: 'آية الكرسي: ﴿اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ...﴾', target: 1 },
       { id: 'm2', text: 'سورة الإخلاص (قُلْ هُوَ اللَّهُ أَحَدٌ)', target: 3 },
       { id: 'm3', text: 'المعوذتان (الفلق والناس)', target: 3 },
-      { id: 'm4', text: 'أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له...', target: 1 },
-      { id: 'm5', text: 'اللهم بك أصبحنا وبك أمسينا وبك نحيا وبك نموت وإليك النشور', target: 1 },
-      { id: 'm6', text: 'بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم', target: 3 },
-      { id: 'm7', text: 'رضيت بالله رباً، وبالإسلام ديناً، وبمحمد ﷺ نبياً', target: 3 },
-      { id: 'm8', text: 'سبحان الله وبحمده', target: 100 },
+      { id: 'm4', text: 'أصبحنا وأصبح الملك لله، والحمد لله...', target: 1 },
+      { id: 'm5', text: 'بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم', target: 3 },
+      { id: 'm6', text: 'رضيت بالله رباً، وبالإسلام ديناً، وبمحمد ﷺ نبياً', target: 3 },
+      { id: 'm7', text: 'سبحان الله وبحمده', target: 100 },
     ],
     evening: [
       { id: 'e1', text: 'آية الكرسي: ﴿اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ...﴾', target: 1 },
       { id: 'e2', text: 'سورة الإخلاص (قُلْ هُوَ اللَّهُ أَحَدٌ)', target: 3 },
       { id: 'e3', text: 'المعوذتان (الفلق والناس)', target: 3 },
-      { id: 'e4', text: 'أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له...', target: 1 },
-      { id: 'e5', text: 'اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك المصير', target: 1 },
-      { id: 'e6', text: 'أعوذ بكلمات الله التامات من شر ما خلق', target: 3 },
-      { id: 'e7', text: 'حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم', target: 7 },
-      { id: 'e8', text: 'أستغفر الله وأتوب إليه', target: 100 },
+      { id: 'e4', text: 'أمسينا وأمسى الملك لله، والحمد لله...', target: 1 },
+      { id: 'e5', text: 'أعوذ بكلمات الله التامات من شر ما خلق', target: 3 },
+      { id: 'e6', text: 'حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم', target: 7 },
+      { id: 'e7', text: 'أستغفر الله وأتوب إليه', target: 100 },
     ],
   };
 
   const CATEGORIES = [
-    { id: 'food', emoji: '🍔', color: '#f59e0b' },
-    { id: 'transport', emoji: '🚕', color: '#3b82f6' },
-    { id: 'bills', emoji: '🧾', color: '#8b5cf6' },
-    { id: 'shopping', emoji: '🛍️', color: '#ec4899' },
-    { id: 'health', emoji: '💊', color: '#10b981' },
-    { id: 'fun', emoji: '🎮', color: '#06b6d4' },
-    { id: 'edu', emoji: '📚', color: '#6366f1' },
-    { id: 'other', emoji: '📦', color: '#64748b' },
+    { id: 'food', emoji: '🍔', color: '#f59e0b' }, { id: 'transport', emoji: '🚕', color: '#3b82f6' },
+    { id: 'bills', emoji: '🧾', color: '#8b5cf6' }, { id: 'shopping', emoji: '🛍️', color: '#ec4899' },
+    { id: 'health', emoji: '💊', color: '#10b981' }, { id: 'fun', emoji: '🎮', color: '#06b6d4' },
+    { id: 'edu', emoji: '📚', color: '#6366f1' }, { id: 'other', emoji: '📦', color: '#64748b' },
   ];
-
   const PRIORITY_RANK = { high: 1, medium: 2, low: 3 };
   const PRIORITY_CLS = { high: 'prio-high', medium: 'prio-medium', low: 'prio-low' };
 
-  function prayerLabel(key) { return t('prayers')[key] || key; }
+  function prayerLabel(k) { return t('prayers')[k] || k; }
   function catLabel(id) { return t('cats')[id] || id; }
-  function getCategory(id) {
-    const c = CATEGORIES.find((x) => x.id === id) || CATEGORIES[CATEGORIES.length - 1];
-    return { ...c, label: catLabel(c.id) };
-  }
-  function viewTitle(view) {
-    const map = {
-      overview: 'nav_overview', prayer: 'nav_prayer', tasks: 'nav_tasks',
-      habits: 'nav_habits', pomodoro: 'nav_pomodoro', expenses: 'nav_expenses', journal: 'nav_journal',
-    };
-    return t(map[view] || 'nav_overview');
+  function getCategory(id) { const c = CATEGORIES.find((x) => x.id === id) || CATEGORIES[7]; return { ...c, label: catLabel(c.id) }; }
+  function viewTitle(v) {
+    const map = { overview: 'nav_overview', prayer: 'nav_prayer', tasks: 'nav_tasks', schedule: 'nav_schedule', habits: 'nav_habits', pomodoro: 'nav_pomodoro', expenses: 'nav_expenses', growth: 'nav_growth', journal: 'nav_journal' };
+    return t(map[v] || 'nav_overview');
   }
 
-  // ---------- Helpers ----------
-  function toLocalISO(date = new Date()) {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  }
-  function toMonthKey(date = new Date()) {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-  }
-  function parseISODate(iso) {
-    const [y, m, d] = iso.split('-').map(Number);
-    return new Date(y, m - 1, d);
-  }
-  function addDays(iso, delta) {
-    const d = parseISODate(iso); d.setDate(d.getDate() + delta); return toLocalISO(d);
-  }
-  function diffDaysFromToday(iso) {
-    return Math.round((parseISODate(iso) - parseISODate(toLocalISO())) / 86400000);
-  }
-  function formatMonthLabel(monthKey) {
-    const [y, m] = monthKey.split('-').map(Number);
-    return `${t('months')[m - 1]} ${y}`;
-  }
-  function daysInMonth(monthKey) {
-    const [y, m] = monthKey.split('-').map(Number);
-    return new Date(y, m, 0).getDate();
-  }
-  function shiftMonth(monthKey, delta) {
-    const [y, m] = monthKey.split('-').map(Number);
-    return toMonthKey(new Date(y, m - 1 + delta, 1));
-  }
+  // ---------- Date / Util Helpers ----------
+  function toLocalISO(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+  function toMonthKey(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+  function parseISODate(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); }
+  function addDays(iso, delta) { const d = parseISODate(iso); d.setDate(d.getDate() + delta); return toLocalISO(d); }
+  function diffDaysFromToday(iso) { return Math.round((parseISODate(iso) - parseISODate(toLocalISO())) / 86400000); }
+  function daysInMonth(mk) { const [y, m] = mk.split('-').map(Number); return new Date(y, m, 0).getDate(); }
+  function shiftMonth(mk, delta) { const [y, m] = mk.split('-').map(Number); return toMonthKey(new Date(y, m - 1 + delta, 1)); }
+  function formatMonthLabel(mk) { const [y, m] = mk.split('-').map(Number); return `${t('months')[m - 1]} ${y}`; }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-  function esc(str) {
-    return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-  function simpleHash(pin) {
-    const s = `yawmi::${pin}::salt2026`;
-    let h = 2166136261;
-    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return 'h_' + (h >>> 0).toString(16);
-  }
-  function extractPlaylistId(input) {
-    const raw = (input || '').trim();
-    if (!raw) return DEFAULT_PLAYLIST_ID;
-    const match = raw.match(/[?&]list=([a-zA-Z0-9_-]+)/);
-    return match ? match[1] : (raw.replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_PLAYLIST_ID);
-  }
+  function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function simpleHash(pin) { const s = `stg::${pin}::2026`; let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return 'h_' + (h >>> 0).toString(16); }
 
-  // ---------- Default State (Alexandria, Egypt) ----------
+  // ---------- Default State ----------
   function defaultState() {
     return {
       alexandriaDefaultApplied: true,
       settings: {
+        userName: '',
         lang: 'ar',
-        theme: 'light',
+        theme: 'dark',
+        bgMode: 'fireflies',
+        countryCode: 'EG',
         currency: 'ج.م',
         alertThreshold: 80,
         waterTarget: 8,
         pinHash: null,
-        pomo: { focus: 25, short: 5, long: 15, sound: true },
-        yt: { playlistId: DEFAULT_PLAYLIST_ID, autoPlay: true },
+        pomo: { focus: 25, short: 5, long: 15, sound: true, strictForest: true },
+        music: {
+          platform: 'youtube',
+          autoPlay: true,
+          url: `https://youtube.com/playlist?list=${DEFAULT_PLAYLIST_ID}`,
+          saved: [{ name: 'Study Playlist (Default)', platform: 'youtube', url: `https://youtube.com/playlist?list=${DEFAULT_PLAYLIST_ID}` }],
+        },
         prayer: { city: 'Alexandria', country: 'Egypt', method: 5, alertMin: 10, offsetMin: 0 },
       },
       prayerCache: { date: null, cityKey: '', timings: null, hijri: '' },
-      prayerLogs: {},
-      quran: { targetDaily: 20, totalPages: 0, byDate: {} },
+      prayerLogs: {}, quran: { targetDaily: 20, totalPages: 0, byDate: {} },
       tasbeeh: { count: 0, target: 33, total: 0, phrase: 'سبحان الله' },
-      adhkarLogs: {},
-      waterLogs: {},
-      tasks: [],
-      habits: [],
+      adhkarLogs: {}, waterLogs: {},
+      tasks: [], habits: [],
+      schedule: {}, // { 'YYYY-MM-DD': { '6': 'text', ... } }
       subjects: [{ id: 's_gen', name: 'مذاكرة عامة' }],
-      studyLogs: [],
-      expenses: [],
-      recurringBills: [],
+      studyLogs: [], forest: [], // [{ date, emoji, minutes, withered }]
+      expenses: [], recurringBills: [], debts: [],
       monthlyPlan: { income: 0, savingsMode: 'percent', savingsValue: 20 },
-      savingsGoals: [],
-      countdowns: [],
-      journal: {},
+      savingsGoals: [], countdowns: [], journal: {}, challenges: [],
       pomoStats: { totalSessions: 0, byDate: {} },
     };
   }
@@ -577,13 +294,11 @@
       const parsed = JSON.parse(raw);
       const base = defaultState();
       const merged = {
-        ...base,
-        ...parsed,
+        ...base, ...parsed,
         settings: {
-          ...base.settings,
-          ...(parsed.settings || {}),
+          ...base.settings, ...(parsed.settings || {}),
           pomo: { ...base.settings.pomo, ...((parsed.settings && parsed.settings.pomo) || {}) },
-          yt: { ...base.settings.yt, ...((parsed.settings && parsed.settings.yt) || {}) },
+          music: { ...base.settings.music, ...((parsed.settings && parsed.settings.music) || {}) },
           prayer: { ...base.settings.prayer, ...((parsed.settings && parsed.settings.prayer) || {}) },
         },
         prayerCache: { ...base.prayerCache, ...(parsed.prayerCache || {}) },
@@ -592,7 +307,11 @@
         monthlyPlan: { ...base.monthlyPlan, ...(parsed.monthlyPlan || {}) },
         pomoStats: { ...base.pomoStats, ...(parsed.pomoStats || {}), byDate: { ...((parsed.pomoStats && parsed.pomoStats.byDate) || {}) } },
       };
-      // One-time migration: switch old default Cairo -> Alexandria as requested
+      // Migrate old yt playlist setting smoothly
+      if (parsed.settings && parsed.settings.yt && parsed.settings.yt.playlistId && !parsed.settings.music) {
+        merged.settings.music.url = `https://youtube.com/playlist?list=${parsed.settings.yt.playlistId}`;
+        merged.settings.music.autoPlay = parsed.settings.yt.autoPlay !== false;
+      }
       if (!parsed.alexandriaDefaultApplied) {
         if ((merged.settings.prayer.city || '').toLowerCase() === 'cairo') {
           merged.settings.prayer.city = 'Alexandria';
@@ -601,9 +320,7 @@
         merged.alexandriaDefaultApplied = true;
       }
       return merged;
-    } catch {
-      return defaultState();
-    }
+    } catch { return defaultState(); }
   }
 
   let state = loadState();
@@ -615,97 +332,199 @@
   let lastAlertedPrayerKey = null;
   let pinBuffer = '';
   let currentJournalMood = '🙂';
+  let quoteIndex = new Date().getDate() % Math.max(1, DATA.QUOTES.length);
 
   const pomo = { mode: 'focus', running: false, remainingSec: state.settings.pomo.focus * 60, endAt: null, timerId: null };
 
   function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-  function money(value) {
-    const n = Number(value) || 0;
-    return `${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: Number.isInteger(n) ? 0 : 2 })} ${state.settings.currency}`;
+  function money(v) { const n = Number(v) || 0; return `${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: Number.isInteger(n) ? 0 : 2 })} ${state.settings.currency}`; }
+  function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.add('hidden'), 2800); }
+
+  // ---------- Animated Canvas Background Engine ----------
+  const bgCanvas = document.getElementById('bg-canvas');
+  const bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
+  let bgParticles = [], bgRaf = null;
+
+  function themeAccentRGB() {
+    const map = { light: '79,70,229', dark: '99,102,241', emerald: '5,150,105', warm: '180,83,9', ocean: '56,189,248', amoled: '167,139,250' };
+    return map[state.settings.theme] || '99,102,241';
   }
-  function showToast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg; el.classList.remove('hidden');
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
+  function themeAltRGB() {
+    const map = { light: '13,148,136', dark: '45,212,191', emerald: '13,148,136', warm: '15,118,110', ocean: '45,212,191', amoled: '45,212,191' };
+    return map[state.settings.theme] || '45,212,191';
+  }
+  function initBgParticles() {
+    if (!bgCanvas || !bgCtx) return;
+    bgCanvas.width = window.innerWidth;
+    bgCanvas.height = window.innerHeight;
+    const mode = state.settings.bgMode || 'fireflies';
+    if (mode === 'none') { bgParticles = []; bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height); return; }
+    const count = mode === 'rain' ? 75 : mode === 'stars' ? 90 : mode === 'constellation' ? 46 : mode === 'bubbles' ? 24 : 36;
+    bgParticles = Array.from({ length: count }, () => ({
+      x: Math.random() * bgCanvas.width,
+      y: Math.random() * bgCanvas.height,
+      r: mode === 'bubbles' ? 8 + Math.random() * 20 : mode === 'stars' ? 1 + Math.random() * 2 : 2 + Math.random() * 3.5,
+      vx: mode === 'rain' ? -0.6 : (Math.random() - 0.5) * (mode === 'stars' ? 0.12 : 0.45),
+      vy: mode === 'rain' ? 3.8 + Math.random() * 3 : mode === 'bubbles' ? -(0.3 + Math.random() * 0.55) : (Math.random() - 0.5) * (mode === 'stars' ? 0.1 : 0.45),
+      a: 0.25 + Math.random() * 0.55,
+      phase: Math.random() * Math.PI * 2,
+    }));
+  }
+  function tickBg() {
+    if (!bgCtx || !bgCanvas) return;
+    const mode = state.settings.bgMode || 'fireflies';
+    const w = bgCanvas.width, h = bgCanvas.height;
+    bgCtx.clearRect(0, 0, w, h);
+    if (mode !== 'none' && !document.hidden) {
+      const rgb1 = themeAccentRGB(), rgb2 = themeAltRGB();
+      for (let i = 0; i < bgParticles.length; i++) {
+        const p = bgParticles[i];
+        p.x += p.vx; p.y += p.vy; p.phase += 0.025;
+        if (p.x < -30) p.x = w + 30; if (p.x > w + 30) p.x = -30;
+        if (p.y < -30) p.y = h + 30; if (p.y > h + 30) p.y = -30;
+        const alpha = mode === 'stars' || mode === 'fireflies' ? p.a * (0.55 + 0.45 * Math.sin(p.phase)) : p.a;
+        const col = i % 2 === 0 ? rgb1 : rgb2;
+        if (mode === 'rain') {
+          bgCtx.strokeStyle = `rgba(${col},${alpha * 0.5})`;
+          bgCtx.lineWidth = 1.2;
+          bgCtx.beginPath(); bgCtx.moveTo(p.x, p.y); bgCtx.lineTo(p.x - 4, p.y + 15); bgCtx.stroke();
+        } else if (mode === 'bubbles') {
+          bgCtx.strokeStyle = `rgba(${col},${alpha * 0.45})`;
+          bgCtx.fillStyle = `rgba(${col},${alpha * 0.08})`;
+          bgCtx.lineWidth = 1.4;
+          bgCtx.beginPath(); bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2); bgCtx.fill(); bgCtx.stroke();
+        } else {
+          bgCtx.fillStyle = `rgba(${col},${alpha})`;
+          bgCtx.beginPath(); bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2); bgCtx.fill();
+          if (mode === 'fireflies') {
+            bgCtx.fillStyle = `rgba(${col},${alpha * 0.2})`;
+            bgCtx.beginPath(); bgCtx.arc(p.x, p.y, p.r * 3, 0, Math.PI * 2); bgCtx.fill();
+          }
+        }
+        if (mode === 'constellation') {
+          for (let j = i + 1; j < bgParticles.length; j++) {
+            const q = bgParticles[j], dx = p.x - q.x, dy = p.y - q.y, dist = Math.hypot(dx, dy);
+            if (dist < 130) {
+              bgCtx.strokeStyle = `rgba(${rgb1},${(1 - dist / 130) * 0.18})`;
+              bgCtx.lineWidth = 1;
+              bgCtx.beginPath(); bgCtx.moveTo(p.x, p.y); bgCtx.lineTo(q.x, q.y); bgCtx.stroke();
+            }
+          }
+        }
+      }
+    }
+    bgRaf = requestAnimationFrame(tickBg);
+  }
+  function setBgMode(mode) {
+    state.settings.bgMode = mode;
+    document.querySelectorAll('#bg-mode-pills [data-bg-mode]').forEach((b) => b.classList.toggle('active', b.dataset.bgMode === mode));
+    initBgParticles();
   }
 
-  // ---------- Apply Language (AR / EN) ----------
-  function applyLanguage() {
-    const lang = L();
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    document.title = t('doc_title');
-    document.getElementById('btn-lang-toggle').textContent = lang === 'ar' ? 'EN' : 'عربي';
-    document.querySelectorAll('[data-i18n]').forEach((el) => {
-      const k = el.dataset.i18n;
-      if (I18N[lang][k]) el.textContent = I18N[lang][k];
-    });
-    document.querySelectorAll('[data-i18n-ph]').forEach((el) => {
-      const k = el.dataset.i18nPh;
-      if (I18N[lang][k]) el.setAttribute('placeholder', I18N[lang][k]);
-    });
-    populateCategorySelects();
-    populateGovernorateSelects();
-    document.getElementById('btn-prev-month').textContent = lang === 'ar' ? '→' : '←';
-    document.getElementById('btn-next-month').textContent = lang === 'ar' ? '←' : '→';
-    document.getElementById('exp-submit-btn').textContent = editingExpenseId ? t('save_edit') : t('log_expense');
+  // ---------- Unified Music Hub (YouTube / Spotify / SoundCloud / Apple Music) ----------
+  function parseMusicEmbed(urlRaw, platform) {
+    const raw = (urlRaw || '').trim();
+    const isFile = window.location.protocol === 'file:';
+    if (platform === 'spotify' || /open\.spotify\.com/i.test(raw)) {
+      const m = raw.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|track|episode|show)\/([a-zA-Z0-9]+)/i);
+      const embedUrl = m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator&theme=0` : 'https://open.spotify.com/embed/playlist/37i9dQZF1DX8Uebhn9wzrS?utm_source=generator';
+      const openUrl = m ? raw : 'https://open.spotify.com';
+      return { platform: 'spotify', embedUrl, openUrl, wrapClass: 'spotify-tall', isFileBlocked: false };
+    }
+    if (platform === 'soundcloud' || /soundcloud\.com/i.test(raw)) {
+      const src = /^https?:\/\//i.test(raw) ? raw : 'https://soundcloud.com/lofi_girl';
+      return {
+        platform: 'soundcloud',
+        embedUrl: `https://w.soundcloud.com/player/?url=${encodeURIComponent(src)}&color=%234f46e5&auto_play=false&show_teaser=false`,
+        openUrl: src, wrapClass: 'tall-audio', isFileBlocked: false,
+      };
+    }
+    if (platform === 'apple' || /music\.apple\.com/i.test(raw)) {
+      const embedUrl = raw.includes('music.apple.com') ? raw.replace('music.apple.com', 'embed.music.apple.com') : 'https://embed.music.apple.com/us/playlist/pure-focus/pl.u-DdAN8N5CakV7Y';
+      return { platform: 'apple', embedUrl, openUrl: raw || 'https://music.apple.com', wrapClass: 'spotify-tall', isFileBlocked: false };
+    }
+    // YouTube default
+    const listMatch = raw.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+    const vidMatch = raw.match(/(?:youtu\.be\/|watch\?v=|embed\/)([a-zA-Z0-9_-]{11})/);
+    const pid = listMatch ? listMatch[1] : (!vidMatch && /^[a-zA-Z0-9_-]{10,}$/.test(raw) ? raw : DEFAULT_PLAYLIST_ID);
+    const openUrl = listMatch || !vidMatch ? `https://www.youtube.com/playlist?list=${pid}` : `https://www.youtube.com/watch?v=${vidMatch[1]}`;
+    const origin = !isFile ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
+    const embedUrl = vidMatch && !listMatch
+      ? `https://www.youtube.com/embed/${vidMatch[1]}?enablejsapi=1&rel=0${origin}`
+      : `https://www.youtube.com/embed/videoseries?list=${pid}&enablejsapi=1&rel=0${origin}`;
+    return { platform: 'youtube', embedUrl, openUrl, wrapClass: '', isFileBlocked: isFile };
   }
 
-  // ---------- Audio ----------
+  function renderMusicHub(autoStart = false) {
+    const m = state.settings.music;
+    const info = parseMusicEmbed(m.url, m.platform);
+    const iframe = document.getElementById('music-iframe');
+    const notice = document.getElementById('yt-file-notice');
+    const wrap = document.getElementById('music-embed-wrap');
+    const note = document.getElementById('music-helper-note');
+    wrap.className = `music-embed-wrap ${info.wrapClass}`;
+    document.getElementById('music-open-link').href = info.openUrl;
+    document.getElementById('yt-notice-open').href = info.openUrl;
+    document.getElementById('music-url-input').value = m.url || '';
+    document.querySelectorAll('#music-platform-tabs [data-music-plat]').forEach((b) => b.classList.toggle('active', b.dataset.musicPlat === info.platform));
+
+    if (info.isFileBlocked) {
+      iframe.classList.add('hidden'); iframe.removeAttribute('src'); notice.classList.remove('hidden');
+      note.textContent = isAr() ? 'شغّل Start-Yawmi.bat أو ارفع على GitHub Pages عشان يوتيوب يشتغل بدون الخطأ 153.' : 'Launch Start-Yawmi.bat or host on GitHub Pages to avoid Error 153.';
+    } else {
+      notice.classList.add('hidden'); iframe.classList.remove('hidden');
+      const target = info.platform === 'youtube' && autoStart ? info.embedUrl + '&autoplay=1' : info.embedUrl;
+      if (iframe.getAttribute('src') !== target) iframe.setAttribute('src', target);
+      note.textContent = info.platform === 'spotify'
+        ? (isAr() ? 'مشغّل Spotify مدمج! الصق رابط أي Playlist من حسابك في Spotify.' : 'Spotify embed active! Paste any playlist link from your Spotify account.')
+        : (isAr() ? 'المشغّل مدمج وجاهز للتشغيل أثناء المذاكرة ✅' : 'Embedded player ready for your focus session ✅');
+    }
+
+    document.getElementById('saved-playlists-chips').innerHTML = (m.saved || []).map((pl, idx) => `
+      <button class="chip-btn" data-load-playlist="${idx}">${pl.platform === 'spotify' ? '🟢' : pl.platform === 'soundcloud' ? '🟠' : pl.platform === 'apple' ? '🍎' : '▶️'} ${esc(pl.name)}</button>
+    `).join('');
+  }
+  function ytCommand(cmd) {
+    if (state.settings.music.platform !== 'youtube' || window.location.protocol === 'file:') return;
+    const iframe = document.getElementById('music-iframe');
+    if (iframe && iframe.contentWindow) try { iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: cmd, args: [] }), '*'); } catch {}
+  }
+
+  // ---------- Audio: Chime & Offline Ambient ----------
   function playChime() {
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      [523.25, 659.25, 783.99].forEach((freq, i) => {
-        const osc = ctx.createOscillator(), gain = ctx.createGain();
-        osc.type = 'sine'; osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.18);
-        gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + i * 0.18 + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.18 + 0.45);
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + i * 0.18); osc.stop(ctx.currentTime + i * 0.18 + 0.48);
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      const ctx = new AC();
+      [523.25, 659.25, 783.99].forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.16);
+        g.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + i * 0.16 + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.42);
+        o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + i * 0.16); o.stop(ctx.currentTime + i * 0.16 + 0.45);
       });
-    } catch { /* ignore */ }
+    } catch {}
   }
-
   const ambient = { ctx: null, src: null, gain: null, mode: 'off', lfo: null };
-  function stopAmbient() {
-    if (ambient.src) { try { ambient.src.stop(); } catch {} ambient.src = null; }
-    if (ambient.lfo) { try { ambient.lfo.stop(); } catch {} ambient.lfo = null; }
-    ambient.mode = 'off'; updateAmbientUI();
-  }
+  function stopAmbient() { if (ambient.src) { try { ambient.src.stop(); } catch {} ambient.src = null; } if (ambient.lfo) { try { ambient.lfo.stop(); } catch {} ambient.lfo = null; } ambient.mode = 'off'; updateAmbientUI(); }
   function startAmbient(mode) {
-    stopAmbient();
-    if (mode === 'off') return;
+    stopAmbient(); if (mode === 'off') return;
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!ambient.ctx) ambient.ctx = new AudioCtx();
-      const ctx = ambient.ctx;
-      if (ctx.state === 'suspended') ctx.resume();
-      const buf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      let lastOut = 0;
-      for (let i = 0; i < data.length; i++) {
-        const white = Math.random() * 2 - 1;
-        if (mode === 'brown') { data[i] = (lastOut + 0.02 * white) / 1.02; lastOut = data[i]; data[i] *= 3.2; }
-        else data[i] = white * 0.5;
-      }
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      if (!ambient.ctx) ambient.ctx = new AC();
+      const ctx = ambient.ctx; if (ctx.state === 'suspended') ctx.resume();
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < data.length; i++) { const w = Math.random() * 2 - 1; if (mode === 'brown') { data[i] = (last + 0.02 * w) / 1.02; last = data[i]; data[i] *= 3.2; } else data[i] = w * 0.5; }
       const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
-      const filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-      gain.gain.value = (Number(document.getElementById('ambient-volume').value) || 0.35) * 0.6;
-      if (mode === 'rain') { filter.type = 'bandpass'; filter.frequency.value = 1100; filter.Q.value = 0.6; }
-      else if (mode === 'wind') {
-        filter.type = 'lowpass'; filter.frequency.value = 420;
-        const lfo = ctx.createOscillator(), lg = ctx.createGain();
-        lfo.frequency.value = 0.12; lg.gain.value = 260;
-        lfo.connect(lg); lg.connect(filter.frequency); lfo.start(); ambient.lfo = lfo;
-      } else { filter.type = 'lowpass'; filter.frequency.value = 600; }
-      src.connect(filter); filter.connect(gain); gain.connect(ctx.destination); src.start();
-      ambient.src = src; ambient.gain = gain; ambient.mode = mode; updateAmbientUI();
-    } catch { showToast(L() === 'ar' ? 'تعذر تشغيل الصوت المحلي' : 'Audio error'); }
+      const flt = ctx.createBiquadFilter(), g = ctx.createGain();
+      g.gain.value = (Number(document.getElementById('ambient-volume').value) || 0.35) * 0.6;
+      if (mode === 'rain') { flt.type = 'bandpass'; flt.frequency.value = 1100; flt.Q.value = 0.6; }
+      else if (mode === 'wind') { flt.type = 'lowpass'; flt.frequency.value = 420; const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.12; lg.gain.value = 260; lfo.connect(lg); lg.connect(flt.frequency); lfo.start(); ambient.lfo = lfo; }
+      else { flt.type = 'lowpass'; flt.frequency.value = 600; }
+      src.connect(flt); flt.connect(g); g.connect(ctx.destination); src.start();
+      ambient.src = src; ambient.gain = g; ambient.mode = mode; updateAmbientUI();
+    } catch {}
   }
   function updateAmbientUI() {
     const names = { off: t('amb_off'), rain: t('amb_rain'), brown: t('amb_brown'), wind: t('amb_wind') };
@@ -713,1119 +532,808 @@
     document.querySelectorAll('#ambient-buttons [data-ambient]').forEach((b) => b.classList.toggle('active', b.dataset.ambient === ambient.mode));
   }
 
-  // ---------- YouTube Playlist Bridge (Fixes Error 153) ----------
-  function isFileProtocol() { return window.location.protocol === 'file:'; }
-  function ytEmbedUrl(autoStart = false) {
-    const id = encodeURIComponent(state.settings.yt.playlistId || DEFAULT_PLAYLIST_ID);
-    const origin = encodeURIComponent(window.location.origin);
-    return `https://www.youtube.com/embed/videoseries?list=${id}&enablejsapi=1&rel=0&origin=${origin}${autoStart ? '&autoplay=1' : ''}`;
+  // ---------- Countries, Governorates & Languages ----------
+  function populateLanguages() {
+    const sel = document.getElementById('set-lang');
+    sel.innerHTML = DATA.LANG_META.map((l) => `<option value="${l.code}">${l.label} (${l.dir.toUpperCase()})</option>`).join('');
+    sel.value = L();
   }
-  function loadYouTubeIframe(autoStart = false) {
-    const iframe = document.getElementById('yt-iframe');
-    const notice = document.getElementById('yt-file-notice');
-    const helper = document.getElementById('yt-helper-note');
-    const pid = state.settings.yt.playlistId || DEFAULT_PLAYLIST_ID;
-    const ytUrl = `https://www.youtube.com/playlist?list=${pid}`;
-    document.getElementById('yt-open-link').href = ytUrl;
-    document.getElementById('yt-notice-open').href = ytUrl;
-    document.getElementById('yt-playlist-input').value = pid;
-
-    if (isFileProtocol()) {
-      iframe.classList.add('hidden');
-      iframe.removeAttribute('src');
-      notice.classList.remove('hidden');
-      helper.textContent = t('yt_helper');
-      return;
-    }
-    notice.classList.add('hidden');
-    iframe.classList.remove('hidden');
-    helper.textContent = t('yt_helper_http');
-    const targetSrc = ytEmbedUrl(autoStart);
-    if (iframe.getAttribute('src') !== targetSrc) iframe.setAttribute('src', targetSrc);
+  function populateCountries() {
+    const opts = DATA.COUNTRIES.map((c) => `<option value="${c.code}">${isAr() ? c.ar : c.en} — ${c.curCode}</option>`).join('');
+    ['pr-country-select', 'set-country-select'].forEach((id) => {
+      const el = document.getElementById(id); if (!el) return;
+      el.innerHTML = opts; el.value = state.settings.countryCode || 'EG';
+    });
   }
-  function ytCommand(cmd) {
-    if (isFileProtocol()) return;
-    const iframe = document.getElementById('yt-iframe');
-    if (!iframe || !iframe.contentWindow) return;
-    try { iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: cmd, args: [] }), '*'); } catch { /* ignore */ }
+  function populateGovernorateSelects() {
+    const opts = DATA.EGYPT_GOVS.map((g) => `<option value="${esc(g.city)}">${isAr() ? g.ar : g.en}</option>`).join('')
+      + `<option value="__custom__">${t('custom_city')}</option>`;
+    const matched = DATA.EGYPT_GOVS.find((g) => g.city.toLowerCase() === (state.settings.prayer.city || '').toLowerCase());
+    const val = matched && (state.settings.prayer.country || '').toLowerCase() === 'egypt' ? matched.city : '__custom__';
+    ['pr-gov-quick', 'pr-gov-select'].forEach((id) => { const el = document.getElementById(id); if (el) { el.innerHTML = opts; el.value = val; } });
+  }
+  function applyCountrySelection(code, autoFetch = true) {
+    const c = DATA.COUNTRIES.find((x) => x.code === code); if (!c) return;
+    state.settings.countryCode = c.code;
+    state.settings.currency = c.currency;
+    state.settings.prayer.country = c.en;
+    state.settings.prayer.city = c.city;
+    state.settings.prayer.method = c.method;
+    state.prayerCache = { date: null, cityKey: '', timings: null, hijri: '' };
+    saveState(); populateCountries(); populateGovernorateSelects();
+    if (autoFetch) fetchPrayerTimes(true);
+    showToast(`${isAr() ? c.ar : c.en} • ${c.currency}`);
+  }
+  function cityDisplayName() {
+    const c = state.settings.prayer.city || 'Alexandria';
+    const g = DATA.EGYPT_GOVS.find((x) => x.city.toLowerCase() === c.toLowerCase());
+    if (g && (state.settings.prayer.country || '').toLowerCase() === 'egypt') return isAr() ? `${g.ar}، مصر` : `${g.en}, Egypt`;
+    return `${c}, ${state.settings.prayer.country}`;
+  }
+  function applyLanguage() {
+    const meta = DATA.LANG_META.find((l) => l.code === L()) || DATA.LANG_META[0];
+    document.documentElement.lang = meta.code;
+    document.documentElement.dir = meta.dir;
+    document.title = t('doc_title');
+    document.getElementById('btn-lang-toggle').textContent = isAr() ? 'EN' : 'عربي';
+    document.querySelectorAll('[data-i18n]').forEach((el) => { const k = el.dataset.i18n; el.textContent = t(k); });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.setAttribute('placeholder', t(el.dataset.i18nPh)); });
+    document.getElementById('btn-prev-month').textContent = meta.dir === 'rtl' ? '→' : '←';
+    document.getElementById('btn-next-month').textContent = meta.dir === 'rtl' ? '←' : '→';
+    document.getElementById('exp-submit-btn').textContent = editingExpenseId ? t('save_edit') : t('log_expense');
+    populateLanguages(); populateCountries(); populateGovernorateSelects(); populateCategorySelects();
+  }
+  function getDynamicGreeting() {
+    const h = new Date().getHours(), name = state.settings.userName ? (isAr() ? ` يا ${state.settings.userName}` : `, ${state.settings.userName}`) : '';
+    if (h >= 5 && h < 12) return isAr() ? `🌅 صباح الخير${name}، خطوة جديدة نحو هدفك` : `🌅 Good morning${name} — step forward today`;
+    if (h >= 12 && h < 17) return isAr() ? `☀️ نهارك سعيد${name}، كمّل مثابرتك` : `☀️ Good afternoon${name} — keep going`;
+    if (h >= 17 && h < 21) return isAr() ? `🌇 مساء الخير${name}، راجع إنجازك اليوم` : `🌇 Good evening${name} — review your wins`;
+    return isAr() ? `🌙 ليلة هادية${name}، لا تنسَ أذكارك` : `🌙 Peaceful night${name} — rest & recharge`;
   }
 
   // ---------- Prayer Times ----------
-  function prayerCityKey() {
-    const p = state.settings.prayer;
-    return `${p.city}|${p.country}|${p.method}`.toLowerCase();
-  }
-  function applyOffsetToTime(hhmm, offsetMin) {
-    if (!hhmm) return null;
-    const [h, m] = String(hhmm).split(' ')[0].split(':').map(Number);
-    if (Number.isNaN(h) || Number.isNaN(m)) return null;
-    let total = ((h * 60 + m + (Number(offsetMin) || 0)) % 1440 + 1440) % 1440;
-    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-  }
-  function formatTime12(hhmm) {
-    if (!hhmm) return '—';
-    const [h, m] = hhmm.split(':').map(Number);
-    return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? t('pm') : t('am')}`;
-  }
-  function getAdjustedTimings() {
-    if (!state.prayerCache.timings) return null;
-    const off = Number(state.settings.prayer.offsetMin) || 0;
-    const out = {};
-    PRAYER_KEYS.forEach((k) => { out[k] = applyOffsetToTime(state.prayerCache.timings[k], off); });
-    return out;
-  }
+  function prayerCityKey() { const p = state.settings.prayer; return `${p.city}|${p.country}|${p.method}`.toLowerCase(); }
+  function applyOffset(hhmm, off) { if (!hhmm) return null; const [h, m] = String(hhmm).split(' ')[0].split(':').map(Number); if (Number.isNaN(h)) return null; const tot = ((h * 60 + m + (Number(off) || 0)) % 1440 + 1440) % 1440; return `${String(Math.floor(tot / 60)).padStart(2, '0')}:${String(tot % 60).padStart(2, '0')}`; }
+  function formatTime12(hhmm) { if (!hhmm) return '—'; const [h, m] = hhmm.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? t('pm') : t('am')}`; }
+  function getAdjustedTimings() { if (!state.prayerCache.timings) return null; const out = {}; PRAYER_KEYS.forEach((k) => { out[k] = applyOffset(state.prayerCache.timings[k], state.settings.prayer.offsetMin); }); return out; }
   async function fetchPrayerTimes(force = false) {
     const today = toLocalISO(), key = prayerCityKey();
     if (!force && state.prayerCache.date === today && state.prayerCache.cityKey === key && state.prayerCache.timings) return;
     const p = state.settings.prayer;
     try {
-      const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(p.city)}&country=${encodeURIComponent(p.country)}&method=${encodeURIComponent(p.method)}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      const tim = data && data.data && data.data.timings;
-      if (!tim) throw new Error('Invalid');
+      const res = await fetch(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(p.city)}&country=${encodeURIComponent(p.country)}&method=${encodeURIComponent(p.method)}`);
+      const data = await res.json(); const tim = data && data.data && data.data.timings; if (!tim) return;
       const hij = data.data.date && data.data.date.hijri;
-      state.prayerCache = {
-        date: today,
-        cityKey: key,
-        timings: {
-          Fajr: String(tim.Fajr).split(' ')[0], Dhuhr: String(tim.Dhuhr).split(' ')[0],
-          Asr: String(tim.Asr).split(' ')[0], Maghrib: String(tim.Maghrib).split(' ')[0],
-          Isha: String(tim.Isha).split(' ')[0],
-        },
-        hijri: hij ? `${hij.day} ${hij.month.ar || hij.month.en} ${hij.year}` : '',
-      };
-      saveState();
-      if (force) showToast(L() === 'ar' ? 'تم تحديث مواقيت الصلاة 🕌' : 'Prayer times updated 🕌');
-    } catch { /* fallback to cache */ }
-    renderPrayerCountdownTick();
-    if (currentView === 'prayer' || currentView === 'overview') renderAll();
+      state.prayerCache = { date: today, cityKey: key, timings: { Fajr: tim.Fajr.split(' ')[0], Dhuhr: tim.Dhuhr.split(' ')[0], Asr: tim.Asr.split(' ')[0], Maghrib: tim.Maghrib.split(' ')[0], Isha: tim.Isha.split(' ')[0] }, hijri: hij ? `${hij.day} ${hij.month.ar || hij.month.en} ${hij.year}` : '' };
+      saveState(); if (force) showToast('🕌 ✓');
+    } catch {}
+    renderPrayerCountdownTick(); if (currentView === 'prayer' || currentView === 'overview') renderAll();
   }
   function getNextPrayerInfo() {
-    const timings = getAdjustedTimings();
-    if (!timings) return null;
-    const now = new Date();
-    const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
-    for (const k of PRAYER_KEYS) {
-      const hhmm = timings[k]; if (!hhmm) continue;
-      const [h, m] = hhmm.split(':').map(Number);
-      const pSec = h * 3600 + m * 60;
-      if (pSec > nowSec) return { key: k, label: prayerLabel(k), time: hhmm, diffSec: pSec - nowSec, isTomorrow: false };
-    }
+    const timings = getAdjustedTimings(); if (!timings) return null;
+    const now = new Date(), nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    for (const k of PRAYER_KEYS) { const hhmm = timings[k]; if (!hhmm) continue; const [h, m] = hhmm.split(':').map(Number); if (h * 3600 + m * 60 > nowSec) return { key: k, label: prayerLabel(k), time: hhmm, diffSec: h * 3600 + m * 60 - nowSec, isTomorrow: false }; }
     const [h, m] = timings.Fajr.split(':').map(Number);
-    return {
-      key: 'Fajr',
-      label: L() === 'ar' ? `${prayerLabel('Fajr')} (غداً)` : `${prayerLabel('Fajr')} (Tomorrow)`,
-      time: timings.Fajr, diffSec: (86400 - nowSec) + h * 3600 + m * 60, isTomorrow: true,
-    };
+    return { key: 'Fajr', label: `${prayerLabel('Fajr')}`, time: timings.Fajr, diffSec: 86400 - nowSec + h * 3600 + m * 60, isTomorrow: true };
   }
-  function formatHMS(sec) {
-    const s = Math.max(0, Math.floor(sec));
-    return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-  }
+  function formatHMS(s) { s = Math.max(0, Math.floor(s)); return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
   function renderPrayerCountdownTick() {
-    const info = getNextPrayerInfo();
-    const alertEl = document.getElementById('global-prayer-alert');
+    const info = getNextPrayerInfo(), ae = document.getElementById('global-prayer-alert');
     document.getElementById('ov-prayer-city').textContent = cityDisplayName();
     if (!info) {
-      document.getElementById('ov-next-prayer-name').textContent = L() === 'ar' ? 'اتصل بالنت لجلب المواقيت' : 'Connect to fetch timings';
-      document.getElementById('ov-next-prayer-time').textContent = '—';
-      document.getElementById('ov-prayer-countdown').textContent = '--:--:--';
-      document.getElementById('prayer-hero-title').textContent = `${t('next_prayer')}: —`;
-      document.getElementById('prayer-countdown-lg').textContent = '--:--:--';
-      alertEl.classList.add('hidden'); return;
+      document.getElementById('ov-next-prayer-name').textContent = '—'; document.getElementById('ov-next-prayer-time').textContent = '—';
+      document.getElementById('ov-prayer-countdown').textContent = '--:--:--'; document.getElementById('prayer-hero-title').textContent = `${t('next_prayer')}: —`;
+      document.getElementById('prayer-countdown-lg').textContent = '--:--:--'; ae.classList.add('hidden'); return;
     }
-    const clock = formatHMS(info.diffSec), timeStr = formatTime12(info.time);
+    const clk = formatHMS(info.diffSec), ts = formatTime12(info.time);
     document.getElementById('ov-next-prayer-name').textContent = info.label;
-    document.getElementById('ov-next-prayer-time').textContent = timeStr;
-    document.getElementById('ov-prayer-countdown').textContent = clock;
-    document.getElementById('prayer-hero-title').textContent = `${t('next_prayer')}: ${info.label} (${timeStr})`;
-    document.getElementById('prayer-countdown-lg').textContent = clock;
+    document.getElementById('ov-next-prayer-time').textContent = ts;
+    document.getElementById('ov-prayer-countdown').textContent = clk;
+    document.getElementById('prayer-hero-title').textContent = `${t('next_prayer')}: ${info.label} (${ts})`;
+    document.getElementById('prayer-countdown-lg').textContent = clk;
+    const am = Number(state.settings.prayer.alertMin) || 0;
+    if (am > 0 && info.diffSec <= am * 60 && info.diffSec > 0) {
+      ae.innerHTML = `<span>🕌 ${Math.ceil(info.diffSec / 60)} ${t('min_s')} → <strong>${esc(info.label)}</strong> (${ts})</span>`;
+      ae.classList.remove('hidden');
+      const ak = `${toLocalISO()}_${info.key}`; if (lastAlertedPrayerKey !== ak) { lastAlertedPrayerKey = ak; playChime(); }
+    } else ae.classList.add('hidden');
+  }
 
-    const alertMin = Number(state.settings.prayer.alertMin) || 0;
-    if (alertMin > 0 && info.diffSec <= alertMin * 60 && info.diffSec > 0) {
-      const mLeft = Math.ceil(info.diffSec / 60);
-      alertEl.innerHTML = L() === 'ar'
-        ? `<span>🕌 فاضل <strong>${mLeft} دقيقة</strong> على أذان <strong>${esc(info.label)}</strong> (${timeStr}).</span>`
-        : `<span>🕌 <strong>${mLeft} min</strong> until <strong>${esc(info.label)}</strong> (${timeStr}).</span>`;
-      alertEl.classList.remove('hidden');
-      const ak = `${toLocalISO()}_${info.key}`;
-      if (lastAlertedPrayerKey !== ak) { lastAlertedPrayerKey = ak; playChime(); }
-    } else alertEl.classList.add('hidden');
+  // ---------- Growth Metrics, XP, Levels & Achievements ----------
+  function computeMetrics() {
+    let totalPrayers = 0, fullPrayerDays = 0;
+    const dayScores = {};
+    const addScore = (dt, pts) => { if (dt) dayScores[dt] = (dayScores[dt] || 0) + pts; };
+    Object.entries(state.prayerLogs || {}).forEach(([dt, obj]) => {
+      const c = PRAYER_KEYS.filter((k) => obj && obj[k]).length;
+      totalPrayers += c; if (c === 5) fullPrayerDays++; if (c) addScore(dt, c);
+    });
+    let habitChecks = 0;
+    state.habits.forEach((h) => Object.keys(h.logs || {}).forEach((dt) => { if (h.logs[dt]) { habitChecks++; addScore(dt, 1); } }));
+    const doneTasks = state.tasks.filter((x) => x.done).length;
+    state.tasks.filter((x) => x.done && x.due).forEach((x) => addScore(x.due, 1));
+    const trees = (state.forest || []).filter((tr) => !tr.withered).length;
+    const studyMinutes = (state.studyLogs || []).reduce((s, l) => { addScore(l.date, 2); return s + (Number(l.minutes) || 0); }, 0);
+    const quranPages = Number(state.quran.totalPages) || 0;
+    Object.entries(state.quran.byDate || {}).forEach(([dt, p]) => { if (p > 0) addScore(dt, 2); });
+    const journalCount = Object.keys(state.journal || {}).length;
+    Object.keys(state.journal || {}).forEach((dt) => addScore(dt, 1));
+    const tasbeehTotal = Number(state.tasbeeh.total) || 0;
+    const hasBudgetPlan = (Number(state.monthlyPlan.income) || 0) > 0 || state.savingsGoals.length > 0;
+    const challengesCount = (state.challenges || []).length;
+    const activeDays = Object.keys(dayScores).length;
+    const xp = totalPrayers * 15 + habitChecks * 10 + doneTasks * 12 + trees * 25 + Math.floor(quranPages * 3) + journalCount * 20 + Math.floor(tasbeehTotal / 10) * 5;
+    const level = Math.floor(xp / 250) + 1;
+    const xpInLevel = xp % 250;
+    const rankIcon = level >= 10 ? '👑' : level >= 6 ? '🏆' : level >= 3 ? '🌟' : '🌱';
+    const rankTitle = isAr()
+      ? (level >= 10 ? 'أسطورة Step to Grow' : level >= 6 ? 'قائد مثابر' : level >= 3 ? 'بطل متقدّم' : 'خطوة البداية')
+      : (level >= 10 ? 'Step to Grow Legend' : level >= 6 ? 'Persistent Leader' : level >= 3 ? 'Rising Achiever' : 'First Stepper');
+    return { totalPrayers, fullPrayerDays, habitChecks, doneTasks, trees, studyMinutes, quranPages, journalCount, tasbeehTotal, hasBudgetPlan, challengesCount, activeDays, xp, level, xpInLevel, rankIcon, rankTitle, dayScores };
+  }
+
+  function renderGrowthView() {
+    const m = computeMetrics();
+    const nm = state.settings.userName || (isAr() ? 'بطلنا' : 'Champion');
+    document.getElementById('rec-rank-icon').textContent = m.rankIcon;
+    document.getElementById('rec-level-badge').textContent = `Level ${m.level} • ${m.xp} XP`;
+    document.getElementById('rec-title').textContent = isAr() ? `${m.rankTitle} — ${nm}!` : `${m.rankTitle} — ${nm}!`;
+    document.getElementById('rec-message').textContent = isAr()
+      ? `سجّلت ${m.totalPrayers} صلاة، ${m.trees} شجرة تركيز، ${(m.studyMinutes / 60).toFixed(1)} ساعة مذاكرة، و${m.doneTasks} مهمة منجزة. فاضلك ${250 - m.xpInLevel} XP للمستوى القادم!`
+      : `Logged ${m.totalPrayers} prayers, ${m.trees} focus trees, ${(m.studyMinutes / 60).toFixed(1)}h study, and ${m.doneTasks} tasks done. ${250 - m.xpInLevel} XP to next level!`;
+    document.getElementById('rec-xp-bar').style.width = `${Math.round((m.xpInLevel / 250) * 100)}%`;
+
+    // Annual Heatmap (last 28 weeks on mobile-friendly layout = 196 days)
+    const today = toLocalISO(), totalDays = 210;
+    const cells = [];
+    for (let i = totalDays - 1; i >= 0; i--) {
+      const iso = addDays(today, -i), sc = m.dayScores[iso] || 0;
+      const lvl = sc === 0 ? '' : sc <= 2 ? 'hm-1' : sc <= 5 ? 'hm-2' : sc <= 8 ? 'hm-3' : 'hm-4';
+      cells.push(`<div class="hm-cell ${lvl}" title="${iso}: ${sc} pts"></div>`);
+    }
+    document.getElementById('heatmap-active-days').textContent = isAr() ? `${m.activeDays} يوم نشط` : `${m.activeDays} active days`;
+    document.getElementById('heatmap-wrap').innerHTML = `<div class="heatmap-grid">${cells.join('')}</div>`;
+
+    // Badges
+    let unlocked = 0;
+    document.getElementById('badges-grid').innerHTML = DATA.ACHIEVEMENTS.map((b) => {
+      const ok = b.check(m); if (ok) unlocked++;
+      return `<div class="badge-card ${ok ? 'unlocked' : ''}"><div class="b-icon">${b.icon}</div><strong>${isAr() ? b.ar : b.en}</strong><small>${isAr() ? b.descAr : b.descEn}</small></div>`;
+    }).join('');
+    document.getElementById('badges-unlocked-count').textContent = `${unlocked} / ${DATA.ACHIEVEMENTS.length}`;
+
+    // Friend Challenges
+    const chEl = document.getElementById('challenges-list');
+    if (!state.challenges.length) {
+      chEl.innerHTML = `<div class="empty-state">${isAr() ? 'اعمل أول تحدي وابعت رابطه لصحابك على واتساب!' : 'Create your first challenge and share the link with friends!'}</div>`;
+    } else {
+      chEl.innerHTML = state.challenges.map((ch) => {
+        const curVal = ch.type === 'prayers' ? m.totalPrayers : ch.type === 'study' ? m.studyMinutes : ch.type === 'quran' ? m.quranPages : ch.type === 'tasks' ? m.doneTasks : m.habitChecks;
+        const pct = Math.min(100, Math.round((curVal / Math.max(1, ch.goal)) * 100));
+        return `<div class="goal-card">
+          <div class="goal-head"><span class="goal-title">🤝 ${esc(ch.title)}</span><button class="row-del" data-del-ch="${esc(ch.id)}">🗑</button></div>
+          <div class="progress-bar"><div class="progress-fill fill-indigo" style="width:${pct}%"></div></div>
+          <div class="goal-nums"><span><strong>${curVal}</strong> / ${ch.goal} (${pct}%)</span><button class="btn btn-soft btn-sm" data-share-ch="${esc(ch.id)}">🔗 ${isAr() ? 'نسخ رابط التحدي' : 'Copy Invite Link'}</button></div>
+        </div>`;
+      }).join('');
+    }
+  }
+
+  function downloadWrappedPNG() {
+    const m = computeMetrics();
+    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1080;
+    const ctx = cv.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
+    grad.addColorStop(0, '#0b1120'); grad.addColorStop(0.5, '#312e81'); grad.addColorStop(1, '#0d9488');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 1080, 1080);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.beginPath(); ctx.roundRect(70, 70, 940, 940, 48); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+    ctx.font = 'bold 54px "Segoe UI", sans-serif'; ctx.fillText('Step to Grow • قَدَم', 540, 190);
+    ctx.font = '36px "Segoe UI", sans-serif'; ctx.fillStyle = '#a5f3fc';
+    ctx.fillText(state.settings.userName || 'Champion', 540, 260);
+    ctx.font = 'bold 110px "Segoe UI", sans-serif'; ctx.fillText(`${m.rankIcon} L${m.level}`, 540, 410);
+    ctx.font = 'bold 34px "Segoe UI", sans-serif'; ctx.fillStyle = '#fde68a'; ctx.fillText(`${m.xp} XP • ${m.rankTitle}`, 540, 475);
+    const items = [
+      [`🕌 ${m.totalPrayers}`, 'Prayers'],
+      [`🌳 ${m.trees}`, 'Focus Trees'],
+      [`⏱ ${(m.studyMinutes / 60).toFixed(1)}h`, 'Study Hours'],
+      [`✓ ${m.doneTasks}`, 'Tasks Done'],
+      [`📖 ${m.quranPages}`, 'Quran Pages'],
+      [`🔥 ${m.activeDays}d`, 'Active Days'],
+    ];
+    items.forEach((it, idx) => {
+      const col = idx % 2, row = Math.floor(idx / 2), x = 310 + col * 460, y = 610 + row * 120;
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.beginPath(); ctx.roundRect(x - 190, y - 55, 380, 96, 22); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 40px "Segoe UI", sans-serif'; ctx.fillText(it[0], x, y - 2);
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '22px "Segoe UI", sans-serif'; ctx.fillText(it[1], x, y + 28);
+    });
+    const url = cv.toDataURL('image/png');
+    const a = document.createElement('a'); a.href = url; a.download = `step-to-grow-${toLocalISO()}.png`; a.click();
+    showToast('📸 PNG Saved!');
+  }
+
+  function importChallengeFromHash() {
+    if (!location.hash.startsWith('#challenge=')) return;
+    try {
+      const raw = decodeURIComponent(escape(atob(location.hash.replace('#challenge=', ''))));
+      const ch = JSON.parse(raw);
+      if (ch && ch.title && ch.goal && ch.type && !state.challenges.some((x) => x.title === ch.title && x.goal === ch.goal)) {
+        state.challenges.unshift({ id: uid(), title: ch.title, type: ch.type, goal: Number(ch.goal) });
+        saveState(); showToast(`🤝 ${ch.title}`); switchView('growth');
+      }
+      history.replaceState(null, '', location.pathname + location.search);
+    } catch {}
   }
 
   // ---------- Budget & Savings ----------
   function getPlanNumbers() {
-    const income = Math.max(0, Number(state.monthlyPlan.income) || 0);
-    const val = Math.max(0, Number(state.monthlyPlan.savingsValue) || 0);
+    const income = Math.max(0, Number(state.monthlyPlan.income) || 0), val = Math.max(0, Number(state.monthlyPlan.savingsValue) || 0);
     const mode = state.monthlyPlan.savingsMode === 'fixed' ? 'fixed' : 'percent';
-    let savingsTarget = mode === 'percent' ? (income * Math.min(val, 100)) / 100 : val;
-    if (income > 0 && savingsTarget > income) savingsTarget = income;
-    return { income, mode, val, savingsTarget, spendBudget: Math.max(0, income - savingsTarget) };
+    let save = mode === 'percent' ? (income * Math.min(val, 100)) / 100 : val;
+    if (income > 0 && save > income) save = income;
+    return { income, mode, val, savingsTarget: save, spendBudget: Math.max(0, income - save) };
   }
   function getMonthExpenses(mk) { return state.expenses.filter((e) => (e.date || '').startsWith(mk)); }
   function getBudgetStats(mk = selectedMonth) {
-    const today = toLocalISO(), thisMK = toMonthKey();
-    const monthExpenses = getMonthExpenses(mk);
+    const today = toLocalISO(), thisMK = toMonthKey(), monthExpenses = getMonthExpenses(mk);
     const monthTotal = monthExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
     const todayTotal = state.expenses.filter((e) => e.date === today).reduce((s, e) => s + (Number(e.amount) || 0), 0);
-    const plan = getPlanNumbers();
-    const remainingBudget = plan.spendBudget - monthTotal;
-    const projectedSavings = plan.income - monthTotal;
+    const plan = getPlanNumbers(), remainingBudget = plan.spendBudget - monthTotal, projectedSavings = plan.income - monthTotal;
     const usagePct = plan.spendBudget > 0 ? (monthTotal / plan.spendBudget) * 100 : 0;
-    const totalDays = daysInMonth(mk);
-    let remDays = totalDays, elDays = totalDays;
-    if (mk === thisMK) { elDays = new Date().getDate(); remDays = Math.max(1, totalDays - elDays + 1); }
-    else if (mk > thisMK) elDays = 0;
-    const dailySafe = plan.spendBudget > 0 ? Math.max(0, remainingBudget / remDays) : 0;
-    const catMap = {};
-    for (const e of monthExpenses) catMap[e.category] = (catMap[e.category] || 0) + (Number(e.amount) || 0);
-    const categoriesSorted = Object.entries(catMap)
-      .map(([id, total]) => ({ ...getCategory(id), total, pct: monthTotal > 0 ? (total / monthTotal) * 100 : 0 }))
-      .sort((a, b) => b.total - a.total);
-    const spendDays = new Set(monthExpenses.map((e) => e.date));
-    let noSpendDays = 0;
-    for (let d = 1; d <= elDays; d++) if (!spendDays.has(`${mk}-${String(d).padStart(2, '0')}`)) noSpendDays++;
+    const td = daysInMonth(mk); let rem = td, el = td;
+    if (mk === thisMK) { el = new Date().getDate(); rem = Math.max(1, td - el + 1); } else if (mk > thisMK) el = 0;
+    const dailySafe = plan.spendBudget > 0 ? Math.max(0, remainingBudget / rem) : 0;
+    const catMap = {}; monthExpenses.forEach((e) => { catMap[e.category] = (catMap[e.category] || 0) + (Number(e.amount) || 0); });
+    const categoriesSorted = Object.entries(catMap).map(([id, total]) => ({ ...getCategory(id), total, pct: monthTotal > 0 ? (total / monthTotal) * 100 : 0 })).sort((a, b) => b.total - a.total);
+    const spendDays = new Set(monthExpenses.map((e) => e.date)); let noSpendDays = 0;
+    for (let d = 1; d <= el; d++) if (!spendDays.has(`${mk}-${String(d).padStart(2, '0')}`)) noSpendDays++;
     return { monthExpenses, monthTotal, todayTotal, plan, remainingBudget, projectedSavings, usagePct, dailySafe, categoriesSorted, topCategory: categoriesSorted[0] || null, noSpendDays };
   }
-  function computeHabitStreak(h) {
-    const logs = h.logs || {}, today = toLocalISO();
-    let streak = 0, cur = logs[today] ? today : addDays(today, -1);
-    while (logs[cur]) { streak++; cur = addDays(cur, -1); }
-    return streak;
-  }
+  function computeHabitStreak(h) { const lg = h.logs || {}, td = toLocalISO(); let s = 0, c = lg[td] ? td : addDays(td, -1); while (lg[c]) { s++; c = addDays(c, -1); } return s; }
 
-  // ---------- Theme ----------
-  function applyTheme(id) {
-    state.settings.theme = THEMES.some((x) => x.id === id) ? id : 'light';
-    document.documentElement.setAttribute('data-theme', state.settings.theme);
-    renderThemeSelectors();
-  }
+  // ---------- Views Rendering ----------
+  function applyTheme(id) { state.settings.theme = THEMES.some((x) => x.id === id) ? id : 'dark'; document.documentElement.setAttribute('data-theme', state.settings.theme); renderThemeSelectors(); }
   function renderThemeSelectors() {
-    document.getElementById('sidebar-theme-dots').innerHTML = THEMES.map((th) => `
-      <button class="theme-dot ${state.settings.theme === th.id ? 'active' : ''}"
-        style="background:linear-gradient(135deg, ${th.colors[0]} 45%, ${th.colors[1]} 45%)"
-        data-set-theme="${th.id}" title="${t('themes')[th.id]}"></button>
-    `).join('');
-    document.getElementById('theme-picker-grid').innerHTML = THEMES.map((th) => `
-      <button class="theme-option ${state.settings.theme === th.id ? 'active' : ''}" data-set-theme="${th.id}">
-        <div class="theme-swatch">${th.colors.map((c) => `<span style="background:${c}"></span>`).join('')}</div>
-        <span>${t('themes')[th.id]}</span>
-      </button>
-    `).join('');
+    document.getElementById('sidebar-theme-dots').innerHTML = THEMES.map((th) => `<button class="theme-dot ${state.settings.theme === th.id ? 'active' : ''}" style="background:linear-gradient(135deg,${th.colors[0]} 45%,${th.colors[1]} 45%)" data-set-theme="${th.id}" title="${t('themes')[th.id]}"></button>`).join('');
+    document.getElementById('theme-picker-grid').innerHTML = THEMES.map((th) => `<button class="theme-option ${state.settings.theme === th.id ? 'active' : ''}" data-set-theme="${th.id}"><div class="theme-swatch">${th.colors.map((c) => `<span style="background:${c}"></span>`).join('')}</div><span>${t('themes')[th.id]}</span></button>`).join('');
   }
-
   function switchView(view) {
     currentView = view;
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     document.getElementById(`view-${view}`).classList.add('active');
     document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
     document.getElementById('page-title').textContent = viewTitle(view);
-    if (view === 'pomodoro') loadYouTubeIframe(false);
+    if (view === 'pomodoro') renderMusicHub(false);
     renderAll();
   }
-
-  // ---------- Render: Header & Alerts ----------
   function renderHeader() {
-    const now = new Date();
-    const sep = L() === 'ar' ? '، ' : ', ';
+    const now = new Date(), m = computeMetrics();
     document.getElementById('dynamic-greeting').textContent = getDynamicGreeting();
     document.getElementById('page-title').textContent = viewTitle(currentView);
-    document.getElementById('today-date').textContent = `${t('days')[now.getDay()]}${sep}${now.getDate()} ${t('months')[now.getMonth()]} ${now.getFullYear()}`;
-    const pending = state.tasks.filter((x) => !x.done).length;
-    const tb = document.getElementById('badge-tasks');
-    tb.textContent = pending; tb.style.display = pending > 0 ? 'inline-block' : 'none';
-    const pLog = state.prayerLogs[toLocalISO()] || {};
-    document.getElementById('badge-prayer').textContent = `${PRAYER_KEYS.filter((k) => pLog[k]).length}/5`;
-    const hasData = state.tasks.length + state.habits.length + state.expenses.length + state.savingsGoals.length > 0;
-    document.getElementById('btn-demo-data').textContent = hasData ? t('demo_reload') : t('demo_load');
+    document.getElementById('today-date').textContent = `${t('days')[now.getDay()]}${isAr() ? '، ' : ', '}${now.getDate()} ${t('months')[now.getMonth()]} ${now.getFullYear()}`;
+    const pend = state.tasks.filter((x) => !x.done).length, tb = document.getElementById('badge-tasks');
+    tb.textContent = pend; tb.style.display = pend > 0 ? 'inline-block' : 'none';
+    const pl = state.prayerLogs[toLocalISO()] || {};
+    document.getElementById('badge-prayer').textContent = `${PRAYER_KEYS.filter((k) => pl[k]).length}/5`;
+    document.getElementById('badge-level').textContent = `L${m.level}`;
+    document.getElementById('ov-level-chip').textContent = `${m.rankIcon} Level ${m.level} • ${m.xp} XP`;
   }
-
+  function renderQuote() {
+    const q = DATA.QUOTES[quoteIndex % Math.max(1, DATA.QUOTES.length)];
+    document.getElementById('ov-quote-text').textContent = q ? (isAr() ? q.ar : q.en) : '—';
+  }
   function renderBudgetAndBillsAlerts() {
-    const thisMK = toMonthKey(), stats = getBudgetStats(thisMK);
-    const thr = Number(state.settings.alertThreshold) || 80;
+    const mk = toMonthKey(), st = getBudgetStats(mk), thr = Number(state.settings.alertThreshold) || 80;
     const els = [document.getElementById('global-budget-alert'), document.getElementById('expenses-budget-alert')];
     let cls = '', html = '';
-    if (stats.plan.spendBudget > 0) {
-      if (stats.usagePct >= 100) {
-        cls = 'alert-danger';
-        html = L() === 'ar'
-          ? `<span>🚨 عدّيت ميزانية الشهر بمقدار <strong>${money(Math.abs(stats.remainingBudget))}</strong> (${Math.round(stats.usagePct)}%).</span>`
-          : `<span>🚨 Over monthly budget by <strong>${money(Math.abs(stats.remainingBudget))}</strong> (${Math.round(stats.usagePct)}%).</span>`;
-      } else if (stats.usagePct >= thr) {
-        cls = 'alert-warning';
-        html = L() === 'ar'
-          ? `<span>⚠️ قربت تعدي ميزانيتك! صرفت <strong>${Math.round(stats.usagePct)}%</strong> والمتبقي <strong>${money(stats.remainingBudget)}</strong> (${money(stats.dailySafe)}/${t('day_s')}).</span>`
-          : `<span>⚠️ Approaching budget! Used <strong>${Math.round(stats.usagePct)}%</strong>, remaining <strong>${money(stats.remainingBudget)}</strong> (${money(stats.dailySafe)}/day).</span>`;
-      } else if (stats.monthTotal > 0 && currentView === 'expenses') {
-        cls = 'alert-good';
-        html = L() === 'ar'
-          ? `<span>✅ ممتاز! صرفت ${Math.round(stats.usagePct)}%، والمتاح يومياً <strong>${money(stats.dailySafe)}</strong> لتحويش <strong>${money(stats.plan.savingsTarget)}</strong>.</span>`
-          : `<span>✅ On track! Used ${Math.round(stats.usagePct)}%, safe daily allowance <strong>${money(stats.dailySafe)}</strong> to save <strong>${money(stats.plan.savingsTarget)}</strong>.</span>`;
-      }
+    if (st.plan.spendBudget > 0) {
+      if (st.usagePct >= 100) { cls = 'alert-danger'; html = `<span>🚨 ${money(Math.abs(st.remainingBudget))} (${Math.round(st.usagePct)}%)</span>`; }
+      else if (st.usagePct >= thr) { cls = 'alert-warning'; html = `<span>⚠️ ${Math.round(st.usagePct)}% • ${t('left_word')} <strong>${money(st.remainingBudget)}</strong></span>`; }
+      else if (st.monthTotal > 0 && currentView === 'expenses') { cls = 'alert-good'; html = `<span>✅ ${Math.round(st.usagePct)}% • <strong>${money(st.dailySafe)}</strong>/${t('day_s')}</span>`; }
     }
-    els.forEach((el, i) => {
-      const show = html && (i === 1 || cls !== 'alert-good');
-      el.className = `alert-banner ${show ? cls : 'hidden'}`;
-      el.innerHTML = show ? html : '';
-    });
-
-    const todayDay = new Date().getDate();
-    const unpaid = state.recurringBills.filter((b) => !(b.paidMonths || []).includes(thisMK) && b.day <= todayDay + 3);
+    els.forEach((el, i) => { const sh = html && (i === 1 || cls !== 'alert-good'); el.className = `alert-banner ${sh ? cls : 'hidden'}`; el.innerHTML = sh ? html : ''; });
+    const td = new Date().getDate(), unpaid = state.recurringBills.filter((b) => !(b.paidMonths || []).includes(mk) && b.day <= td + 3);
     const ba = document.getElementById('global-bills-alert');
-    if (unpaid.length > 0 && (currentView === 'overview' || currentView === 'expenses')) {
-      const names = unpaid.slice(0, 3).map((b) => esc(b.name)).join(L() === 'ar' ? '، ' : ', ');
-      ba.innerHTML = L() === 'ar'
-        ? `<span>🧾 فواتير مستحقة: <strong>${names}</strong> (${unpaid.length})</span><button class="link-btn" data-goto="expenses">تسجيلها ←</button>`
-        : `<span>🧾 Bills due: <strong>${names}</strong> (${unpaid.length})</span><button class="link-btn" data-goto="expenses">Review →</button>`;
+    if (unpaid.length && (currentView === 'overview' || currentView === 'expenses')) {
+      ba.innerHTML = `<span>🧾 ${unpaid.slice(0, 3).map((b) => esc(b.name)).join('، ')} (${unpaid.length})</span><button class="link-btn" data-goto="expenses">${t('details')}</button>`;
       ba.classList.remove('hidden');
     } else ba.classList.add('hidden');
   }
-
-  // ---------- Render: Overview ----------
+  function taskRowHTML(tk) {
+    const pk = tk.priority === 'high' ? 'prio_high' : tk.priority === 'low' ? 'prio_low' : 'prio_medium';
+    return `<div class="task-row ${tk.done ? 'done' : ''}"><button class="task-check ${tk.done ? 'checked' : ''}" data-toggle-task="${esc(tk.id)}">${tk.done ? '✓' : ''}</button>
+      <div class="task-body"><div class="task-title">${esc(tk.title)}</div><div class="task-meta"><span class="priority-badge ${PRIORITY_CLS[tk.priority] || 'prio-medium'}">${t(pk)}</span>${tk.tag ? `<span>#${esc(tk.tag)}</span>` : ''}${tk.due ? `<span>📅 ${esc(tk.due)}</span>` : ''}</div></div>
+      <button class="row-del" data-del-task="${esc(tk.id)}">🗑</button></div>`;
+  }
   function renderOverview() {
-    const today = toLocalISO(), thisMK = toMonthKey();
-    renderPrayerCountdownTick();
-    const wTarget = Math.max(1, Number(state.settings.waterTarget) || 8), wCount = state.waterLogs[today] || 0;
-    document.getElementById('ov-water-label').textContent = `${wCount} / ${wTarget} ${t('cups')}`;
-    document.getElementById('ov-water-cups').innerHTML = Array.from({ length: wTarget }, (_, i) => `
-      <button class="water-cup ${i < wCount ? 'filled' : ''}" data-set-water="${i + 1}">${i < wCount ? '💧' : ''}</button>
-    `).join('');
-
-    const cdStrip = document.getElementById('ov-countdowns-strip');
-    const sortedCd = [...state.countdowns].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-    if (!sortedCd.length) cdStrip.classList.add('hidden');
-    else {
-      cdStrip.classList.remove('hidden');
-      cdStrip.innerHTML = sortedCd.map((c) => {
-        const d = diffDaysFromToday(c.date);
-        const lbl = d === 0 ? `${t('today_word')}!` : d > 0 ? (L() === 'ar' ? `فاضل ${d} يوم` : `${d}d left`) : (L() === 'ar' ? `فات ${Math.abs(d)} يوم` : `${Math.abs(d)}d ago`);
-        return `<div class="cd-pill"><span>${esc(c.emoji || '🎯')}</span><span>${esc(c.title)}:</span><strong>${lbl}</strong></div>`;
-      }).join('');
-    }
-
-    const totalTasks = state.tasks.length, doneTasks = state.tasks.filter((x) => x.done).length;
-    const tp = totalTasks ? Math.round((doneTasks / totalTasks) * 100) : 0;
-    document.getElementById('ov-tasks-count').textContent = `${doneTasks} / ${totalTasks}`;
-    document.getElementById('ov-tasks-bar').style.width = `${tp}%`;
-    document.getElementById('ov-tasks-note').textContent = totalTasks ? `${tp}${t('completed_pct')}` : t('no_tasks_ov');
-
-    const pLog = state.prayerLogs[today] || {};
-    const pDone = PRAYER_KEYS.filter((k) => pLog[k]).length;
-    const hDone = state.habits.filter((h) => h.logs && h.logs[today]).length;
-    const cTot = 5 + state.habits.length, cDone = pDone + hDone;
-    document.getElementById('ov-habits-count').textContent = `${cDone} / ${cTot}`;
-    document.getElementById('ov-habits-bar').style.width = `${Math.round((cDone / cTot) * 100)}%`;
-    document.getElementById('ov-habits-note').textContent = L() === 'ar'
-      ? `صلوات: ${pDone}/5 • عادات: ${hDone}/${state.habits.length}`
-      : `Prayers: ${pDone}/5 • Habits: ${hDone}/${state.habits.length}`;
-
-    const stats = getBudgetStats(thisMK);
-    document.getElementById('ov-expense-today').textContent = money(stats.todayTotal);
-    document.getElementById('ov-expense-month').textContent = `${t('kpi_month_total')}: ${money(stats.monthTotal)}`;
-    const sb = document.getElementById('ov-savings-bar');
-    if (stats.plan.income > 0) {
-      document.getElementById('ov-savings-projected').textContent = money(stats.projectedSavings);
-      const sp = stats.plan.savingsTarget > 0 ? Math.max(0, Math.min(100, (stats.projectedSavings / stats.plan.savingsTarget) * 100)) : 0;
-      sb.style.width = `${sp}%`;
-      sb.className = `progress-fill ${stats.projectedSavings >= stats.plan.savingsTarget ? 'fill-emerald' : stats.projectedSavings >= 0 ? 'fill-amber' : 'fill-rose'}`;
-      document.getElementById('ov-savings-note').textContent = `${t('savings_target_lbl')}: ${money(stats.plan.savingsTarget)}`;
-    } else {
-      document.getElementById('ov-savings-projected').textContent = '—';
-      sb.style.width = '0%';
-      document.getElementById('ov-savings-note').textContent = L() === 'ar' ? 'حدد دخلك من المصاريف' : 'Set income in Expenses';
-    }
-
-    const topTasks = [...state.tasks].sort((a, b) => Number(a.done) - Number(b.done) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]).slice(0, 5);
-    document.getElementById('ov-tasks-list').innerHTML = topTasks.length ? topTasks.map(taskRowHTML).join('') : `<div class="empty-state">${t('no_tasks_ov')}</div>`;
-    document.getElementById('ov-prayers-chips').innerHTML = PRAYER_KEYS.map((k) => {
-      const done = Boolean(pLog[k]);
-      return `<button class="habit-chip ${done ? 'done' : ''}" data-toggle-prayer="${k}" data-date="${today}">${prayerLabel(k)} ${done ? '✓' : ''}</button>`;
-    }).join('');
-    document.getElementById('ov-habits-list').innerHTML = state.habits.length
-      ? state.habits.map((h) => {
-          const done = Boolean(h.logs && h.logs[today]);
-          return `<button class="habit-chip ${done ? 'done' : ''}" data-toggle-habit="${esc(h.id)}" data-date="${today}"><span>${esc(h.emoji || '⭐')}</span><span>${esc(h.name)}</span>${done ? '✓' : ''}</button>`;
-        }).join('')
-      : `<div class="empty-state" style="width:100%;padding:10px">${t('no_habits_ov')}</div>`;
-    document.getElementById('ov-top-categories').innerHTML = stats.categoriesSorted.length
-      ? `<div class="cat-legend">${stats.categoriesSorted.slice(0, 4).map((c) => `
-          <div class="cat-bar-row"><div class="cat-bar-head"><span>${esc(c.emoji)} ${esc(c.label)}</span><span>${money(c.total)} (${Math.round(c.pct)}%)</span></div>
-          <div class="progress-bar"><div class="progress-fill" style="width:${c.pct}%;background:${c.color}"></div></div></div>
-        `).join('')}</div>`
-      : `<div class="empty-state">${t('no_exp_ov')}</div>`;
-    document.getElementById('ov-savings-goals').innerHTML = state.savingsGoals.length
-      ? `<div class="goals-list">${state.savingsGoals.slice(0, 3).map((g) => {
-          const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
-          return `<div class="goal-card"><div class="goal-head"><span class="goal-title">${esc(g.emoji || '💰')} ${esc(g.name)}</span><strong>${pct}%</strong></div>
-            <div class="progress-bar"><div class="progress-fill fill-emerald" style="width:${pct}%"></div></div>
-            <div class="goal-nums"><span>${money(g.saved)} ${t('of')} ${money(g.target)}</span><span>${t('left_word')} ${money(Math.max(0, g.target - g.saved))}</span></div></div>`;
-        }).join('')}</div>`
-      : `<div class="empty-state">${t('no_goals_ov')}</div>`;
+    renderQuote(); renderPrayerCountdownTick();
+    const today = toLocalISO(), wt = Math.max(1, Number(state.settings.waterTarget) || 8), wc = state.waterLogs[today] || 0;
+    document.getElementById('ov-water-label').textContent = `${wc} / ${wt} ${t('cups')}`;
+    document.getElementById('ov-water-cups').innerHTML = Array.from({ length: wt }, (_, i) => `<button class="water-cup ${i < wc ? 'filled' : ''}" data-set-water="${i + 1}">${i < wc ? '💧' : ''}</button>`).join('');
+    const cs = document.getElementById('ov-countdowns-strip'), scd = [...state.countdowns].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+    if (!scd.length) cs.classList.add('hidden'); else { cs.classList.remove('hidden'); cs.innerHTML = scd.map((c) => { const d = diffDaysFromToday(c.date); return `<div class="cd-pill"><span>${esc(c.emoji || '🎯')}</span><span>${esc(c.title)}:</span><strong>${d === 0 ? `${t('today_word')}!` : d > 0 ? `${d}d` : `${Math.abs(d)}d ago`}</strong></div>`; }).join(''); }
+    const tt = state.tasks.length, dt = state.tasks.filter((x) => x.done).length, tp = tt ? Math.round((dt / tt) * 100) : 0;
+    document.getElementById('ov-tasks-count').textContent = `${dt} / ${tt}`; document.getElementById('ov-tasks-bar').style.width = `${tp}%`; document.getElementById('ov-tasks-note').textContent = tt ? `${tp}%` : '—';
+    const pl = state.prayerLogs[today] || {}, pd = PRAYER_KEYS.filter((k) => pl[k]).length, hd = state.habits.filter((h) => h.logs && h.logs[today]).length;
+    document.getElementById('ov-habits-count').textContent = `${pd + hd} / ${5 + state.habits.length}`;
+    document.getElementById('ov-habits-bar').style.width = `${Math.round(((pd + hd) / (5 + state.habits.length)) * 100)}%`;
+    document.getElementById('ov-habits-note').textContent = `${pd}/5 • ${hd}/${state.habits.length}`;
+    const st = getBudgetStats(toMonthKey());
+    document.getElementById('ov-expense-today').textContent = money(st.todayTotal); document.getElementById('ov-expense-month').textContent = money(st.monthTotal);
+    document.getElementById('ov-savings-projected').textContent = st.plan.income > 0 ? money(st.projectedSavings) : '—';
+    document.getElementById('ov-savings-bar').style.width = st.plan.savingsTarget > 0 ? `${Math.max(0, Math.min(100, (st.projectedSavings / st.plan.savingsTarget) * 100))}%` : '0%';
+    document.getElementById('ov-savings-note').textContent = st.plan.income > 0 ? `${t('savings_target_lbl')}: ${money(st.plan.savingsTarget)}` : '—';
+    const top = [...state.tasks].sort((a, b) => Number(a.done) - Number(b.done) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]).slice(0, 5);
+    document.getElementById('ov-tasks-list').innerHTML = top.length ? top.map(taskRowHTML).join('') : `<div class="empty-state">—</div>`;
+    document.getElementById('ov-prayers-chips').innerHTML = PRAYER_KEYS.map((k) => `<button class="habit-chip ${pl[k] ? 'done' : ''}" data-toggle-prayer="${k}" data-date="${today}">${prayerLabel(k)} ${pl[k] ? '✓' : ''}</button>`).join('');
+    document.getElementById('ov-habits-list').innerHTML = state.habits.map((h) => `<button class="habit-chip ${h.logs && h.logs[today] ? 'done' : ''}" data-toggle-habit="${esc(h.id)}" data-date="${today}">${esc(h.emoji || '⭐')} ${esc(h.name)}</button>`).join('') || `<div class="empty-state" style="padding:8px">—</div>`;
+    document.getElementById('ov-top-categories').innerHTML = st.categoriesSorted.length ? `<div class="cat-legend">${st.categoriesSorted.slice(0, 4).map((c) => `<div class="cat-bar-row"><div class="cat-bar-head"><span>${esc(c.emoji)} ${esc(c.label)}</span><span>${money(c.total)} (${Math.round(c.pct)}%)</span></div><div class="progress-bar"><div class="progress-fill" style="width:${c.pct}%;background:${c.color}"></div></div></div>`).join('')}</div>` : `<div class="empty-state">—</div>`;
+    document.getElementById('ov-savings-goals').innerHTML = state.savingsGoals.length ? `<div class="goals-list">${state.savingsGoals.slice(0, 3).map((g) => { const p = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0; return `<div class="goal-card"><div class="goal-head"><span class="goal-title">${esc(g.emoji || '💰')} ${esc(g.name)}</span><strong>${p}%</strong></div><div class="progress-bar"><div class="progress-fill fill-emerald" style="width:${p}%"></div></div></div>`; }).join('')}</div>` : `<div class="empty-state">—</div>`;
     renderPomoUI();
   }
-
-  // ---------- Render: Prayer ----------
   function renderPrayerView() {
-    const today = toLocalISO(), timings = getAdjustedTimings(), next = getNextPrayerInfo(), pLog = state.prayerLogs[today] || {};
-    document.getElementById('pr-city').value = state.settings.prayer.city;
-    document.getElementById('pr-country').value = state.settings.prayer.country;
+    const today = toLocalISO(), timings = getAdjustedTimings(), next = getNextPrayerInfo(), pl = state.prayerLogs[today] || {};
+    document.getElementById('pr-city').value = state.settings.prayer.city; document.getElementById('pr-country').value = state.settings.prayer.country;
     document.getElementById('pr-method').value = String(state.settings.prayer.method);
-    document.getElementById('pr-alert-min').value = state.settings.prayer.alertMin;
-    document.getElementById('pr-offset-min').value = state.settings.prayer.offsetMin;
-    document.getElementById('prayer-hijri-date').textContent = state.prayerCache.hijri
-      ? `${state.prayerCache.hijri} • ${cityDisplayName()}` : cityDisplayName();
-    populateGovernorateSelects();
+    document.getElementById('pr-alert-min').value = state.settings.prayer.alertMin; document.getElementById('pr-offset-min').value = state.settings.prayer.offsetMin;
+    document.getElementById('prayer-hijri-date').textContent = state.prayerCache.hijri ? `${state.prayerCache.hijri} • ${cityDisplayName()}` : cityDisplayName();
+    populateCountries(); populateGovernorateSelects();
     document.getElementById('prayer-cards-grid').innerHTML = PRAYER_KEYS.map((k) => {
-      const done = Boolean(pLog[k]), isNext = next && !next.isTomorrow && next.key === k;
-      return `<div class="prayer-card ${done ? 'done' : ''} ${isNext ? 'next' : ''}" data-toggle-prayer="${k}" data-date="${today}">
-        <div class="pr-name">${prayerLabel(k)}</div>
-        <div class="pr-time">${timings ? formatTime12(timings[k]) : '—'}</div>
-        <span class="pr-state">${done ? t('done_word') : isNext ? t('next_word') : t('log_word')}</span>
-      </div>`;
+      const done = Boolean(pl[k]), isN = next && !next.isTomorrow && next.key === k;
+      return `<div class="prayer-card ${done ? 'done' : ''} ${isN ? 'next' : ''}" data-toggle-prayer="${k}" data-date="${today}"><div class="pr-name">${prayerLabel(k)}</div><div class="pr-time">${timings ? formatTime12(timings[k]) : '—'}</div><span class="pr-state">${done ? t('done_word') : isN ? t('next_word') : t('log_word')}</span></div>`;
     }).join('');
-    document.getElementById('prayer-fetch-note').textContent = (state.prayerCache.date === today && state.prayerCache.timings)
-      ? (L() === 'ar' ? `محدّثة تلقائياً لليوم (${today}) ومحفوظة محلياً للعمل بدون نت.` : `Auto-updated for today (${today}) and cached offline.`)
-      : (L() === 'ar' ? 'اضغط «تحديث المواقيت» عند توفر الإنترنت.' : 'Click Refresh Timings when online.');
-
-    const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-    let doneCount = 0;
-    const rows = PRAYER_KEYS.map((k) => `<tr><td><strong>${prayerLabel(k)}</strong></td>${last7.map((iso) => {
-      const done = Boolean(state.prayerLogs[iso] && state.prayerLogs[iso][k]); if (done) doneCount++;
-      return `<td class="center"><button class="habit-day-btn ${done ? 'done' : ''} ${iso === today ? 'today-col' : ''}" data-toggle-prayer="${k}" data-date="${iso}">✓</button></td>`;
-    }).join('')}</tr>`).join('');
-    document.getElementById('prayer-week-rate').textContent = `${t('week_commit')} ${Math.round((doneCount / 35) * 100)}%`;
-    document.getElementById('prayer-week-table').innerHTML = `<thead><tr><th></th>${last7.map((iso) => {
-      const d = parseISODate(iso);
-      return `<th class="center">${iso === today ? t('today_word') : t('days')[d.getDay()]}<br><small>${d.getDate()}/${d.getMonth() + 1}</small></th>`;
-    }).join('')}</tr></thead><tbody>${rows}</tbody>`;
-
-    const qToday = state.quran.byDate[today] || 0, qTarget = Math.max(1, Number(state.quran.targetDaily) || 20), qTot = state.quran.totalPages || 0;
-    document.getElementById('quran-today-pages').textContent = qToday;
-    document.getElementById('quran-daily-target').textContent = qTarget;
-    document.getElementById('quran-target-input').value = qTarget;
-    document.getElementById('quran-today-bar').style.width = `${Math.min(100, (qToday / qTarget) * 100)}%`;
-    document.getElementById('quran-total-pages').textContent = qTot;
-    document.getElementById('quran-khatmah-badge').textContent = `${Math.min(100, Math.round((qTot / QURAN_TOTAL_PAGES) * 100))}% ${t('khatmah_pct')}`;
-
-    document.getElementById('tasbeeh-phrase').value = state.tasbeeh.phrase;
-    document.getElementById('tasbeeh-count').textContent = state.tasbeeh.count;
+    document.getElementById('prayer-fetch-note').textContent = state.prayerCache.date === today ? `✓ ${today}` : '';
+    const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)); let dc = 0;
+    const rows = PRAYER_KEYS.map((k) => `<tr><td><strong>${prayerLabel(k)}</strong></td>${last7.map((iso) => { const ok = Boolean(state.prayerLogs[iso] && state.prayerLogs[iso][k]); if (ok) dc++; return `<td class="center"><button class="habit-day-btn ${ok ? 'done' : ''} ${iso === today ? 'today-col' : ''}" data-toggle-prayer="${k}" data-date="${iso}">✓</button></td>`; }).join('')}</tr>`).join('');
+    document.getElementById('prayer-week-rate').textContent = `${t('week_commit')} ${Math.round((dc / 35) * 100)}%`;
+    document.getElementById('prayer-week-table').innerHTML = `<thead><tr><th></th>${last7.map((iso) => { const d = parseISODate(iso); return `<th class="center">${iso === today ? t('today_word') : t('days')[d.getDay()]}<br><small>${d.getDate()}/${d.getMonth() + 1}</small></th>`; }).join('')}</tr></thead><tbody>${rows}</tbody>`;
+    const qt = state.quran.byDate[today] || 0, qtg = Math.max(1, Number(state.quran.targetDaily) || 20), qtot = state.quran.totalPages || 0;
+    document.getElementById('quran-today-pages').textContent = qt; document.getElementById('quran-daily-target').textContent = qtg; document.getElementById('quran-target-input').value = qtg;
+    document.getElementById('quran-today-bar').style.width = `${Math.min(100, (qt / qtg) * 100)}%`; document.getElementById('quran-total-pages').textContent = qtot;
+    document.getElementById('quran-khatmah-badge').textContent = `${Math.min(100, Math.round((qtot / QURAN_TOTAL_PAGES) * 100))}% ${t('khatmah_pct')}`;
+    document.getElementById('tasbeeh-phrase').value = state.tasbeeh.phrase; document.getElementById('tasbeeh-count').textContent = state.tasbeeh.count;
     document.getElementById('tasbeeh-target-label').textContent = state.tasbeeh.target > 0 ? `${t('target_lbl')} ${state.tasbeeh.target}` : t('open_target');
     document.getElementById('tasbeeh-total').textContent = state.tasbeeh.total;
-
-    const logs = state.adhkarLogs[today] || {};
+    const al = state.adhkarLogs[today] || {};
     document.querySelectorAll('#adhkar-tabs .pill').forEach((b) => b.classList.toggle('active', b.dataset.adhkarTab === adhkarTab));
-    document.getElementById('adhkar-list').innerHTML = ADHKAR_DATA[adhkarTab].map((it) => {
-      const c = logs[it.id] || 0, done = c >= it.target;
-      return `<div class="dhikr-row ${done ? 'done' : ''}" data-tap-dhikr="${it.id}" data-target="${it.target}">
-        <div class="dhikr-text">${esc(it.text)}</div><div class="dhikr-badge">${done ? '✓' : `${c}/${it.target}`}</div>
-      </div>`;
-    }).join('');
+    document.getElementById('adhkar-list').innerHTML = ADHKAR_DATA[adhkarTab].map((it) => { const c = al[it.id] || 0, done = c >= it.target; return `<div class="dhikr-row ${done ? 'done' : ''}" data-tap-dhikr="${it.id}" data-target="${it.target}"><div class="dhikr-text">${esc(it.text)}</div><div class="dhikr-badge">${done ? '✓' : `${c}/${it.target}`}</div></div>`; }).join('');
     renderPrayerCountdownTick();
   }
-
-  // ---------- Tasks & Habits ----------
-  function taskRowHTML(tk) {
-    const pKey = tk.priority === 'high' ? 'prio_high' : tk.priority === 'low' ? 'prio_low' : 'prio_medium';
-    return `<div class="task-row ${tk.done ? 'done' : ''}">
-      <button class="task-check ${tk.done ? 'checked' : ''}" data-toggle-task="${esc(tk.id)}">${tk.done ? '✓' : ''}</button>
-      <div class="task-body"><div class="task-title">${esc(tk.title)}</div>
-        <div class="task-meta"><span class="priority-badge ${PRIORITY_CLS[tk.priority] || 'prio-medium'}">${t(pKey)}</span>
-        ${tk.tag ? `<span>#${esc(tk.tag)}</span>` : ''}${tk.due ? `<span>📅 ${esc(tk.due)}</span>` : ''}</div>
-      </div><button class="row-del" data-del-task="${esc(tk.id)}">🗑</button></div>`;
-  }
   function renderTasks() {
-    const today = toLocalISO();
-    let list = [...state.tasks];
-    if (taskFilter === 'today') list = list.filter((x) => !x.due || x.due === today);
+    const td = toLocalISO(); let list = [...state.tasks];
+    if (taskFilter === 'today') list = list.filter((x) => !x.due || x.due === td);
     else if (taskFilter === 'active') list = list.filter((x) => !x.done);
     else if (taskFilter === 'done') list = list.filter((x) => x.done);
     else if (taskFilter === 'high') list = list.filter((x) => x.priority === 'high');
     list.sort((a, b) => Number(a.done) - Number(b.done) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
-    document.getElementById('tasks-list').innerHTML = list.length ? list.map(taskRowHTML).join('') : `<div class="empty-state">${t('no_tasks_list')}</div>`;
+    document.getElementById('tasks-list').innerHTML = list.map(taskRowHTML).join('') || `<div class="empty-state">—</div>`;
+  }
+  function renderSchedule() {
+    const di = document.getElementById('schedule-date'), dt = di.value || toLocalISO(); di.value = dt;
+    const dayObj = state.schedule[dt] || {};
+    const rows = [];
+    for (let h = 6; h <= 23; h++) {
+      const lbl = `${h % 12 || 12}:00 ${h >= 12 ? t('pm') : t('am')}`;
+      rows.push(`<div class="sched-row"><span class="sched-hour">${lbl}</span><input type="text" data-sched-hour="${h}" value="${esc(dayObj[h] || '')}" placeholder="—" /><button class="row-del" data-clear-hour="${h}">✕</button></div>`);
+    }
+    document.getElementById('schedule-grid').innerHTML = rows.join('');
   }
   function renderHabits() {
-    const today = toLocalISO(), last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-    const thead = document.getElementById('habits-thead'), tbody = document.getElementById('habits-tbody');
-    const empty = document.getElementById('habits-empty'), sum = document.getElementById('habits-summary');
-    if (!state.habits.length) { thead.innerHTML = ''; tbody.innerHTML = ''; sum.innerHTML = ''; empty.classList.remove('hidden'); return; }
-    empty.classList.add('hidden');
-    const wk = Math.round((state.habits.reduce((s, h) => s + last7.filter((d) => h.logs && h.logs[d]).length, 0) / (state.habits.length * 7)) * 100);
-    sum.innerHTML = `<span>${t('today_word')}: <strong>${state.habits.filter((h) => h.logs && h.logs[today]).length}/${state.habits.length}</strong></span><span>${t('week_commit')} <strong>${wk}%</strong></span>`;
-    thead.innerHTML = `<tr><th></th>${last7.map((iso) => {
-      const d = parseISODate(iso);
-      return `<th class="center">${iso === today ? t('today_word') : t('days')[d.getDay()]}<br><small>${d.getDate()}/${d.getMonth() + 1}</small></th>`;
-    }).join('')}<th class="center">🔥</th><th class="center"></th></tr>`;
-    tbody.innerHTML = state.habits.map((h) => `<tr><td><strong>${esc(h.emoji || '⭐')} ${esc(h.name)}</strong></td>
-      ${last7.map((iso) => `<td class="center"><button class="habit-day-btn ${h.logs && h.logs[iso] ? 'done' : ''} ${iso === today ? 'today-col' : ''}" data-toggle-habit="${esc(h.id)}" data-date="${iso}">✓</button></td>`).join('')}
-      <td class="center"><span class="streak-badge">🔥 ${computeHabitStreak(h)}</span></td>
-      <td class="center"><button class="row-del" data-del-habit="${esc(h.id)}">🗑</button></td></tr>`).join('');
+    const td = toLocalISO(), l7 = Array.from({ length: 7 }, (_, i) => addDays(td, i - 6));
+    const em = document.getElementById('habits-empty');
+    if (!state.habits.length) { document.getElementById('habits-thead').innerHTML = ''; document.getElementById('habits-tbody').innerHTML = ''; document.getElementById('habits-summary').innerHTML = ''; em.classList.remove('hidden'); return; }
+    em.classList.add('hidden');
+    const wk = Math.round((state.habits.reduce((s, h) => s + l7.filter((d) => h.logs && h.logs[d]).length, 0) / (state.habits.length * 7)) * 100);
+    document.getElementById('habits-summary').innerHTML = `<span>${t('today_word')}: <strong>${state.habits.filter((h) => h.logs && h.logs[td]).length}/${state.habits.length}</strong></span><span>${t('week_commit')} <strong>${wk}%</strong></span>`;
+    document.getElementById('habits-thead').innerHTML = `<tr><th></th>${l7.map((iso) => { const d = parseISODate(iso); return `<th class="center">${iso === td ? t('today_word') : t('days')[d.getDay()]}<br><small>${d.getDate()}/${d.getMonth() + 1}</small></th>`; }).join('')}<th class="center">🔥</th><th></th></tr>`;
+    document.getElementById('habits-tbody').innerHTML = state.habits.map((h) => `<tr><td><strong>${esc(h.emoji || '⭐')} ${esc(h.name)}</strong></td>${l7.map((iso) => `<td class="center"><button class="habit-day-btn ${h.logs && h.logs[iso] ? 'done' : ''}" data-toggle-habit="${esc(h.id)}" data-date="${iso}">✓</button></td>`).join('')}<td class="center"><span class="streak-badge">🔥 ${computeHabitStreak(h)}</span></td><td class="center"><button class="row-del" data-del-habit="${esc(h.id)}">🗑</button></td></tr>`).join('');
   }
-
-  // ---------- Pomodoro & Study ----------
   function formatTime(sec) { const s = Math.max(0, Math.round(sec)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
   function getModeDurSec(m) { const d = state.settings.pomo; return Math.max(1, Number(d[m === 'short' ? 'short' : m === 'long' ? 'long' : 'focus']) || 25) * 60; }
   function renderPomoUI() {
-    const today = toLocalISO(), ts = state.pomoStats.byDate[today] || { sessions: 0, minutes: 0 };
+    const td = toLocalISO(), ts = state.pomoStats.byDate[td] || { sessions: 0, minutes: 0 };
     const frac = Math.max(0, Math.min(1, pomo.remainingSec / getModeDurSec(pomo.mode)));
-    const mLbl = pomo.mode === 'focus' ? t('mode_focus') : pomo.mode === 'short' ? t('mode_short') : t('mode_long');
-    const timeStr = formatTime(pomo.remainingSec);
-    document.getElementById('pomo-display').textContent = timeStr;
-    document.getElementById('ov-pomo-time').textContent = timeStr;
-    document.getElementById('ov-pomo-mode').textContent = mLbl;
-    document.getElementById('ov-pomo-sessions').textContent = `${ts.sessions} ${t('sessions_today')}`;
+    const ml = pomo.mode === 'focus' ? t('mode_focus') : pomo.mode === 'short' ? t('mode_short') : t('mode_long');
+    const str = formatTime(pomo.remainingSec);
+    document.getElementById('pomo-display').textContent = str; document.getElementById('ov-pomo-time').textContent = str;
+    document.getElementById('ov-pomo-mode').textContent = ml; document.getElementById('ov-pomo-sessions').textContent = `${ts.sessions} ${t('sessions_today')}`;
     document.getElementById('ov-pomo-toggle').textContent = pomo.running ? t('btn_stop_short') : t('btn_start');
     document.getElementById('pomo-start').textContent = pomo.running ? t('btn_pause') : t('btn_start');
-    document.getElementById('pomo-status').textContent = pomo.running ? `${mLbl}...` : mLbl;
-    const ring = document.getElementById('pomo-ring');
-    const ringWrap = ring.closest('.timer-ring-wrap');
-    if (ringWrap) ringWrap.classList.toggle('running', pomo.running);
-    ring.style.strokeDasharray = String(RING_CIRCUMFERENCE);
-    ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - frac));
-    ring.style.stroke = pomo.mode === 'focus' ? 'var(--primary)' : 'var(--teal)';
-    document.getElementById('lbl-dur-focus').textContent = state.settings.pomo.focus;
-    document.getElementById('lbl-dur-short').textContent = state.settings.pomo.short;
-    document.getElementById('lbl-dur-long').textContent = state.settings.pomo.long;
-    document.getElementById('quick-dur-focus').value = state.settings.pomo.focus;
-    document.getElementById('quick-dur-short').value = state.settings.pomo.short;
-    document.getElementById('quick-dur-long').value = state.settings.pomo.long;
+    document.getElementById('pomo-status').textContent = ml;
+    const ring = document.getElementById('pomo-ring'), rw = ring.closest('.timer-ring-wrap');
+    if (rw) rw.classList.toggle('running', pomo.running);
+    ring.style.strokeDasharray = String(RING_CIRCUMFERENCE); ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - frac));
+    document.getElementById('live-tree-preview').textContent = pomo.mode !== 'focus' ? '☕' : frac > 0.7 ? '🌱' : frac > 0.35 ? '🌿' : '🌳';
+    document.getElementById('lbl-dur-focus').textContent = state.settings.pomo.focus; document.getElementById('lbl-dur-short').textContent = state.settings.pomo.short; document.getElementById('lbl-dur-long').textContent = state.settings.pomo.long;
+    document.getElementById('quick-dur-focus').value = state.settings.pomo.focus; document.getElementById('quick-dur-short').value = state.settings.pomo.short; document.getElementById('quick-dur-long').value = state.settings.pomo.long;
     document.getElementById('pomo-sound-enabled').checked = Boolean(state.settings.pomo.sound);
-    document.getElementById('yt-auto-toggle').checked = Boolean(state.settings.yt.autoPlay);
+    document.getElementById('yt-auto-toggle').checked = Boolean(state.settings.music.autoPlay);
+    document.getElementById('strict-forest-toggle').checked = Boolean(state.settings.pomo.strictForest);
     document.querySelectorAll('[data-pomo-mode]').forEach((b) => b.classList.toggle('active', b.dataset.pomoMode === pomo.mode));
-    document.getElementById('pomo-stat-today').textContent = ts.sessions;
-    document.getElementById('pomo-stat-minutes').textContent = `${ts.minutes} ${t('min_s')}`;
-    document.getElementById('pomo-stat-total').textContent = state.pomoStats.totalSessions;
-
-    const subSel = document.getElementById('pomo-subject-select'), prevS = subSel.value;
-    subSel.innerHTML = state.subjects.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
-    if (state.subjects.some((s) => s.id === prevS)) subSel.value = prevS;
-
-    const last7Set = new Set(Array.from({ length: 7 }, (_, i) => addDays(today, -i)));
-    const perSub = {}; let totMin = 0;
-    for (const lg of state.studyLogs) if (last7Set.has(lg.date)) { perSub[lg.subjectId] = (perSub[lg.subjectId] || 0) + lg.minutes; totMin += lg.minutes; }
-    document.getElementById('study-week-total').textContent = `${(totMin / 60).toFixed(1)} ${t('hrs')}`;
-    document.getElementById('study-week-chart').innerHTML = totMin === 0
-      ? `<div class="empty-state" style="padding:12px">${t('no_study')}</div>`
-      : `<div class="cat-legend">${Object.entries(perSub).sort((a, b) => b[1] - a[1]).map(([sid, m]) => {
-          const sub = state.subjects.find((s) => s.id === sid), pct = Math.round((m / totMin) * 100);
-          return `<div class="cat-bar-row"><div class="cat-bar-head"><span>📘 ${esc(sub ? sub.name : '—')}</span><span>${m} ${t('min_s')} (${pct}%)</span></div>
-            <div class="progress-bar"><div class="progress-fill fill-indigo" style="width:${pct}%"></div></div></div>`;
-        }).join('')}</div>`;
+    document.getElementById('pomo-stat-today').textContent = ts.sessions; document.getElementById('pomo-stat-minutes').textContent = `${ts.minutes} ${t('min_s')}`; document.getElementById('pomo-stat-total').textContent = state.pomoStats.totalSessions;
+    // Forest
+    const alive = (state.forest || []).filter((x) => !x.withered).length;
+    document.getElementById('forest-count-badge').textContent = `${alive} 🌳`;
+    document.getElementById('forest-garden').innerHTML = (state.forest || []).length
+      ? [...state.forest].reverse().slice(0, 36).map((tr) => `<div class="tree-tile ${tr.withered ? 'withered' : ''}"><span class="tree-emoji">${tr.withered ? '🥀' : tr.emoji}</span><span>${tr.minutes}m</span></div>`).join('')
+      : `<div class="empty-state" style="grid-column:1/-1;padding:10px">${isAr() ? 'خلص أول جلسة تركيز عشان تزرع أول شجرة في حديقتك! 🌱' : 'Complete a focus session to plant your first tree! 🌱'}</div>`;
+    // Subjects & stats
+    const subSel = document.getElementById('pomo-subject-select'), ps = subSel.value;
+    subSel.innerHTML = state.subjects.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join(''); if (state.subjects.some((s) => s.id === ps)) subSel.value = ps;
+    const l7 = new Set(Array.from({ length: 7 }, (_, i) => addDays(td, -i))), perS = {}; let tm = 0;
+    state.studyLogs.forEach((lg) => { if (l7.has(lg.date)) { perS[lg.subjectId] = (perS[lg.subjectId] || 0) + lg.minutes; tm += lg.minutes; } });
+    document.getElementById('study-week-total').textContent = `${(tm / 60).toFixed(1)} ${t('hrs')}`;
+    document.getElementById('study-week-chart').innerHTML = tm ? `<div class="cat-legend">${Object.entries(perS).sort((a, b) => b[1] - a[1]).map(([sid, m]) => { const s = state.subjects.find((x) => x.id === sid), p = Math.round((m / tm) * 100); return `<div class="cat-bar-row"><div class="cat-bar-head"><span>📘 ${esc(s ? s.name : '—')}</span><span>${m} ${t('min_s')}</span></div><div class="progress-bar"><div class="progress-fill fill-indigo" style="width:${p}%"></div></div></div>`; }).join('')}</div>` : `<div class="empty-state" style="padding:10px">—</div>`;
     document.getElementById('subjects-list').innerHTML = state.subjects.map((s) => `<div class="task-row"><div class="task-body"><div class="task-title">📘 ${esc(s.name)}</div></div>${s.id !== 's_gen' ? `<button class="row-del" data-del-subject="${esc(s.id)}">🗑</button>` : ''}</div>`).join('');
-
-    const tSel = document.getElementById('pomo-task-select'), prevT = tSel.value;
-    const undone = state.tasks.filter((x) => !x.done);
-    tSel.innerHTML = `<option value="">${t('no_linked_task')}</option>` + undone.map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('');
-    if (undone.some((x) => x.id === prevT)) tSel.value = prevT;
+    const tSel = document.getElementById('pomo-task-select'), pt = tSel.value, und = state.tasks.filter((x) => !x.done);
+    tSel.innerHTML = `<option value="">${t('no_linked_task')}</option>` + und.map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join(''); if (und.some((x) => x.id === pt)) tSel.value = pt;
   }
   function startPausePomo() {
-    if (pomo.running) {
-      pomo.running = false; pomo.remainingSec = Math.max(0, Math.round((pomo.endAt - Date.now()) / 1000));
-      clearInterval(pomo.timerId); pomo.timerId = null;
-      if (state.settings.yt.autoPlay) ytCommand('pauseVideo');
-      renderPomoUI(); return;
-    }
+    if (pomo.running) { pomo.running = false; pomo.remainingSec = Math.max(0, Math.round((pomo.endAt - Date.now()) / 1000)); clearInterval(pomo.timerId); pomo.timerId = null; if (state.settings.music.autoPlay) ytCommand('pauseVideo'); renderPomoUI(); return; }
     pomo.running = true; pomo.endAt = Date.now() + pomo.remainingSec * 1000;
-    if (pomo.mode === 'focus' && state.settings.yt.autoPlay) { loadYouTubeIframe(true); ytCommand('playVideo'); }
-    else if (state.settings.yt.autoPlay) ytCommand('pauseVideo');
-    pomo.timerId = setInterval(() => {
-      const left = Math.round((pomo.endAt - Date.now()) / 1000);
-      if (left <= 0) finishPomoSession(true); else { pomo.remainingSec = left; renderPomoUI(); }
-    }, 500);
+    if (pomo.mode === 'focus' && state.settings.music.autoPlay) { renderMusicHub(true); ytCommand('playVideo'); } else if (state.settings.music.autoPlay) ytCommand('pauseVideo');
+    pomo.timerId = setInterval(() => { const left = Math.round((pomo.endAt - Date.now()) / 1000); if (left <= 0) finishPomoSession(true); else { pomo.remainingSec = left; renderPomoUI(); } }, 500);
     renderPomoUI();
   }
-  function finishPomoSession(completed) {
+  function finishPomoSession(completed, allowWilt = false) {
+    const wasFocusRunning = pomo.running && pomo.mode === 'focus';
     clearInterval(pomo.timerId); pomo.timerId = null; pomo.running = false;
-    if (state.settings.yt.autoPlay) ytCommand('pauseVideo');
+    if (state.settings.music.autoPlay) ytCommand('pauseVideo');
     if (completed && pomo.mode === 'focus') {
-      const today = toLocalISO(), mins = Math.max(1, Number(state.settings.pomo.focus) || 25);
-      if (!state.pomoStats.byDate[today]) state.pomoStats.byDate[today] = { sessions: 0, minutes: 0 };
-      state.pomoStats.byDate[today].sessions++; state.pomoStats.byDate[today].minutes += mins; state.pomoStats.totalSessions++;
-      state.studyLogs.push({ date: today, subjectId: document.getElementById('pomo-subject-select').value || 's_gen', minutes: mins });
-      saveState(); if (state.settings.pomo.sound) playChime();
-      showToast(L() === 'ar' ? `عاش! خلصت جلسة مذاكرة (${mins} د) 🎉` : `Great! Focus session done (${mins}m) 🎉`);
-    } else if (completed) { if (state.settings.pomo.sound) playChime(); showToast(L() === 'ar' ? 'الراحة خلصت — يلا نرجع!' : 'Break finished — back to focus!'); }
+      const td = toLocalISO(), mins = Math.max(1, Number(state.settings.pomo.focus) || 25);
+      if (!state.pomoStats.byDate[td]) state.pomoStats.byDate[td] = { sessions: 0, minutes: 0 };
+      state.pomoStats.byDate[td].sessions++; state.pomoStats.byDate[td].minutes += mins; state.pomoStats.totalSessions++;
+      state.studyLogs.push({ date: td, subjectId: document.getElementById('pomo-subject-select').value || 's_gen', minutes: mins });
+      state.forest.push({ date: td, emoji: TREE_EMOJIS[Math.floor(Math.random() * TREE_EMOJIS.length)], minutes: mins, withered: false });
+      saveState(); if (state.settings.pomo.sound) playChime(); showToast(`🌳 +1 (${mins}${t('min_s')})`);
+    } else if (allowWilt && wasFocusRunning && state.settings.pomo.strictForest) {
+      state.forest.push({ date: toLocalISO(), emoji: '🥀', minutes: 0, withered: true });
+      saveState(); showToast(isAr() ? '🥀 ذبلت النبتة لأنك أوقفت الجلسة بدري' : '🥀 Sprout withered — session aborted');
+    }
     pomo.mode = pomo.mode === 'focus' ? 'short' : 'focus'; pomo.remainingSec = getModeDurSec(pomo.mode); renderPomoUI();
   }
-  function resetPomo() { clearInterval(pomo.timerId); pomo.timerId = null; pomo.running = false; pomo.remainingSec = getModeDurSec(pomo.mode); if (state.settings.yt.autoPlay) ytCommand('pauseVideo'); renderPomoUI(); }
-  function setPomoMode(m) { clearInterval(pomo.timerId); pomo.timerId = null; pomo.running = false; pomo.mode = m; pomo.remainingSec = getModeDurSec(m); if (m !== 'focus' && state.settings.yt.autoPlay) ytCommand('pauseVideo'); renderPomoUI(); }
 
-  // ---------- Expenses ----------
   function populateCategorySelects() {
     const opts = CATEGORIES.map((c) => `<option value="${c.id}">${c.emoji} ${catLabel(c.id)}</option>`).join('');
-    ['exp-category', 'qexp-category', 'bill-category'].forEach((id) => {
-      const el = document.getElementById(id), prev = el.value; el.innerHTML = opts; if (prev) el.value = prev;
-    });
-    const f = document.getElementById('exp-filter-cat'), pf = f.value;
-    f.innerHTML = `<option value="all">${t('all_cats')}</option>` + opts;
-    if (pf) f.value = pf;
+    ['exp-category', 'qexp-category', 'bill-category'].forEach((id) => { const el = document.getElementById(id), p = el.value; el.innerHTML = opts; if (p) el.value = p; });
+    const f = document.getElementById('exp-filter-cat'), pf = f.value; f.innerHTML = `<option value="all">${t('all_cats')}</option>` + opts; if (pf) f.value = pf;
   }
   function renderPlanPreview() {
-    const income = Math.max(0, Number(document.getElementById('plan-income').value) || 0);
-    const val = Math.max(0, Number(document.getElementById('plan-savings-value').value) || 0);
-    const mode = document.getElementById('plan-savings-mode').value;
-    let save = mode === 'percent' ? (income * Math.min(val, 100)) / 100 : val;
-    if (income > 0 && save > income) save = income;
-    const pct = income > 0 ? Math.round((save / income) * 100) : 0;
-    document.getElementById('plan-breakdown').innerHTML = `
-      <div><span>${t('income_word')}</span><strong>${money(income)}</strong></div>
-      <div><span>${t('savings_word')} (${pct}%)</span><strong style="color:var(--emerald)">${money(save)}</strong></div>
-      <div><span>${t('spendable_word')}</span><strong style="color:var(--primary)">${money(Math.max(0, income - save))}</strong></div>`;
+    const inc = Math.max(0, Number(document.getElementById('plan-income').value) || 0), val = Math.max(0, Number(document.getElementById('plan-savings-value').value) || 0), mode = document.getElementById('plan-savings-mode').value;
+    let sv = mode === 'percent' ? (inc * Math.min(val, 100)) / 100 : val; if (inc > 0 && sv > inc) sv = inc;
+    document.getElementById('plan-breakdown').innerHTML = `<div><span>${t('income_word')}</span><strong>${money(inc)}</strong></div><div><span>${t('savings_word')} (${inc > 0 ? Math.round((sv / inc) * 100) : 0}%)</span><strong style="color:var(--emerald)">${money(sv)}</strong></div><div><span>${t('spendable_word')}</span><strong style="color:var(--primary)">${money(Math.max(0, inc - sv))}</strong></div>`;
   }
   function renderSixMonthChart() {
     const base = toMonthKey(), months = Array.from({ length: 6 }, (_, i) => shiftMonth(base, i - 5)), plan = getPlanNumbers();
-    const data = months.map((mk) => {
-      const exp = getMonthExpenses(mk).reduce((s, e) => s + (Number(e.amount) || 0), 0);
-      return { label: t('months')[Number(mk.split('-')[1]) - 1].slice(0, 5), exp, save: plan.income > 0 ? Math.max(0, plan.income - exp) : 0 };
-    });
-    const maxVal = Math.max(100, ...data.flatMap((d) => [d.exp, d.save]));
-    const W = 680, H = 190, padB = 34, padT = 18, padX = 24, ch = H - padB - padT, sw = (W - padX * 2) / data.length;
-    document.getElementById('six-month-chart').innerHTML = `<svg class="bar-chart-svg" viewBox="0 0 ${W} ${H}">
-      <line x1="${padX}" y1="${padT + ch}" x2="${W - padX}" y2="${padT + ch}" stroke="var(--border)"></line>
-      ${data.map((d, i) => {
-        const cx = padX + i * sw + sw / 2, eh = (d.exp / maxVal) * ch, sh = (d.save / maxVal) * ch;
-        return `<rect x="${cx - 20}" y="${padT + ch - eh}" width="17" height="${Math.max(2, eh)}" rx="5" fill="var(--rose)"></rect>
-          <rect x="${cx + 3}" y="${padT + ch - sh}" width="17" height="${Math.max(2, sh)}" rx="5" fill="var(--emerald)"></rect>
-          <text x="${cx}" y="${H - 12}" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="600">${d.label}</text>`;
-      }).join('')}</svg>`;
+    const data = months.map((mk) => { const exp = getMonthExpenses(mk).reduce((s, e) => s + (Number(e.amount) || 0), 0); return { label: t('months')[Number(mk.split('-')[1]) - 1].slice(0, 5), exp, save: plan.income > 0 ? Math.max(0, plan.income - exp) : 0 }; });
+    const maxV = Math.max(100, ...data.flatMap((d) => [d.exp, d.save])), W = 680, H = 180, ch = 130, sw = (W - 48) / data.length;
+    document.getElementById('six-month-chart').innerHTML = `<svg class="bar-chart-svg" viewBox="0 0 ${W} ${H}"><line x1="24" y1="${18 + ch}" x2="${W - 24}" y2="${18 + ch}" stroke="var(--border)"></line>${data.map((d, i) => { const cx = 24 + i * sw + sw / 2, eh = (d.exp / maxV) * ch, sh = (d.save / maxV) * ch; return `<rect x="${cx - 20}" y="${18 + ch - eh}" width="17" height="${Math.max(2, eh)}" rx="5" fill="var(--rose)"></rect><rect x="${cx + 3}" y="${18 + ch - sh}" width="17" height="${Math.max(2, sh)}" rx="5" fill="var(--emerald)"></rect><text x="${cx}" y="${H - 12}" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="600">${d.label}</text>`; }).join('')}</svg>`;
   }
   function renderExpenses() {
     document.getElementById('selected-month-label').textContent = formatMonthLabel(selectedMonth);
-    const stats = getBudgetStats(selectedMonth);
-    document.getElementById('exp-today-total').textContent = money(stats.todayTotal);
-    document.getElementById('exp-daily-safe').textContent = stats.plan.spendBudget > 0 ? `${L() === 'ar' ? 'الحد اليومي الآمن:' : 'Daily safe:'} ${money(stats.dailySafe)}` : '—';
-    document.getElementById('exp-month-total').textContent = money(stats.monthTotal);
-    const bar = document.getElementById('exp-budget-bar');
-    bar.style.width = `${stats.plan.spendBudget > 0 ? Math.min(100, Math.max(0, stats.usagePct)) : 0}%`;
-    bar.className = `progress-fill ${stats.usagePct >= 100 ? 'fill-rose' : stats.usagePct >= state.settings.alertThreshold ? 'fill-amber' : 'fill-indigo'}`;
-    document.getElementById('exp-budget-foot').textContent = stats.plan.spendBudget > 0 ? `${money(stats.plan.spendBudget)} (${t('left_word')} ${money(stats.remainingBudget)})` : '—';
-    document.getElementById('exp-top-cat').textContent = stats.topCategory ? `${stats.topCategory.emoji} ${stats.topCategory.label}` : '—';
-    document.getElementById('exp-top-cat-val').textContent = stats.topCategory ? `${money(stats.topCategory.total)} (${Math.round(stats.topCategory.pct)}%)` : t('no_exp_ov');
-    document.getElementById('exp-nospend-days').textContent = `${stats.noSpendDays} ${t('day_s')}`;
-    document.getElementById('exp-projected-save').textContent = stats.plan.income > 0 ? `${t('kpi_savings_left')}: ${money(stats.projectedSavings)}` : '—';
-    document.getElementById('plan-income').value = state.monthlyPlan.income || '';
-    document.getElementById('plan-savings-value').value = state.monthlyPlan.savingsValue ?? 20;
-    document.getElementById('plan-savings-mode').value = state.monthlyPlan.savingsMode || 'percent';
+    const st = getBudgetStats(selectedMonth);
+    document.getElementById('exp-today-total').textContent = money(st.todayTotal); document.getElementById('exp-daily-safe').textContent = st.plan.spendBudget > 0 ? `${money(st.dailySafe)}/${t('day_s')}` : '—';
+    document.getElementById('exp-month-total').textContent = money(st.monthTotal);
+    const bar = document.getElementById('exp-budget-bar'); bar.style.width = `${st.plan.spendBudget > 0 ? Math.min(100, st.usagePct) : 0}%`;
+    bar.className = `progress-fill ${st.usagePct >= 100 ? 'fill-rose' : st.usagePct >= state.settings.alertThreshold ? 'fill-amber' : 'fill-indigo'}`;
+    document.getElementById('exp-budget-foot').textContent = st.plan.spendBudget > 0 ? `${money(st.plan.spendBudget)} (${t('left_word')} ${money(st.remainingBudget)})` : '—';
+    document.getElementById('exp-top-cat').textContent = st.topCategory ? `${st.topCategory.emoji} ${st.topCategory.label}` : '—';
+    document.getElementById('exp-top-cat-val').textContent = st.topCategory ? `${money(st.topCategory.total)} (${Math.round(st.topCategory.pct)}%)` : '—';
+    document.getElementById('exp-nospend-days').textContent = `${st.noSpendDays} ${t('day_s')}`;
+    document.getElementById('exp-projected-save').textContent = st.plan.income > 0 ? money(st.projectedSavings) : '—';
+    document.getElementById('plan-income').value = state.monthlyPlan.income || ''; document.getElementById('plan-savings-value').value = state.monthlyPlan.savingsValue ?? 20; document.getElementById('plan-savings-mode').value = state.monthlyPlan.savingsMode || 'percent';
     renderPlanPreview(); renderSixMonthChart();
-
     const wrap = document.getElementById('category-breakdown-wrap');
-    if (!stats.categoriesSorted.length) wrap.innerHTML = `<div class="empty-state" style="grid-column:1/-1">${t('no_exp_ov')}</div>`;
+    if (!st.categoriesSorted.length) wrap.innerHTML = `<div class="empty-state" style="grid-column:1/-1">—</div>`;
     else {
-      const r = 60, circ = 2 * Math.PI * r; let offset = 0;
-      const segs = stats.categoriesSorted.map((c) => {
-        const dash = (c.pct / 100) * circ;
-        const s = `<circle cx="85" cy="85" r="${r}" fill="none" stroke="${c.color}" stroke-width="24" stroke-dasharray="${dash} ${circ - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 85 85)"></circle>`;
-        offset += dash; return s;
-      }).join('');
-      wrap.innerHTML = `<svg class="donut-svg" viewBox="0 0 170 170"><circle cx="85" cy="85" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="24"></circle>${segs}
-        <text x="85" y="80" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="600">${t('total_word')}</text>
-        <text x="85" y="100" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="800">${Math.round(stats.monthTotal).toLocaleString('en-US')}</text></svg>
-        <div class="cat-legend">${stats.categoriesSorted.map((c) => `<div class="cat-bar-row"><div class="cat-bar-head"><span><span class="cat-dot" style="background:${c.color}"></span>${esc(c.emoji)} ${esc(c.label)}</span><span>${money(c.total)} (${Math.round(c.pct)}%)</span></div><div class="progress-bar"><div class="progress-fill" style="width:${c.pct}%;background:${c.color}"></div></div></div>`).join('')}</div>`;
+      const r = 60, circ = 2 * Math.PI * r; let off = 0;
+      const segs = st.categoriesSorted.map((c) => { const d = (c.pct / 100) * circ; const s = `<circle cx="85" cy="85" r="${r}" fill="none" stroke="${c.color}" stroke-width="24" stroke-dasharray="${d} ${circ - d}" stroke-dashoffset="${-off}" transform="rotate(-90 85 85)"></circle>`; off += d; return s; }).join('');
+      wrap.innerHTML = `<svg class="donut-svg" viewBox="0 0 170 170"><circle cx="85" cy="85" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="24"></circle>${segs}<text x="85" y="80" text-anchor="middle" fill="var(--text-muted)" font-size="11">${t('total_word')}</text><text x="85" y="100" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="800">${Math.round(st.monthTotal).toLocaleString('en-US')}</text></svg><div class="cat-legend">${st.categoriesSorted.map((c) => `<div class="cat-bar-row"><div class="cat-bar-head"><span><span class="cat-dot" style="background:${c.color}"></span>${esc(c.emoji)} ${esc(c.label)}</span><span>${money(c.total)} (${Math.round(c.pct)}%)</span></div><div class="progress-bar"><div class="progress-fill" style="width:${c.pct}%;background:${c.color}"></div></div></div>`).join('')}</div>`;
     }
-
-    document.getElementById('goals-list').innerHTML = !state.savingsGoals.length
-      ? `<div class="empty-state" style="padding:14px">${t('no_goals_list')}</div>`
-      : state.savingsGoals.map((g) => {
-          const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
-          const left = Math.max(0, g.target - g.saved), est = left > 0 && stats.plan.savingsTarget > 0 ? Math.ceil(left / stats.plan.savingsTarget) : null;
-          return `<div class="goal-card"><div class="goal-head"><span class="goal-title">${esc(g.emoji || '💰')} ${esc(g.name)}</span><button class="row-del" data-del-goal="${esc(g.id)}">🗑</button></div>
-            <div class="progress-bar"><div class="progress-fill fill-emerald" style="width:${pct}%"></div></div>
-            <div class="goal-nums"><span><strong>${money(g.saved)}</strong> ${t('of')} ${money(g.target)} (${pct}%)</span><span>${left === 0 ? '🎉' : est ? `~${est} ${L() === 'ar' ? 'شهر' : 'mo'}` : `${t('left_word')} ${money(left)}`}</span></div>
-            <div class="goal-actions"><button class="btn btn-soft btn-sm" data-deposit-goal="${esc(g.id)}" data-mode="add">${t('deposit_btn')}</button><button class="btn btn-ghost btn-sm" data-deposit-goal="${esc(g.id)}" data-mode="sub">${t('withdraw_btn')}</button></div></div>`;
-        }).join('');
-
+    document.getElementById('goals-list').innerHTML = state.savingsGoals.map((g) => {
+      const p = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
+      return `<div class="goal-card"><div class="goal-head"><span class="goal-title">${esc(g.emoji || '💰')} ${esc(g.name)}</span><button class="row-del" data-del-goal="${esc(g.id)}">🗑</button></div><div class="progress-bar"><div class="progress-fill fill-emerald" style="width:${p}%"></div></div><div class="goal-nums"><span><strong>${money(g.saved)}</strong> ${t('of')} ${money(g.target)} (${p}%)</span></div><div class="goal-actions"><button class="btn btn-soft btn-sm" data-deposit-goal="${esc(g.id)}" data-mode="add">${t('deposit_btn')}</button><button class="btn btn-ghost btn-sm" data-deposit-goal="${esc(g.id)}" data-mode="sub">${t('withdraw_btn')}</button></div></div>`;
+    }).join('') || `<div class="empty-state" style="padding:10px">—</div>`;
     const cb = document.getElementById('close-month-box');
-    if (stats.plan.income > 0 && stats.projectedSavings > 0 && state.savingsGoals.length > 0) {
-      cb.classList.remove('hidden');
-      cb.innerHTML = `<span>💡 ${L() === 'ar' ? 'الفائض المتوقع:' : 'Projected surplus:'} <strong>${money(stats.projectedSavings)}</strong></span><button class="btn btn-primary btn-sm" id="btn-transfer-surplus">${t('transfer_btn')}</button>`;
-      document.getElementById('btn-transfer-surplus').onclick = () => openDepositModal(state.savingsGoals[0].id, 'add', Math.round(stats.projectedSavings));
-    } else cb.classList.add('hidden');
-
-    const todayDay = new Date().getDate();
-    document.getElementById('bills-list').innerHTML = !state.recurringBills.length
-      ? `<div class="empty-state" style="padding:12px">${t('no_bills')}</div>`
-      : state.recurringBills.map((b) => {
-          const paid = (b.paidMonths || []).includes(selectedMonth), dueSoon = !paid && b.day <= todayDay + 3 && selectedMonth === toMonthKey();
-          const c = getCategory(b.category);
-          return `<div class="bill-row ${paid ? 'paid' : ''} ${dueSoon ? 'due-soon' : ''}"><div><strong>${esc(c.emoji)} ${esc(b.name)}</strong><div class="subtitle" style="font-size:0.78rem">${L() === 'ar' ? `يوم ${b.day}` : `Day ${b.day}`} • ${money(b.amount)}</div></div>
-            <div style="display:flex;gap:6px;align-items:center">${paid ? `<span class="tag-emerald">${t('paid_word')}</span>` : `<button class="btn btn-primary btn-sm" data-pay-bill="${esc(b.id)}">${t('pay_bill_btn')}</button>`}<button class="row-del" data-del-bill="${esc(b.id)}">🗑</button></div></div>`;
-        }).join('');
-
+    if (st.plan.income > 0 && st.projectedSavings > 0 && state.savingsGoals.length) { cb.classList.remove('hidden'); cb.innerHTML = `<span>💡 <strong>${money(st.projectedSavings)}</strong></span><button class="btn btn-primary btn-sm" id="btn-transfer-surplus">${t('transfer_btn')}</button>`; document.getElementById('btn-transfer-surplus').onclick = () => openDepositModal(state.savingsGoals[0].id, 'add', Math.round(st.projectedSavings)); } else cb.classList.add('hidden');
+    // Leak Detector
+    const billMonthly = state.recurringBills.reduce((s, b) => s + (Number(b.amount) || 0), 0);
+    const pctInc = st.plan.income > 0 ? Math.round((billMonthly / st.plan.income) * 100) : 0;
+    document.getElementById('bills-leak-summary').innerHTML = `<span>${isAr() ? 'شهرياً:' : 'Monthly:'} <strong>${money(billMonthly)}</strong></span><span>${isAr() ? 'سنوياً:' : 'Yearly:'} <strong style="color:var(--rose)">${money(billMonthly * 12)}</strong></span>${st.plan.income > 0 ? `<span>(${pctInc}%)</span>` : ''}`;
+    document.getElementById('bills-list').innerHTML = state.recurringBills.map((b) => {
+      const paid = (b.paidMonths || []).includes(selectedMonth);
+      return `<div class="bill-row ${paid ? 'paid' : ''}"><div><strong>${esc(getCategory(b.category).emoji)} ${esc(b.name)}</strong><div class="subtitle" style="font-size:0.78rem">${money(b.amount)} • ${isAr() ? `يوم ${b.day}` : `Day ${b.day}`}</div></div><div style="display:flex;gap:6px">${paid ? `<span class="tag-emerald">${t('paid_word')}</span>` : `<button class="btn btn-primary btn-sm" data-pay-bill="${esc(b.id)}">${t('pay_bill_btn')}</button>`}<button class="row-del" data-del-bill="${esc(b.id)}">🗑</button></div></div>`;
+    }).join('') || `<div class="empty-state" style="padding:8px">—</div>`;
+    // Debts
+    const owedMe = state.debts.filter((d) => !d.settled && d.type === 'owed_to_me').reduce((s, d) => s + Number(d.amount), 0);
+    const iOwe = state.debts.filter((d) => !d.settled && d.type === 'i_owe').reduce((s, d) => s + Number(d.amount), 0);
+    document.getElementById('debts-net-summary').innerHTML = `<span style="color:var(--emerald)">${t('owed_to_me')}: <strong>${money(owedMe)}</strong></span><span style="color:var(--rose)">${t('i_owe')}: <strong>${money(iOwe)}</strong></span><span>Net: <strong>${money(owedMe - iOwe)}</strong></span>`;
+    document.getElementById('debts-list').innerHTML = state.debts.map((d) => `<div class="bill-row ${d.settled ? 'paid' : ''}"><div><strong>${d.type === 'owed_to_me' ? '🟢' : '🔴'} ${esc(d.person)}</strong><div class="subtitle" style="font-size:0.78rem">${money(d.amount)}${d.due ? ` • ${esc(d.due)}` : ''}</div></div><div style="display:flex;gap:6px">${d.settled ? `<span class="tag-emerald">✓</span>` : `<button class="btn btn-soft btn-sm" data-settle-debt="${esc(d.id)}">✓</button>`}<button class="row-del" data-del-debt="${esc(d.id)}">🗑</button></div></div>`).join('') || `<div class="empty-state" style="padding:8px">—</div>`;
+    // History
     const q = (document.getElementById('exp-search').value || '').trim().toLowerCase(), cf = document.getElementById('exp-filter-cat').value;
-    const filtered = stats.monthExpenses.filter((e) => cf === 'all' || e.category === cf).filter((e) => !q || (e.note || '').toLowerCase().includes(q) || String(e.amount).includes(q))
-      .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
-    const tbody = document.getElementById('expenses-tbody'), empty = document.getElementById('expenses-empty');
-    if (!filtered.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); }
-    else {
-      empty.classList.add('hidden');
-      tbody.innerHTML = filtered.map((e) => {
-        const c = getCategory(e.category);
-        return `<tr><td>${esc(e.date)}</td><td><span class="cat-pill">${esc(c.emoji)} ${esc(c.label)}</span></td><td>${esc(e.note || '—')}</td><td class="amount-cell">${money(e.amount)}</td>
-          <td><button class="row-edit" data-edit-exp="${esc(e.id)}">✏️</button><button class="row-del" data-del-exp="${esc(e.id)}">🗑</button></td></tr>`;
-      }).join('');
-    }
+    const filt = st.monthExpenses.filter((e) => cf === 'all' || e.category === cf).filter((e) => !q || (e.note || '').toLowerCase().includes(q) || String(e.amount).includes(q)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const tb = document.getElementById('expenses-tbody'), em = document.getElementById('expenses-empty');
+    if (!filt.length) { tb.innerHTML = ''; em.classList.remove('hidden'); } else { em.classList.add('hidden'); tb.innerHTML = filt.map((e) => { const c = getCategory(e.category); return `<tr><td>${esc(e.date)}</td><td><span class="cat-pill">${esc(c.emoji)} ${esc(c.label)}</span></td><td>${esc(e.note || '—')}</td><td class="amount-cell">${money(e.amount)}</td><td><button class="row-edit" data-edit-exp="${esc(e.id)}">✏️</button><button class="row-del" data-del-exp="${esc(e.id)}">🗑</button></td></tr>`; }).join(''); }
   }
-
-  // ---------- Journal & Countdowns ----------
   function renderJournalView() {
     const di = document.getElementById('journal-date'), d = di.value || toLocalISO(); di.value = d;
-    const entry = state.journal[d] || { mood: '🙂', win: '', tomorrow: '' };
-    currentJournalMood = entry.mood || '🙂';
+    const en = state.journal[d] || { mood: '🙂', win: '', tomorrow: '' }; currentJournalMood = en.mood || '🙂';
     document.querySelectorAll('#mood-picker .mood-btn').forEach((b) => b.classList.toggle('active', b.dataset.mood === currentJournalMood));
-    document.getElementById('journal-win').value = entry.win || '';
-    document.getElementById('journal-tomorrow').value = entry.tomorrow || '';
-    const arc = Object.entries(state.journal).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12);
-    document.getElementById('journal-archive').innerHTML = arc.length
-      ? arc.map(([dt, j]) => `<div class="journal-entry-card"><div class="journal-entry-head"><span>📅 ${esc(dt)}</span><span>${esc(j.mood || '🙂')}</span></div>${j.win ? `<p>${esc(j.win)}</p>` : ''}${j.tomorrow ? `<p><strong>→</strong> ${esc(j.tomorrow)}</p>` : ''}</div>`).join('')
-      : `<div class="empty-state">${t('no_journal')}</div>`;
-    const cds = [...state.countdowns].sort((a, b) => a.date.localeCompare(b.date));
-    document.getElementById('countdowns-list').innerHTML = cds.length
-      ? cds.map((c) => {
-          const days = diffDaysFromToday(c.date);
-          const lbl = days === 0 ? `${t('today_word')}! 🎉` : days > 0 ? (L() === 'ar' ? `فاضل ${days} يوم` : `${days}d left`) : (L() === 'ar' ? `فات ${Math.abs(days)} يوم` : `${Math.abs(days)}d ago`);
-          return `<div class="task-row"><div class="task-body"><div class="task-title">${esc(c.emoji || '🎯')} ${esc(c.title)}</div><div class="task-meta"><span>📅 ${esc(c.date)}</span><span class="priority-badge ${days <= 3 && days >= 0 ? 'prio-high' : 'prio-low'}">${lbl}</span></div></div><button class="row-del" data-del-cd="${esc(c.id)}">🗑</button></div>`;
-        }).join('')
-      : `<div class="empty-state" style="padding:12px">${t('no_cd')}</div>`;
+    document.getElementById('journal-win').value = en.win || ''; document.getElementById('journal-tomorrow').value = en.tomorrow || '';
+    document.getElementById('journal-archive').innerHTML = Object.entries(state.journal).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12).map(([dt, j]) => `<div class="journal-entry-card"><div class="journal-entry-head"><span>📅 ${esc(dt)}</span><span>${esc(j.mood || '🙂')}</span></div>${j.win ? `<p>${esc(j.win)}</p>` : ''}${j.tomorrow ? `<p>→ ${esc(j.tomorrow)}</p>` : ''}</div>`).join('') || `<div class="empty-state">—</div>`;
+    document.getElementById('countdowns-list').innerHTML = [...state.countdowns].sort((a, b) => a.date.localeCompare(b.date)).map((c) => { const days = diffDaysFromToday(c.date); return `<div class="task-row"><div class="task-body"><div class="task-title">${esc(c.emoji || '🎯')} ${esc(c.title)}</div><div class="task-meta"><span>📅 ${esc(c.date)}</span><span class="priority-badge prio-low">${days === 0 ? `${t('today_word')}!` : days > 0 ? `${days} ${t('day_s')}` : `${Math.abs(days)} ago`}</span></div></div><button class="row-del" data-del-cd="${esc(c.id)}">🗑</button></div>`; }).join('') || `<div class="empty-state">—</div>`;
   }
-
   function renderAll() {
     applyLanguage(); applyTheme(state.settings.theme); renderHeader(); renderBudgetAndBillsAlerts();
     if (currentView === 'overview') renderOverview();
     else if (currentView === 'prayer') renderPrayerView();
     else if (currentView === 'tasks') renderTasks();
+    else if (currentView === 'schedule') renderSchedule();
     else if (currentView === 'habits') renderHabits();
     else if (currentView === 'pomodoro') renderPomoUI();
     else if (currentView === 'expenses') renderExpenses();
+    else if (currentView === 'growth') renderGrowthView();
     else if (currentView === 'journal') renderJournalView();
   }
 
-  // ---------- Modals, Command Palette & PIN ----------
+  // ---------- Modals, Commands, PIN, Demo ----------
   function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
   function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-  function openDepositModal(goalId, mode = 'add', prefill = '') {
-    const g = state.savingsGoals.find((x) => x.id === goalId); if (!g) return;
-    document.getElementById('deposit-goal-id').value = goalId;
-    document.getElementById('deposit-mode').value = mode;
-    document.getElementById('deposit-modal-title').textContent = `${mode === 'add' ? t('deposit_btn') : t('withdraw_btn')}: ${g.name}`;
-    document.getElementById('deposit-label').textContent = t('amount');
-    document.getElementById('deposit-amount').value = prefill;
-    openModal('deposit-modal'); document.getElementById('deposit-amount').focus();
-  }
+  function openDepositModal(gid, mode = 'add', pre = '') { const g = state.savingsGoals.find((x) => x.id === gid); if (!g) return; document.getElementById('deposit-goal-id').value = gid; document.getElementById('deposit-mode').value = mode; document.getElementById('deposit-modal-title').textContent = g.name; document.getElementById('deposit-label').textContent = t('amount'); document.getElementById('deposit-amount').value = pre; openModal('deposit-modal'); }
   function cmdItems() {
     return [
       { label: `🏠 ${t('nav_overview')}`, run: () => switchView('overview') },
       { label: `🕌 ${t('nav_prayer')}`, run: () => switchView('prayer') },
       { label: `✓ ${t('nav_tasks')}`, run: () => switchView('tasks') },
+      { label: `📅 ${t('nav_schedule')}`, run: () => switchView('schedule') },
       { label: `✦ ${t('nav_habits')}`, run: () => switchView('habits') },
-      { label: `⏱ ${t('nav_pomodoro')}`, run: () => switchView('pomodoro') },
+      { label: `🎧 ${t('nav_pomodoro')}`, run: () => switchView('pomodoro') },
       { label: `💰 ${t('nav_expenses')}`, run: () => switchView('expenses') },
+      { label: `🏆 ${t('nav_growth')}`, run: () => switchView('growth') },
       { label: `📝 ${t('nav_journal')}`, run: () => switchView('journal') },
-      { label: `🌐 ${L() === 'ar' ? 'Switch to English' : 'التحويل للعربية'}`, run: () => { state.settings.lang = L() === 'ar' ? 'en' : 'ar'; saveState(); renderAll(); } },
-      { label: `🎨 ${t('settings_title')}`, run: () => openSettingsModal() },
-      { label: `🔒 ${L() === 'ar' ? 'قفل الداشبورد' : 'Lock Dashboard'}`, run: () => lockApp() },
+      { label: `⚙️ ${t('settings_title')}`, run: () => openSettingsModal() },
     ];
   }
-  function renderCmdList(query = '') {
-    const q = query.trim().toLowerCase(), list = cmdItems();
-    document.getElementById('cmd-list').innerHTML = list.filter((i) => !q || i.label.toLowerCase().includes(q))
-      .map((it) => `<button class="cmd-item" data-cmd-idx="${list.indexOf(it)}"><span>${it.label}</span><span>↩</span></button>`).join('');
-  }
+  function renderCmdList(q = '') { const l = cmdItems(), s = q.trim().toLowerCase(); document.getElementById('cmd-list').innerHTML = l.filter((i) => !s || i.label.toLowerCase().includes(s)).map((it) => `<button class="cmd-item" data-cmd-idx="${l.indexOf(it)}"><span>${it.label}</span><span>↩</span></button>`).join(''); }
   function openSettingsModal() {
+    document.getElementById('set-username').value = state.settings.userName || '';
     document.getElementById('set-lang').value = L();
     document.getElementById('set-currency').value = state.settings.currency;
     document.getElementById('set-alert-pct').value = state.settings.alertThreshold;
     document.getElementById('set-water-target').value = state.settings.waterTarget;
     document.getElementById('pin-status-text').textContent = state.settings.pinHash ? t('pin_on') : t('pin_off');
-    renderThemeSelectors(); openModal('settings-modal');
+    document.querySelectorAll('#bg-mode-pills [data-bg-mode]').forEach((b) => b.classList.toggle('active', b.dataset.bgMode === (state.settings.bgMode || 'fireflies')));
+    populateCountries(); renderThemeSelectors(); openModal('settings-modal');
   }
-  function lockApp() {
-    if (!state.settings.pinHash) { showToast(L() === 'ar' ? 'فعّل الرقم السري من الإعدادات 🔒' : 'Enable PIN in Settings first 🔒'); return; }
-    pinBuffer = ''; updatePinDots(); document.getElementById('pin-error').classList.add('hidden');
-    document.getElementById('pin-overlay').classList.remove('hidden');
-  }
+  function lockApp() { if (!state.settings.pinHash) { showToast('🔒'); return; } pinBuffer = ''; updatePinDots(); document.getElementById('pin-error').classList.add('hidden'); document.getElementById('pin-overlay').classList.remove('hidden'); }
   function updatePinDots() { document.querySelectorAll('#pin-dots span').forEach((d, i) => d.classList.toggle('filled', i < pinBuffer.length)); }
-  function handlePinKey(key) {
+  function handlePinKey(k) {
     document.getElementById('pin-error').classList.add('hidden');
-    if (key === 'clear') pinBuffer = ''; else if (key === 'back') pinBuffer = pinBuffer.slice(0, -1);
-    else if (/^\d$/.test(key) && pinBuffer.length < 4) pinBuffer += key;
+    if (k === 'clear') pinBuffer = ''; else if (k === 'back') pinBuffer = pinBuffer.slice(0, -1); else if (/^\d$/.test(k) && pinBuffer.length < 4) pinBuffer += k;
     updatePinDots();
-    if (pinBuffer.length === 4) {
-      if (simpleHash(pinBuffer) === state.settings.pinHash) { document.getElementById('pin-overlay').classList.add('hidden'); pinBuffer = ''; }
-      else { document.getElementById('pin-error').classList.remove('hidden'); pinBuffer = ''; setTimeout(updatePinDots, 180); }
-    }
+    if (pinBuffer.length === 4) { if (simpleHash(pinBuffer) === state.settings.pinHash) { document.getElementById('pin-overlay').classList.add('hidden'); pinBuffer = ''; } else { document.getElementById('pin-error').classList.remove('hidden'); pinBuffer = ''; setTimeout(updatePinDots, 180); } }
   }
-
-  // ---------- Demo Data ----------
   function loadDemoData() {
-    const has = state.tasks.length + state.habits.length + state.expenses.length + state.savingsGoals.length > 0;
-    if (has && !confirm(L() === 'ar' ? 'ده هيستبدل البيانات الحالية ببيانات تجريبية. متأكد؟' : 'Replace current data with demo data?')) return;
-    const today = toLocalISO(), y1 = addDays(today, -1), y2 = addDays(today, -2), y3 = addDays(today, -3), y4 = addDays(today, -4), y5 = addDays(today, -5);
-    const prevM = shiftMonth(toMonthKey(), -1), prevM2 = shiftMonth(toMonthKey(), -2);
+    if ((state.tasks.length + state.expenses.length) > 0 && !confirm(isAr() ? 'استبدال البيانات الحالية ببيانات تجريبية؟' : 'Load demo data?')) return;
+    const td = toLocalISO(), y1 = addDays(td, -1), y2 = addDays(td, -2), y3 = addDays(td, -3);
+    state.settings.userName = state.settings.userName || (isAr() ? 'صديق Step to Grow' : 'Achiever');
     state.monthlyPlan = { income: 12000, savingsMode: 'percent', savingsValue: 20 };
-    state.prayerLogs = { [today]: { Fajr: true, Dhuhr: true, Asr: true }, [y1]: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true }, [y2]: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true } };
-    state.quran.totalPages = 148; state.quran.byDate[today] = 10; state.waterLogs[today] = 5;
-    state.tasks = [
-      { id: uid(), title: L() === 'ar' ? 'مراجعة إيميلات الشغل' : 'Review work emails', priority: 'high', due: today, tag: 'work', done: true },
-      { id: uid(), title: L() === 'ar' ? 'إنهاء مذاكرة الفصل الرابع' : 'Finish chapter 4 study', priority: 'high', due: today, tag: 'study', done: false },
-      { id: uid(), title: L() === 'ar' ? 'دفع فاتورة الإنترنت' : 'Pay internet bill', priority: 'medium', due: today, tag: 'bills', done: false },
-    ];
-    state.habits = [
-      { id: uid(), emoji: '💧', name: L() === 'ar' ? 'شرب 2 لتر ميه' : 'Drink 2L water', logs: { [today]: true, [y1]: true, [y2]: true, [y3]: true, [y5]: true } },
-      { id: uid(), emoji: '📚', name: L() === 'ar' ? 'قراءة 20 دقيقة' : 'Read 20 min', logs: { [y1]: true, [y2]: true, [y3]: true } },
-      { id: uid(), emoji: '🏃', name: L() === 'ar' ? 'مشي 30 دقيقة' : 'Walk 30 min', logs: { [today]: true, [y2]: true, [y4]: true } },
-    ];
-    state.subjects = [{ id: 's_gen', name: L() === 'ar' ? 'مذاكرة عامة' : 'General' }, { id: 's_prog', name: L() === 'ar' ? 'برمجة' : 'Coding' }, { id: 's_eng', name: 'English' }];
-    state.studyLogs = [{ date: today, subjectId: 's_prog', minutes: 75 }, { date: y1, subjectId: 's_eng', minutes: 50 }, { date: y2, subjectId: 's_prog', minutes: 100 }];
-    state.expenses = [
-      { id: uid(), amount: 185, category: 'food', note: 'Lunch', date: today, createdAt: Date.now() },
-      { id: uid(), amount: 65, category: 'transport', note: 'Commute', date: today, createdAt: Date.now() - 5 },
-      { id: uid(), amount: 540, category: 'food', note: 'Groceries', date: y2, createdAt: Date.now() - 10 },
-      { id: uid(), amount: 950, category: 'shopping', note: 'Shoes', date: y5, createdAt: Date.now() - 15 },
-      { id: uid(), amount: 450, category: 'edu', note: 'Online course', date: y1, createdAt: Date.now() - 20 },
-      { id: uid(), amount: 7400, category: 'bills', note: 'Last month total', date: `${prevM}-15`, createdAt: 1 },
-      { id: uid(), amount: 8800, category: 'bills', note: '2 months ago', date: `${prevM2}-12`, createdAt: 1 },
-    ];
-    state.recurringBills = [
-      { id: uid(), name: L() === 'ar' ? 'الإنترنت المنزلي' : 'Home Internet', amount: 320, day: 1, category: 'bills', paidMonths: [] },
-      { id: uid(), name: L() === 'ar' ? 'اشتراك الجيم' : 'Gym Membership', amount: 450, day: 25, category: 'health', paidMonths: [] },
-    ];
-    state.savingsGoals = [
-      { id: uid(), emoji: '🛡️', name: L() === 'ar' ? 'صندوق طوارئ' : 'Emergency Fund', target: 25000, saved: 8500 },
-      { id: uid(), emoji: '💻', name: L() === 'ar' ? 'لابتوب جديد' : 'New Laptop', target: 30000, saved: 12000 },
-    ];
-    state.countdowns = [
-      { id: uid(), title: L() === 'ar' ? 'الامتحانات' : 'Exams', date: addDays(today, 18), emoji: '📚' },
-      { id: uid(), title: L() === 'ar' ? 'موعد القبض' : 'Payday', date: addDays(today, 6), emoji: '💰' },
-    ];
-    state.journal[today] = { mood: '🔥', win: L() === 'ar' ? 'بدأت يومي بتركيز ومذاكرة.' : 'Started my day focused.', tomorrow: L() === 'ar' ? 'مراجعة الفصل الخامس.' : 'Review chapter 5.' };
-    selectedMonth = toMonthKey(); saveState(); renderAll(); showToast('🎉 Demo loaded');
+    state.prayerLogs = { [td]: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true }, [y1]: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true }, [y2]: { Fajr: true, Dhuhr: true, Asr: true } };
+    state.quran.totalPages = 148; state.quran.byDate[td] = 20; state.waterLogs[td] = 6; state.tasbeeh.total = 133;
+    state.tasks = [{ id: uid(), title: isAr() ? 'مراجعة أهداف الأسبوع' : 'Review weekly goals', priority: 'high', due: td, tag: 'growth', done: true }, { id: uid(), title: isAr() ? 'جلسة مذاكرة مركّزة' : 'Deep study session', priority: 'high', due: td, tag: 'study', done: false }];
+    state.habits = [{ id: uid(), emoji: '💧', name: isAr() ? 'شرب 2 لتر ميه' : '2L Water', logs: { [td]: true, [y1]: true, [y2]: true, [y3]: true } }, { id: uid(), emoji: '📚', name: isAr() ? 'قراءة 20 دقيقة' : 'Read 20m', logs: { [td]: true, [y1]: true, [y3]: true } }];
+    state.studyLogs = [{ date: td, subjectId: 's_gen', minutes: 75 }, { date: y1, subjectId: 's_gen', minutes: 50 }];
+    state.forest = [{ date: td, emoji: '🌳', minutes: 25 }, { date: td, emoji: '🌲', minutes: 25 }, { date: y1, emoji: '🌴', minutes: 25 }, { date: y2, emoji: '🌸', minutes: 25 }];
+    state.expenses = [{ id: uid(), amount: 180, category: 'food', note: 'Lunch', date: td }, { id: uid(), amount: 90, category: 'transport', note: 'Commute', date: td }, { id: uid(), amount: 650, category: 'edu', note: 'Course', date: y1 }];
+    state.recurringBills = [{ id: uid(), name: isAr() ? 'إنترنت منزلي' : 'Internet', amount: 320, day: 1, category: 'bills', paidMonths: [] }, { id: uid(), name: isAr() ? 'جيم' : 'Gym', amount: 450, day: 25, category: 'health', paidMonths: [] }];
+    state.debts = [{ id: uid(), person: isAr() ? 'أحمد' : 'Ahmed', amount: 300, type: 'owed_to_me', due: addDays(td, 7), settled: false }];
+    state.savingsGoals = [{ id: uid(), emoji: '🛡️', name: isAr() ? 'صندوق طوارئ' : 'Emergency Fund', target: 25000, saved: 9000 }];
+    state.challenges = [{ id: uid(), title: isAr() ? 'تحدي 35 صلاة أسبوعياً' : '35 Prayers Challenge', type: 'prayers', goal: 35 }];
+    state.countdowns = [{ id: uid(), title: isAr() ? 'الامتحانات' : 'Exams', date: addDays(td, 16), emoji: '📚' }];
+    state.journal[td] = { mood: '🔥', win: isAr() ? 'يوم منجز بجد!' : 'Super productive day!', tomorrow: isAr() ? 'نكمّل بنفس الحماس' : 'Keep the streak!' };
+    saveState(); renderAll(); showToast('🎉 Demo Ready');
   }
-
-  function downloadFile(content, filename, type) {
-    const blob = new Blob([content], { type }), url = URL.createObjectURL(blob), a = document.createElement('a');
-    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-  }
-  function exportExpensesCSV() {
-    const rows = getMonthExpenses(selectedMonth).sort((a, b) => a.date.localeCompare(b.date));
-    const lines = [[t('date'), t('category'), t('note'), `${t('amount')} (${state.settings.currency})`].join(',')];
-    for (const r of rows) lines.push([r.date, catLabel(r.category), `"${String(r.note || '').replace(/"/g, '""')}"`, r.amount].join(','));
-    downloadFile('\uFEFF' + lines.join('\n'), `expenses-${selectedMonth}.csv`, 'text/csv;charset=utf-8;');
-    showToast('CSV ✓');
-  }
+  function dl(content, name, type) { const b = new Blob([content], { type }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; a.click(); URL.revokeObjectURL(u); }
 
   // ---------- Events ----------
   function bindEvents() {
+    document.getElementById('brand-home-btn').addEventListener('click', () => switchView('overview'));
     document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
-    document.getElementById('btn-lang-toggle').addEventListener('click', () => {
-      state.settings.lang = L() === 'ar' ? 'en' : 'ar'; saveState(); renderAll();
-    });
+    document.getElementById('btn-lang-toggle').addEventListener('click', () => { state.settings.lang = isAr() ? 'en' : 'ar'; saveState(); renderAll(); });
+    document.getElementById('btn-next-quote').addEventListener('click', () => { quoteIndex++; renderQuote(); });
+    document.getElementById('btn-download-wrapped').addEventListener('click', downloadWrappedPNG);
+    document.getElementById('btn-print-report').addEventListener('click', () => window.print());
 
     document.addEventListener('click', (e) => {
-      const goto = e.target.closest('[data-goto]'); if (goto) switchView(goto.dataset.goto);
+      const gt = e.target.closest('[data-goto]'); if (gt) switchView(gt.dataset.goto);
       const th = e.target.closest('[data-set-theme]'); if (th) { applyTheme(th.dataset.setTheme); saveState(); }
-      const wc = e.target.closest('[data-set-water]');
-      if (wc) { const td = toLocalISO(), v = Number(wc.dataset.setWater); state.waterLogs[td] = state.waterLogs[td] === v ? v - 1 : v; saveState(); renderOverview(); }
-      const tp = e.target.closest('[data-toggle-prayer]');
-      if (tp) {
-        const dt = tp.dataset.date, k = tp.dataset.togglePrayer;
-        state.prayerLogs[dt] = state.prayerLogs[dt] || {};
-        if (state.prayerLogs[dt][k]) delete state.prayerLogs[dt][k]; else state.prayerLogs[dt][k] = true;
-        saveState(); renderAll();
-      }
-      const dh = e.target.closest('[data-tap-dhikr]');
-      if (dh) {
-        const td = toLocalISO(), id = dh.dataset.tapDhikr, tg = Number(dh.dataset.target);
-        state.adhkarLogs[td] = state.adhkarLogs[td] || {};
-        state.adhkarLogs[td][id] = (state.adhkarLogs[td][id] || 0) < tg ? (state.adhkarLogs[td][id] || 0) + 1 : 0;
-        saveState(); renderPrayerView();
-      }
-      const tt = e.target.closest('[data-toggle-task]');
-      if (tt) { const x = state.tasks.find((a) => a.id === tt.dataset.toggleTask); if (x) { x.done = !x.done; saveState(); renderAll(); } }
-      const dt2 = e.target.closest('[data-del-task]');
-      if (dt2) { state.tasks = state.tasks.filter((x) => x.id !== dt2.dataset.delTask); saveState(); renderAll(); }
-      const thb = e.target.closest('[data-toggle-habit]');
-      if (thb) {
-        const h = state.habits.find((x) => x.id === thb.dataset.toggleHabit), dt = thb.dataset.date;
-        if (h && dt) { h.logs = h.logs || {}; if (h.logs[dt]) delete h.logs[dt]; else h.logs[dt] = true; saveState(); renderAll(); }
-      }
-      const dhb = e.target.closest('[data-del-habit]');
-      if (dhb) { state.habits = state.habits.filter((x) => x.id !== dhb.dataset.delHabit); saveState(); renderAll(); }
-      const ds = e.target.closest('[data-del-subject]');
-      if (ds) { state.subjects = state.subjects.filter((s) => s.id !== ds.dataset.delSubject); saveState(); renderPomoUI(); }
-      const de = e.target.closest('[data-del-exp]');
-      if (de) { state.expenses = state.expenses.filter((x) => x.id !== de.dataset.delExp); saveState(); renderAll(); }
-      const ee = e.target.closest('[data-edit-exp]');
-      if (ee) {
-        const exp = state.expenses.find((x) => x.id === ee.dataset.editExp);
-        if (exp) {
-          editingExpenseId = exp.id;
-          document.getElementById('exp-amount').value = exp.amount;
-          document.getElementById('exp-category').value = exp.category;
-          document.getElementById('exp-note').value = exp.note || '';
-          document.getElementById('exp-date').value = exp.date;
-          document.getElementById('exp-submit-btn').textContent = t('save_edit');
-          document.getElementById('exp-cancel-edit').classList.remove('hidden');
-          document.getElementById('exp-amount').focus();
+      const bm = e.target.closest('[data-bg-mode]'); if (bm) { setBgMode(bm.dataset.bgMode); saveState(); }
+      const wc = e.target.closest('[data-set-water]'); if (wc) { const td = toLocalISO(), v = Number(wc.dataset.setWater); state.waterLogs[td] = state.waterLogs[td] === v ? v - 1 : v; saveState(); renderOverview(); }
+      const tp = e.target.closest('[data-toggle-prayer]'); if (tp) { const dt = tp.dataset.date, k = tp.dataset.togglePrayer; state.prayerLogs[dt] = state.prayerLogs[dt] || {}; if (state.prayerLogs[dt][k]) delete state.prayerLogs[dt][k]; else state.prayerLogs[dt][k] = true; saveState(); renderAll(); }
+      const dh = e.target.closest('[data-tap-dhikr]'); if (dh) { const td = toLocalISO(), id = dh.dataset.tapDhikr, tg = Number(dh.dataset.target); state.adhkarLogs[td] = state.adhkarLogs[td] || {}; state.adhkarLogs[td][id] = (state.adhkarLogs[td][id] || 0) < tg ? (state.adhkarLogs[td][id] || 0) + 1 : 0; saveState(); renderPrayerView(); }
+      const tt = e.target.closest('[data-toggle-task]'); if (tt) { const x = state.tasks.find((a) => a.id === tt.dataset.toggleTask); if (x) { x.done = !x.done; saveState(); renderAll(); } }
+      const dt2 = e.target.closest('[data-del-task]'); if (dt2) { state.tasks = state.tasks.filter((x) => x.id !== dt2.dataset.delTask); saveState(); renderAll(); }
+      const chH = e.target.closest('[data-clear-hour]'); if (chH) { const d = document.getElementById('schedule-date').value; if (state.schedule[d]) { delete state.schedule[d][chH.dataset.clearHour]; saveState(); renderSchedule(); } }
+      const thb = e.target.closest('[data-toggle-habit]'); if (thb) { const h = state.habits.find((x) => x.id === thb.dataset.toggleHabit), d = thb.dataset.date; if (h) { h.logs = h.logs || {}; if (h.logs[d]) delete h.logs[d]; else h.logs[d] = true; saveState(); renderAll(); } }
+      const dhb = e.target.closest('[data-del-habit]'); if (dhb) { state.habits = state.habits.filter((x) => x.id !== dhb.dataset.delHabit); saveState(); renderAll(); }
+      const mp = e.target.closest('[data-music-plat]'); if (mp) { state.settings.music.platform = mp.dataset.musicPlat; saveState(); renderMusicHub(false); }
+      const lp = e.target.closest('[data-load-playlist]'); if (lp) { const p = state.settings.music.saved[Number(lp.dataset.loadPlaylist)]; if (p) { state.settings.music.platform = p.platform; state.settings.music.url = p.url; saveState(); renderMusicHub(false); } }
+      const ds = e.target.closest('[data-del-subject]'); if (ds) { state.subjects = state.subjects.filter((s) => s.id !== ds.dataset.delSubject); saveState(); renderPomoUI(); }
+      const de = e.target.closest('[data-del-exp]'); if (de) { state.expenses = state.expenses.filter((x) => x.id !== de.dataset.delExp); saveState(); renderAll(); }
+      const ee = e.target.closest('[data-edit-exp]'); if (ee) { const x = state.expenses.find((a) => a.id === ee.dataset.editExp); if (x) { editingExpenseId = x.id; document.getElementById('exp-amount').value = x.amount; document.getElementById('exp-category').value = x.category; document.getElementById('exp-note').value = x.note || ''; document.getElementById('exp-date').value = x.date; document.getElementById('exp-submit-btn').textContent = t('save_edit'); document.getElementById('exp-cancel-edit').classList.remove('hidden'); } }
+      const dg = e.target.closest('[data-del-goal]'); if (dg) { state.savingsGoals = state.savingsGoals.filter((g) => g.id !== dg.dataset.delGoal); saveState(); renderAll(); }
+      const dpg = e.target.closest('[data-deposit-goal]'); if (dpg) openDepositModal(dpg.dataset.depositGoal, dpg.dataset.mode);
+      const pb = e.target.closest('[data-pay-bill]'); if (pb) { const b = state.recurringBills.find((x) => x.id === pb.dataset.payBill); if (b) { b.paidMonths = b.paidMonths || []; if (!b.paidMonths.includes(selectedMonth)) b.paidMonths.push(selectedMonth); state.expenses.push({ id: uid(), amount: b.amount, category: b.category, note: b.name, date: toLocalISO() }); saveState(); renderAll(); } }
+      const db = e.target.closest('[data-del-bill]'); if (db) { state.recurringBills = state.recurringBills.filter((x) => x.id !== db.dataset.delBill); saveState(); renderAll(); }
+      const sd = e.target.closest('[data-settle-debt]'); if (sd) { const d = state.debts.find((x) => x.id === sd.dataset.settleDebt); if (d) { d.settled = true; saveState(); renderExpenses(); } }
+      const dd = e.target.closest('[data-del-debt]'); if (dd) { state.debts = state.debts.filter((x) => x.id !== dd.dataset.delDebt); saveState(); renderExpenses(); }
+      const dch = e.target.closest('[data-del-ch]'); if (dch) { state.challenges = state.challenges.filter((x) => x.id !== dch.dataset.delCh); saveState(); renderGrowthView(); }
+      const sch = e.target.closest('[data-share-ch]'); if (sch) {
+        const ch = state.challenges.find((x) => x.id === sch.dataset.shareCh);
+        if (ch) {
+          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ title: ch.title, type: ch.type, goal: ch.goal }))));
+          const link = `${location.origin}${location.pathname}#challenge=${encoded}`;
+          navigator.clipboard?.writeText(link).then(() => showToast('🔗 Invite link copied!')).catch(() => prompt('Copy link:', link));
         }
       }
-      const dg = e.target.closest('[data-del-goal]');
-      if (dg) { state.savingsGoals = state.savingsGoals.filter((g) => g.id !== dg.dataset.delGoal); saveState(); renderAll(); }
-      const dpg = e.target.closest('[data-deposit-goal]');
-      if (dpg) openDepositModal(dpg.dataset.depositGoal, dpg.dataset.mode);
-      const pb = e.target.closest('[data-pay-bill]');
-      if (pb) {
-        const b = state.recurringBills.find((x) => x.id === pb.dataset.payBill);
-        if (b) {
-          b.paidMonths = b.paidMonths || [];
-          if (!b.paidMonths.includes(selectedMonth)) b.paidMonths.push(selectedMonth);
-          state.expenses.push({ id: uid(), amount: b.amount, category: b.category, note: b.name, date: toLocalISO(), createdAt: Date.now() });
-          saveState(); renderAll(); showToast('✓');
-        }
-      }
-      const db = e.target.closest('[data-del-bill]');
-      if (db) { state.recurringBills = state.recurringBills.filter((x) => x.id !== db.dataset.delBill); saveState(); renderAll(); }
-      const dcd = e.target.closest('[data-del-cd]');
-      if (dcd) { state.countdowns = state.countdowns.filter((x) => x.id !== dcd.dataset.delCd); saveState(); renderAll(); }
-      const ci = e.target.closest('[data-cmd-idx]');
-      if (ci) { closeModal('cmd-modal'); cmdItems()[Number(ci.dataset.cmdIdx)].run(); }
+      const dcd = e.target.closest('[data-del-cd]'); if (dcd) { state.countdowns = state.countdowns.filter((x) => x.id !== dcd.dataset.delCd); saveState(); renderAll(); }
+      const ci = e.target.closest('[data-cmd-idx]'); if (ci) { closeModal('cmd-modal'); cmdItems()[Number(ci.dataset.cmdIdx)].run(); }
     });
 
+    // Schedule inline autosave
+    document.getElementById('schedule-grid').addEventListener('change', (e) => {
+      const h = e.target.dataset.schedHour; if (!h) return;
+      const d = document.getElementById('schedule-date').value || toLocalISO();
+      state.schedule[d] = state.schedule[d] || {}; state.schedule[d][h] = e.target.value; saveState();
+    });
+    document.getElementById('schedule-date').addEventListener('change', renderSchedule);
+    document.getElementById('btn-clear-schedule').addEventListener('click', () => { delete state.schedule[document.getElementById('schedule-date').value]; saveState(); renderSchedule(); });
+
+    // Water, Prayer, Countries, Governorates
     document.getElementById('btn-water-plus').addEventListener('click', () => { const d = toLocalISO(); state.waterLogs[d] = (state.waterLogs[d] || 0) + 1; saveState(); renderOverview(); });
     document.getElementById('btn-water-minus').addEventListener('click', () => { const d = toLocalISO(); state.waterLogs[d] = Math.max(0, (state.waterLogs[d] || 0) - 1); saveState(); renderOverview(); });
     document.getElementById('btn-refresh-prayers').addEventListener('click', () => fetchPrayerTimes(true));
-    document.getElementById('pr-gov-quick').addEventListener('change', (e) => {
-      const v = e.target.value;
-      if (v === '__custom__') {
-        document.getElementById('prayer-settings-form').classList.remove('hidden');
-        document.getElementById('pr-city').focus();
-        return;
-      }
-      state.settings.prayer.city = v;
-      state.settings.prayer.country = 'Egypt';
-      state.settings.prayer.method = 5;
-      state.prayerCache = { date: null, cityKey: '', timings: null, hijri: '' };
-      saveState();
-      populateGovernorateSelects();
-      fetchPrayerTimes(true);
-    });
-    document.getElementById('pr-gov-select').addEventListener('change', (e) => {
-      const v = e.target.value;
-      if (v !== '__custom__') {
-        document.getElementById('pr-city').value = v;
-        document.getElementById('pr-country').value = 'Egypt';
-        document.getElementById('pr-method').value = '5';
-      } else {
-        document.getElementById('pr-city').focus();
-      }
-    });
+    document.getElementById('pr-country-select').addEventListener('change', (e) => applyCountrySelection(e.target.value, true));
+    document.getElementById('set-country-select').addEventListener('change', (e) => { applyCountrySelection(e.target.value, false); document.getElementById('set-currency').value = state.settings.currency; });
+    document.getElementById('pr-gov-quick').addEventListener('change', (e) => { if (e.target.value === '__custom__') { document.getElementById('prayer-settings-form').classList.remove('hidden'); return; } state.settings.prayer.city = e.target.value; state.settings.prayer.country = 'Egypt'; state.settings.prayer.method = 5; state.prayerCache = { date: null, cityKey: '', timings: null, hijri: '' }; saveState(); fetchPrayerTimes(true); });
+    document.getElementById('pr-gov-select').addEventListener('change', (e) => { if (e.target.value !== '__custom__') { document.getElementById('pr-city').value = e.target.value; document.getElementById('pr-country').value = 'Egypt'; document.getElementById('pr-method').value = '5'; } });
     document.getElementById('btn-toggle-prayer-settings').addEventListener('click', () => document.getElementById('prayer-settings-form').classList.toggle('hidden'));
     document.getElementById('btn-cancel-prayer-settings').addEventListener('click', () => document.getElementById('prayer-settings-form').classList.add('hidden'));
-    document.getElementById('prayer-settings-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      state.settings.prayer = {
-        city: document.getElementById('pr-city').value.trim() || 'Alexandria',
-        country: document.getElementById('pr-country').value.trim() || 'Egypt',
-        method: Number(document.getElementById('pr-method').value) || 5,
-        alertMin: Math.max(0, Math.min(60, Number(document.getElementById('pr-alert-min').value) || 10)),
-        offsetMin: Math.max(-30, Math.min(30, Number(document.getElementById('pr-offset-min').value) || 0)),
-      };
-      saveState(); document.getElementById('prayer-settings-form').classList.add('hidden'); fetchPrayerTimes(true);
-    });
+    document.getElementById('prayer-settings-form').addEventListener('submit', (e) => { e.preventDefault(); state.settings.prayer = { city: document.getElementById('pr-city').value.trim() || 'Alexandria', country: document.getElementById('pr-country').value.trim() || 'Egypt', method: Number(document.getElementById('pr-method').value) || 5, alertMin: Math.max(0, Number(document.getElementById('pr-alert-min').value) || 10), offsetMin: Number(document.getElementById('pr-offset-min').value) || 0 }; saveState(); document.getElementById('prayer-settings-form').classList.add('hidden'); fetchPrayerTimes(true); });
 
-    const addQ = (delta) => { const d = toLocalISO(), cur = state.quran.byDate[d] || 0, nxt = Math.max(0, cur + delta); state.quran.byDate[d] = nxt; state.quran.totalPages = Math.max(0, (state.quran.totalPages || 0) + (nxt - cur)); saveState(); renderPrayerView(); };
+    // Quran, Tasbeeh, Adhkar
+    const addQ = (dlt) => { const td = toLocalISO(), cur = state.quran.byDate[td] || 0, nxt = Math.max(0, cur + dlt); state.quran.byDate[td] = nxt; state.quran.totalPages = Math.max(0, (state.quran.totalPages || 0) + (nxt - cur)); saveState(); renderPrayerView(); };
     document.getElementById('btn-quran-minus').addEventListener('click', () => addQ(-1));
     document.getElementById('btn-quran-plus').addEventListener('click', () => addQ(1));
     document.getElementById('btn-quran-plus5').addEventListener('click', () => addQ(5));
     document.getElementById('btn-quran-plus20').addEventListener('click', () => addQ(20));
     document.getElementById('quran-target-input').addEventListener('change', (e) => { state.quran.targetDaily = Math.max(1, Number(e.target.value) || 20); saveState(); renderPrayerView(); });
-    document.getElementById('btn-quran-reset-khatmah').addEventListener('click', () => { if (confirm(L() === 'ar' ? 'بدء ختمة جديدة؟' : 'Start new khatmah?')) { state.quran.totalPages = 0; saveState(); renderPrayerView(); } });
-
-    document.getElementById('btn-tasbeeh-tap').addEventListener('click', (e) => {
-      const btn = e.currentTarget;
-      btn.classList.remove('tap-pop'); void btn.offsetWidth; btn.classList.add('tap-pop');
-      state.tasbeeh.count++; state.tasbeeh.total++;
-      if (state.tasbeeh.target > 0 && state.tasbeeh.count === state.tasbeeh.target) { playChime(); showToast(`✓ ${state.tasbeeh.target}`); }
-      saveState(); renderPrayerView();
-    });
+    document.getElementById('btn-quran-reset-khatmah').addEventListener('click', () => { if (confirm('Reset?')) { state.quran.totalPages = 0; saveState(); renderPrayerView(); } });
+    document.getElementById('btn-tasbeeh-tap').addEventListener('click', (e) => { const b = e.currentTarget; b.classList.remove('tap-pop'); void b.offsetWidth; b.classList.add('tap-pop'); state.tasbeeh.count++; state.tasbeeh.total++; if (state.tasbeeh.target > 0 && state.tasbeeh.count === state.tasbeeh.target) { playChime(); showToast(`✓ ${state.tasbeeh.target}`); } saveState(); renderPrayerView(); });
     document.getElementById('tasbeeh-phrase').addEventListener('change', (e) => { state.tasbeeh.phrase = e.target.value; saveState(); });
     document.querySelectorAll('[data-tasbeeh-target]').forEach((b) => b.addEventListener('click', () => { state.tasbeeh.target = Number(b.dataset.tasbeehTarget); saveState(); renderPrayerView(); }));
     document.getElementById('btn-tasbeeh-reset').addEventListener('click', () => { state.tasbeeh.count = 0; saveState(); renderPrayerView(); });
     document.querySelectorAll('#adhkar-tabs .pill').forEach((b) => b.addEventListener('click', () => { adhkarTab = b.dataset.adhkarTab; renderPrayerView(); }));
     document.getElementById('btn-reset-adhkar').addEventListener('click', () => { state.adhkarLogs[toLocalISO()] = {}; saveState(); renderPrayerView(); });
 
-    document.getElementById('ov-task-form').addEventListener('submit', (e) => {
-      e.preventDefault(); const title = document.getElementById('ov-task-input').value.trim(); if (!title) return;
-      state.tasks.unshift({ id: uid(), title, priority: document.getElementById('ov-task-priority').value, due: toLocalISO(), tag: '', done: false });
-      document.getElementById('ov-task-input').value = ''; saveState(); renderAll();
-    });
-    document.getElementById('task-form').addEventListener('submit', (e) => {
-      e.preventDefault(); const title = document.getElementById('task-title').value.trim(); if (!title) return;
-      state.tasks.unshift({ id: uid(), title, priority: document.getElementById('task-priority').value, due: document.getElementById('task-due').value || toLocalISO(), tag: document.getElementById('task-tag').value.trim(), done: false });
-      e.target.reset(); document.getElementById('task-due').value = toLocalISO(); saveState(); renderAll();
-    });
-    document.querySelectorAll('#task-filters .pill').forEach((b) => b.addEventListener('click', () => {
-      taskFilter = b.dataset.filter; document.querySelectorAll('#task-filters .pill').forEach((p) => p.classList.toggle('active', p === b)); renderTasks();
-    }));
+    // Tasks & Habits
+    document.getElementById('ov-task-form').addEventListener('submit', (e) => { e.preventDefault(); const title = document.getElementById('ov-task-input').value.trim(); if (!title) return; state.tasks.unshift({ id: uid(), title, priority: document.getElementById('ov-task-priority').value, due: toLocalISO(), tag: '', done: false }); document.getElementById('ov-task-input').value = ''; saveState(); renderAll(); });
+    document.getElementById('task-form').addEventListener('submit', (e) => { e.preventDefault(); const title = document.getElementById('task-title').value.trim(); if (!title) return; state.tasks.unshift({ id: uid(), title, priority: document.getElementById('task-priority').value, due: document.getElementById('task-due').value || toLocalISO(), tag: document.getElementById('task-tag').value.trim(), done: false }); e.target.reset(); document.getElementById('task-due').value = toLocalISO(); saveState(); renderAll(); });
+    document.querySelectorAll('#task-filters .pill').forEach((b) => b.addEventListener('click', () => { taskFilter = b.dataset.filter; document.querySelectorAll('#task-filters .pill').forEach((p) => p.classList.toggle('active', p === b)); renderTasks(); }));
     document.getElementById('btn-clear-done-tasks').addEventListener('click', () => { state.tasks = state.tasks.filter((x) => !x.done); saveState(); renderAll(); });
-    document.getElementById('habit-form').addEventListener('submit', (e) => {
-      e.preventDefault(); const name = document.getElementById('habit-name').value.trim(); if (!name) return;
-      state.habits.push({ id: uid(), emoji: document.getElementById('habit-emoji').value, name, logs: {} });
-      document.getElementById('habit-name').value = ''; saveState(); renderAll();
-    });
+    document.getElementById('habit-form').addEventListener('submit', (e) => { e.preventDefault(); const name = document.getElementById('habit-name').value.trim(); if (!name) return; state.habits.push({ id: uid(), emoji: document.getElementById('habit-emoji').value, name, logs: {} }); document.getElementById('habit-name').value = ''; saveState(); renderAll(); });
 
+    // Pomodoro, Music Hub & Ambient
     document.getElementById('pomo-start').addEventListener('click', startPausePomo);
     document.getElementById('ov-pomo-toggle').addEventListener('click', startPausePomo);
-    document.getElementById('pomo-reset').addEventListener('click', resetPomo);
-    document.getElementById('pomo-skip').addEventListener('click', () => finishPomoSession(false));
-    document.querySelectorAll('[data-pomo-mode]').forEach((b) => b.addEventListener('click', () => setPomoMode(b.dataset.pomoMode)));
-    ['focus', 'short', 'long'].forEach((k) => document.getElementById(`quick-dur-${k}`).addEventListener('change', (e) => {
-      const val = Math.max(1, Math.min(120, Number(e.target.value) || 1));
-      state.settings.pomo[k] = val; if (!pomo.running && pomo.mode === k) pomo.remainingSec = val * 60; saveState(); renderPomoUI();
-    }));
+    document.getElementById('pomo-reset').addEventListener('click', () => finishPomoSession(false, true));
+    document.getElementById('pomo-skip').addEventListener('click', () => finishPomoSession(false, false));
+    document.querySelectorAll('[data-pomo-mode]').forEach((b) => b.addEventListener('click', () => { clearInterval(pomo.timerId); pomo.timerId = null; pomo.running = false; pomo.mode = b.dataset.pomoMode; pomo.remainingSec = getModeDurSec(pomo.mode); renderPomoUI(); }));
+    ['focus', 'short', 'long'].forEach((k) => document.getElementById(`quick-dur-${k}`).addEventListener('change', (e) => { state.settings.pomo[k] = Math.max(1, Number(e.target.value) || 1); if (!pomo.running && pomo.mode === k) pomo.remainingSec = state.settings.pomo[k] * 60; saveState(); renderPomoUI(); }));
     document.getElementById('pomo-sound-enabled').addEventListener('change', (e) => { state.settings.pomo.sound = e.target.checked; saveState(); });
-    document.getElementById('yt-auto-toggle').addEventListener('change', (e) => { state.settings.yt.autoPlay = e.target.checked; saveState(); });
-    document.getElementById('yt-url-form').addEventListener('submit', (e) => {
-      e.preventDefault(); state.settings.yt.playlistId = extractPlaylistId(document.getElementById('yt-playlist-input').value);
-      saveState(); loadYouTubeIframe(false); showToast('🎵 Updated');
+    document.getElementById('yt-auto-toggle').addEventListener('change', (e) => { state.settings.music.autoPlay = e.target.checked; saveState(); });
+    document.getElementById('strict-forest-toggle').addEventListener('change', (e) => { state.settings.pomo.strictForest = e.target.checked; saveState(); });
+    document.getElementById('music-url-form').addEventListener('submit', (e) => {
+      e.preventDefault(); const raw = document.getElementById('music-url-input').value.trim(); if (!raw) return;
+      const info = parseMusicEmbed(raw, state.settings.music.platform);
+      state.settings.music.platform = info.platform; state.settings.music.url = raw;
+      state.settings.music.saved = state.settings.music.saved || [];
+      if (!state.settings.music.saved.some((x) => x.url === raw)) state.settings.music.saved.push({ name: info.platform.toUpperCase() + ' ' + (state.settings.music.saved.length + 1), platform: info.platform, url: raw });
+      saveState(); renderMusicHub(false); showToast('🎧 Saved!');
     });
     document.querySelectorAll('#ambient-buttons [data-ambient]').forEach((b) => b.addEventListener('click', () => startAmbient(b.dataset.ambient)));
     document.getElementById('ambient-volume').addEventListener('input', (e) => { if (ambient.gain) ambient.gain.gain.value = (Number(e.target.value) || 0.35) * 0.6; });
-    document.getElementById('subject-form').addEventListener('submit', (e) => {
-      e.preventDefault(); const n = document.getElementById('subject-name-input').value.trim(); if (!n) return;
-      state.subjects.push({ id: uid(), name: n }); document.getElementById('subject-name-input').value = ''; saveState(); renderPomoUI();
-    });
+    document.getElementById('subject-form').addEventListener('submit', (e) => { e.preventDefault(); const n = document.getElementById('subject-name-input').value.trim(); if (!n) return; state.subjects.push({ id: uid(), name: n }); document.getElementById('subject-name-input').value = ''; saveState(); renderPomoUI(); });
 
+    // Expenses, Bills, Debts, Goals
     document.getElementById('btn-prev-month').addEventListener('click', () => { selectedMonth = shiftMonth(selectedMonth, -1); renderExpenses(); });
     document.getElementById('btn-next-month').addEventListener('click', () => { selectedMonth = shiftMonth(selectedMonth, 1); renderExpenses(); });
     document.querySelectorAll('#quick-amounts .chip-btn').forEach((b) => b.addEventListener('click', () => { const i = document.getElementById('exp-amount'); i.value = (Number(i.value) || 0) + Number(b.dataset.amt); }));
-    document.getElementById('expense-form').addEventListener('submit', (e) => {
-      e.preventDefault(); const amount = Number(document.getElementById('exp-amount').value); if (!amount || amount <= 0) return;
-      const category = document.getElementById('exp-category').value, note = document.getElementById('exp-note').value.trim(), date = document.getElementById('exp-date').value || toLocalISO();
-      if (editingExpenseId) {
-        const it = state.expenses.find((x) => x.id === editingExpenseId); if (it) { it.amount = amount; it.category = category; it.note = note; it.date = date; }
-        editingExpenseId = null; document.getElementById('exp-submit-btn').textContent = t('log_expense'); document.getElementById('exp-cancel-edit').classList.add('hidden');
-      } else { state.expenses.push({ id: uid(), amount, category, note, date, createdAt: Date.now() }); selectedMonth = date.slice(0, 7); }
-      document.getElementById('exp-amount').value = ''; document.getElementById('exp-note').value = ''; document.getElementById('exp-date').value = toLocalISO();
-      saveState(); renderAll(); showToast(money(amount));
-    });
-    document.getElementById('exp-cancel-edit').addEventListener('click', () => {
-      editingExpenseId = null; document.getElementById('exp-amount').value = ''; document.getElementById('exp-note').value = '';
-      document.getElementById('exp-submit-btn').textContent = t('log_expense'); document.getElementById('exp-cancel-edit').classList.add('hidden');
-    });
-    document.getElementById('btn-quick-expense').addEventListener('click', () => { openModal('quick-expense-modal'); document.getElementById('qexp-amount').focus(); });
+    document.getElementById('expense-form').addEventListener('submit', (e) => { e.preventDefault(); const am = Number(document.getElementById('exp-amount').value); if (!am) return; const cat = document.getElementById('exp-category').value, note = document.getElementById('exp-note').value.trim(), dt = document.getElementById('exp-date').value || toLocalISO(); if (editingExpenseId) { const x = state.expenses.find((a) => a.id === editingExpenseId); if (x) { x.amount = am; x.category = cat; x.note = note; x.date = dt; } editingExpenseId = null; document.getElementById('exp-submit-btn').textContent = t('log_expense'); document.getElementById('exp-cancel-edit').classList.add('hidden'); } else { state.expenses.push({ id: uid(), amount: am, category: cat, note, date: dt }); selectedMonth = dt.slice(0, 7); } document.getElementById('exp-amount').value = ''; document.getElementById('exp-note').value = ''; saveState(); renderAll(); showToast(money(am)); });
+    document.getElementById('exp-cancel-edit').addEventListener('click', () => { editingExpenseId = null; document.getElementById('exp-amount').value = ''; document.getElementById('exp-note').value = ''; document.getElementById('exp-submit-btn').textContent = t('log_expense'); document.getElementById('exp-cancel-edit').classList.add('hidden'); });
+    document.getElementById('btn-quick-expense').addEventListener('click', () => openModal('quick-expense-modal'));
     document.getElementById('btn-close-quick-exp').addEventListener('click', () => closeModal('quick-expense-modal'));
-    document.getElementById('quick-expense-form').addEventListener('submit', (e) => {
-      e.preventDefault(); const amount = Number(document.getElementById('qexp-amount').value); if (!amount || amount <= 0) return;
-      state.expenses.push({ id: uid(), amount, category: document.getElementById('qexp-category').value, note: document.getElementById('qexp-note').value.trim(), date: toLocalISO(), createdAt: Date.now() });
-      e.target.reset(); closeModal('quick-expense-modal'); saveState(); renderAll(); showToast(money(amount));
-    });
+    document.getElementById('quick-expense-form').addEventListener('submit', (e) => { e.preventDefault(); const am = Number(document.getElementById('qexp-amount').value); if (!am) return; state.expenses.push({ id: uid(), amount: am, category: document.getElementById('qexp-category').value, note: document.getElementById('qexp-note').value.trim(), date: toLocalISO() }); e.target.reset(); closeModal('quick-expense-modal'); saveState(); renderAll(); });
     ['plan-income', 'plan-savings-value', 'plan-savings-mode'].forEach((id) => document.getElementById(id).addEventListener('input', renderPlanPreview));
     document.querySelectorAll('.preset-rules .chip-btn').forEach((b) => b.addEventListener('click', () => { document.getElementById('plan-savings-mode').value = 'percent'; document.getElementById('plan-savings-value').value = b.dataset.rule; renderPlanPreview(); }));
-    document.getElementById('budget-form').addEventListener('submit', (e) => {
-      e.preventDefault(); state.monthlyPlan.income = Math.max(0, Number(document.getElementById('plan-income').value) || 0);
-      state.monthlyPlan.savingsMode = document.getElementById('plan-savings-mode').value;
-      state.monthlyPlan.savingsValue = Math.max(0, Number(document.getElementById('plan-savings-value').value) || 0);
-      saveState(); renderAll(); showToast('✓');
-    });
+    document.getElementById('budget-form').addEventListener('submit', (e) => { e.preventDefault(); state.monthlyPlan = { income: Math.max(0, Number(document.getElementById('plan-income').value) || 0), savingsMode: document.getElementById('plan-savings-mode').value, savingsValue: Math.max(0, Number(document.getElementById('plan-savings-value').value) || 0) }; saveState(); renderAll(); showToast('✓'); });
     document.getElementById('btn-toggle-goal-form').addEventListener('click', () => document.getElementById('goal-form').classList.toggle('hidden'));
     document.getElementById('btn-cancel-goal').addEventListener('click', () => document.getElementById('goal-form').classList.add('hidden'));
-    document.getElementById('goal-form').addEventListener('submit', (e) => {
-      e.preventDefault(); const n = document.getElementById('goal-name').value.trim(), tg = Number(document.getElementById('goal-target').value);
-      if (!n || !tg) return;
-      state.savingsGoals.push({ id: uid(), name: n, target: tg, saved: Math.max(0, Number(document.getElementById('goal-saved').value) || 0), emoji: document.getElementById('goal-emoji').value });
-      e.target.reset(); document.getElementById('goal-saved').value = 0; document.getElementById('goal-form').classList.add('hidden'); saveState(); renderAll();
-    });
+    document.getElementById('goal-form').addEventListener('submit', (e) => { e.preventDefault(); state.savingsGoals.push({ id: uid(), name: document.getElementById('goal-name').value.trim(), target: Number(document.getElementById('goal-target').value), saved: Number(document.getElementById('goal-saved').value) || 0, emoji: document.getElementById('goal-emoji').value }); e.target.reset(); document.getElementById('goal-form').classList.add('hidden'); saveState(); renderAll(); });
     document.getElementById('btn-toggle-bill-form').addEventListener('click', () => document.getElementById('bill-form').classList.toggle('hidden'));
     document.getElementById('btn-cancel-bill').addEventListener('click', () => document.getElementById('bill-form').classList.add('hidden'));
-    document.getElementById('bill-form').addEventListener('submit', (e) => {
-      e.preventDefault(); const n = document.getElementById('bill-name').value.trim(), am = Number(document.getElementById('bill-amount').value);
-      if (!n || !am) return;
-      state.recurringBills.push({ id: uid(), name: n, amount: am, day: Math.min(28, Math.max(1, Number(document.getElementById('bill-day').value) || 1)), category: document.getElementById('bill-category').value, paidMonths: [] });
-      e.target.reset(); document.getElementById('bill-day').value = 1; document.getElementById('bill-form').classList.add('hidden'); saveState(); renderAll();
-    });
+    document.getElementById('bill-form').addEventListener('submit', (e) => { e.preventDefault(); state.recurringBills.push({ id: uid(), name: document.getElementById('bill-name').value.trim(), amount: Number(document.getElementById('bill-amount').value), day: Math.min(28, Math.max(1, Number(document.getElementById('bill-day').value) || 1)), category: document.getElementById('bill-category').value, paidMonths: [] }); e.target.reset(); document.getElementById('bill-form').classList.add('hidden'); saveState(); renderAll(); });
+    document.getElementById('btn-toggle-debt-form').addEventListener('click', () => document.getElementById('debt-form').classList.toggle('hidden'));
+    document.getElementById('debt-form').addEventListener('submit', (e) => { e.preventDefault(); state.debts.push({ id: uid(), person: document.getElementById('debt-person').value.trim(), amount: Number(document.getElementById('debt-amount').value), type: document.getElementById('debt-type').value, due: document.getElementById('debt-due').value, settled: false }); e.target.reset(); document.getElementById('debt-form').classList.add('hidden'); saveState(); renderExpenses(); });
     document.getElementById('btn-close-deposit').addEventListener('click', () => closeModal('deposit-modal'));
-    document.getElementById('deposit-form').addEventListener('submit', (e) => {
-      e.preventDefault(); const g = state.savingsGoals.find((x) => x.id === document.getElementById('deposit-goal-id').value);
-      const mode = document.getElementById('deposit-mode').value, am = Number(document.getElementById('deposit-amount').value);
-      if (!g || !am) return; g.saved = mode === 'add' ? g.saved + am : Math.max(0, g.saved - am);
-      closeModal('deposit-modal'); saveState(); renderAll();
-    });
-    document.getElementById('exp-search').addEventListener('input', renderExpenses);
-    document.getElementById('exp-filter-cat').addEventListener('change', renderExpenses);
-    document.getElementById('btn-export-csv').addEventListener('click', exportExpensesCSV);
+    document.getElementById('deposit-form').addEventListener('submit', (e) => { e.preventDefault(); const g = state.savingsGoals.find((x) => x.id === document.getElementById('deposit-goal-id').value); const am = Number(document.getElementById('deposit-amount').value); if (!g || !am) return; g.saved = document.getElementById('deposit-mode').value === 'add' ? g.saved + am : Math.max(0, g.saved - am); closeModal('deposit-modal'); saveState(); renderAll(); });
+    document.getElementById('exp-search').addEventListener('input', renderExpenses); document.getElementById('exp-filter-cat').addEventListener('change', renderExpenses);
+    document.getElementById('btn-export-csv').addEventListener('click', () => { const rows = getMonthExpenses(selectedMonth); const lines = [['Date', 'Category', 'Note', 'Amount'].join(','), ...rows.map((r) => [r.date, catLabel(r.category), `"${String(r.note || '').replace(/"/g, '""')}"`, r.amount].join(','))]; dl('\uFEFF' + lines.join('\n'), `step-to-grow-${selectedMonth}.csv`, 'text/csv;charset=utf-8;'); });
 
+    // Challenges, Journal, Countdowns
+    document.getElementById('btn-toggle-ch-form').addEventListener('click', () => document.getElementById('challenge-form').classList.toggle('hidden'));
+    document.getElementById('btn-cancel-ch').addEventListener('click', () => document.getElementById('challenge-form').classList.add('hidden'));
+    document.getElementById('challenge-form').addEventListener('submit', (e) => { e.preventDefault(); state.challenges.unshift({ id: uid(), title: document.getElementById('ch-title').value.trim(), type: document.getElementById('ch-type').value, goal: Math.max(1, Number(document.getElementById('ch-goal').value) || 10) }); e.target.reset(); document.getElementById('challenge-form').classList.add('hidden'); saveState(); renderGrowthView(); });
     document.getElementById('journal-date').addEventListener('change', renderJournalView);
-    document.querySelectorAll('#mood-picker .mood-btn').forEach((b) => b.addEventListener('click', () => {
-      currentJournalMood = b.dataset.mood; document.querySelectorAll('#mood-picker .mood-btn').forEach((x) => x.classList.toggle('active', x === b));
-    }));
-    document.getElementById('journal-form').addEventListener('submit', (e) => {
-      e.preventDefault(); const dt = document.getElementById('journal-date').value || toLocalISO();
-      state.journal[dt] = { mood: currentJournalMood, win: document.getElementById('journal-win').value.trim(), tomorrow: document.getElementById('journal-tomorrow').value.trim() };
-      saveState(); renderJournalView(); showToast('✓');
-    });
-    document.getElementById('countdown-form').addEventListener('submit', (e) => {
-      e.preventDefault(); const title = document.getElementById('cd-title').value.trim(), date = document.getElementById('cd-date').value;
-      if (!title || !date) return; state.countdowns.push({ id: uid(), title, date, emoji: document.getElementById('cd-emoji').value });
-      e.target.reset(); saveState(); renderAll();
-    });
+    document.querySelectorAll('#mood-picker .mood-btn').forEach((b) => b.addEventListener('click', () => { currentJournalMood = b.dataset.mood; document.querySelectorAll('#mood-picker .mood-btn').forEach((x) => x.classList.toggle('active', x === b)); }));
+    document.getElementById('journal-form').addEventListener('submit', (e) => { e.preventDefault(); const dt = document.getElementById('journal-date').value || toLocalISO(); state.journal[dt] = { mood: currentJournalMood, win: document.getElementById('journal-win').value.trim(), tomorrow: document.getElementById('journal-tomorrow').value.trim() }; saveState(); renderJournalView(); showToast('✓'); });
+    document.getElementById('countdown-form').addEventListener('submit', (e) => { e.preventDefault(); state.countdowns.push({ id: uid(), title: document.getElementById('cd-title').value.trim(), date: document.getElementById('cd-date').value, emoji: document.getElementById('cd-emoji').value }); e.target.reset(); saveState(); renderAll(); });
 
+    // Settings, PIN, Cmd, Demo
     document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
     document.getElementById('btn-topbar-themes').addEventListener('click', openSettingsModal);
     document.getElementById('btn-close-settings').addEventListener('click', () => closeModal('settings-modal'));
     document.getElementById('set-lang').addEventListener('change', (e) => { state.settings.lang = e.target.value; saveState(); renderAll(); });
-    document.getElementById('btn-save-settings').addEventListener('click', () => {
-      state.settings.lang = document.getElementById('set-lang').value;
-      state.settings.currency = document.getElementById('set-currency').value;
-      state.settings.alertThreshold = Math.min(100, Math.max(50, Number(document.getElementById('set-alert-pct').value) || 80));
-      state.settings.waterTarget = Math.min(20, Math.max(1, Number(document.getElementById('set-water-target').value) || 8));
-      saveState(); closeModal('settings-modal'); renderAll(); showToast('✓');
-    });
-    document.getElementById('btn-set-pin').addEventListener('click', () => {
-      const p = document.getElementById('set-pin-input').value.trim(); if (!/^\d{4}$/.test(p)) return;
-      state.settings.pinHash = simpleHash(p); document.getElementById('set-pin-input').value = '';
-      document.getElementById('pin-status-text').textContent = t('pin_on'); saveState(); showToast('🔒');
-    });
+    document.getElementById('btn-save-settings').addEventListener('click', () => { state.settings.userName = document.getElementById('set-username').value.trim(); state.settings.lang = document.getElementById('set-lang').value; state.settings.currency = document.getElementById('set-currency').value.trim() || 'ج.م'; state.settings.alertThreshold = Math.min(100, Math.max(50, Number(document.getElementById('set-alert-pct').value) || 80)); state.settings.waterTarget = Math.min(20, Math.max(1, Number(document.getElementById('set-water-target').value) || 8)); saveState(); closeModal('settings-modal'); renderAll(); showToast('✓'); });
+    document.getElementById('btn-set-pin').addEventListener('click', () => { const p = document.getElementById('set-pin-input').value.trim(); if (!/^\d{4}$/.test(p)) return; state.settings.pinHash = simpleHash(p); document.getElementById('set-pin-input').value = ''; document.getElementById('pin-status-text').textContent = t('pin_on'); saveState(); showToast('🔒'); });
     document.getElementById('btn-disable-pin').addEventListener('click', () => { state.settings.pinHash = null; document.getElementById('pin-status-text').textContent = t('pin_off'); saveState(); });
     document.getElementById('btn-lock-now').addEventListener('click', lockApp);
     document.querySelectorAll('#pin-keypad button').forEach((b) => b.addEventListener('click', () => handlePinKey(b.dataset.key)));
-    document.getElementById('btn-export-json').addEventListener('click', () => downloadFile(JSON.stringify(state, null, 2), `yawmi-backup-${toLocalISO()}.json`, 'application/json'));
-    document.getElementById('input-import-json').addEventListener('change', (e) => {
-      const f = e.target.files[0]; if (!f) return; const r = new FileReader();
-      r.onload = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(JSON.parse(String(r.result)))); state = loadState(); closeModal('settings-modal'); renderAll(); showToast('✓'); } catch { showToast('Invalid JSON'); } };
-      r.readAsText(f); e.target.value = '';
-    });
-    document.getElementById('btn-reset-all').addEventListener('click', () => {
-      if (!confirm(L() === 'ar' ? 'مسح كل البيانات نهائياً؟' : 'Delete all data permanently?')) return;
-      localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LEGACY_KEY); state = defaultState(); closeModal('settings-modal'); renderAll();
-    });
+    document.getElementById('btn-export-json').addEventListener('click', () => dl(JSON.stringify(state, null, 2), `step-to-grow-backup-${toLocalISO()}.json`, 'application/json'));
+    document.getElementById('input-import-json').addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(JSON.parse(String(r.result)))); state = loadState(); closeModal('settings-modal'); renderAll(); showToast('✓'); } catch { showToast('Invalid JSON'); } }; r.readAsText(f); });
+    document.getElementById('btn-reset-all').addEventListener('click', () => { if (confirm('Delete all data?')) { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LEGACY_KEY); state = defaultState(); closeModal('settings-modal'); renderAll(); } });
     document.getElementById('btn-demo-data').addEventListener('click', loadDemoData);
     document.getElementById('btn-open-cmd').addEventListener('click', () => { renderCmdList(''); openModal('cmd-modal'); document.getElementById('cmd-input').focus(); });
     document.getElementById('btn-close-cmd').addEventListener('click', () => closeModal('cmd-modal'));
     document.getElementById('cmd-input').addEventListener('input', (e) => renderCmdList(e.target.value));
     document.querySelectorAll('.modal-backdrop').forEach((bd) => bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.add('hidden'); }));
-    document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); renderCmdList(''); openModal('cmd-modal'); document.getElementById('cmd-input').focus(); }
-      else if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop').forEach((bd) => bd.classList.add('hidden'));
-    });
+    document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); renderCmdList(''); openModal('cmd-modal'); document.getElementById('cmd-input').focus(); } else if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop').forEach((bd) => bd.classList.add('hidden')); });
+    window.addEventListener('resize', initBgParticles);
+  }
+
+  // ---------- PWA Install Prompt ----------
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); deferredPrompt = e;
+    const btn = document.getElementById('btn-install-pwa');
+    btn.style.display = 'inline-flex';
+    btn.onclick = () => { deferredPrompt.prompt(); deferredPrompt = null; btn.style.display = 'none'; };
+  });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
   // ---------- Init ----------
-  populateCategorySelects();
   document.getElementById('task-due').value = toLocalISO();
   document.getElementById('exp-date').value = toLocalISO();
   document.getElementById('journal-date').value = toLocalISO();
+  document.getElementById('schedule-date').value = toLocalISO();
   document.getElementById('cd-date').value = addDays(toLocalISO(), 7);
   bindEvents();
+  importChallengeFromHash();
   renderAll();
   updateAmbientUI();
-  loadYouTubeIframe(false);
+  renderMusicHub(false);
   fetchPrayerTimes(false);
+  initBgParticles();
+  tickBg();
 
-  let lastCheckedDay = toLocalISO();
+  let lastDay = toLocalISO();
   setInterval(() => {
-    const today = toLocalISO();
-    if (today !== lastCheckedDay) { lastCheckedDay = today; fetchPrayerTimes(false); renderAll(); }
+    const td = toLocalISO();
+    if (td !== lastDay) { lastDay = td; fetchPrayerTimes(false); renderAll(); }
     else renderPrayerCountdownTick();
   }, 1000);
 
