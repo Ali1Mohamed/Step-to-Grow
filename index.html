@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>يومي — داشبورد الحياة اليومية</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- PIN Lock Screen -->
+  <div class="pin-overlay hidden" id="pin-overlay" role="dialog" aria-modal="true" aria-label="Lock screen">
+    <div class="pin-card">
+      <div class="pin-logo">🔒</div>
+      <h2 data-i18n="pin_title">داشبورد يومي مقفول</h2>
+      <p class="subtitle" data-i18n="pin_sub">أدخل الرقم السري المكوّن من 4 أرقام</p>
+      <div class="pin-dots" id="pin-dots"><span></span><span></span><span></span><span></span></div>
+      <div class="pin-error hidden" id="pin-error" data-i18n="pin_wrong">الرقم السري غير صحيح</div>
+      <div class="pin-keypad" id="pin-keypad">
+        <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+        <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+        <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+        <button data-key="clear" class="pin-fn" data-i18n="clear">مسح</button><button data-key="0">0</button><button data-key="back" class="pin-fn">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Sidebar (Desktop) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="2"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="2"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="2"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="2"></rect>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 data-i18n="brand_name">يومي</h1>
+          <span data-i18n="brand_sub">حياتك ومذاكرتك وميزانيتك</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-view="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 3l9 7.5"></path>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+          </svg>
+          <span data-i18n="nav_overview">نظرة عامة</span>
+        </button>
+        <button class="nav-item" data-view="prayer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+          <span data-i18n="nav_prayer">الصلاة والورد</span>
+          <span class="nav-badge badge-teal" id="badge-prayer">0/5</span>
+        </button>
+        <button class="nav-item" data-view="tasks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+          <span data-i18n="nav_tasks">المهام</span>
+          <span class="nav-badge" id="badge-tasks">0</span>
+        </button>
+        <button class="nav-item" data-view="habits">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v4M16.2 7.8l2.9-2.9M18 12h4M16.2 16.2l2.9 2.9M12 18v4M4.9 19.1l2.9-2.9M2 12h4M4.9 4.9l2.9 2.9"></path>
+          </svg>
+          <span data-i18n="nav_habits">العادات</span>
+        </button>
+        <button class="nav-item" data-view="pomodoro">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="8"></circle>
+            <path d="M12 9v4l2.5 2.5"></path>
+            <path d="M9 2h6M12 2v3"></path>
+          </svg>
+          <span data-i18n="nav_pomodoro">المذاكرة والتركيز</span>
+        </button>
+        <button class="nav-item" data-view="expenses">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path>
+            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path>
+          </svg>
+          <span data-i18n="nav_expenses">المصاريف والتوفير</span>
+        </button>
+        <button class="nav-item" data-view="journal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+          </svg>
+          <span data-i18n="nav_journal">المفكرة والعدّادات</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="theme-dots-row" id="sidebar-theme-dots"></div>
+        <div class="storage-pill">
+          <span class="dot-online"></span>
+          <span data-i18n="saved_local">محفوظ محلياً</span>
+        </div>
+        <div class="sidebar-actions">
+          <button class="icon-btn" id="btn-open-cmd" title="Ctrl+K" aria-label="Quick commands">⌘</button>
+          <button class="icon-btn" id="btn-lock-now" aria-label="Lock">🔒</button>
+          <button class="icon-btn" id="btn-open-settings" aria-label="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="greeting-line" id="dynamic-greeting"></p>
+          <h2 id="page-title">نظرة عامة</h2>
+          <p class="subtitle" id="today-date"></p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost btn-sm lang-btn" id="btn-lang-toggle" title="Switch language / تغيير اللغة">EN</button>
+          <button class="btn btn-ghost btn-sm" id="btn-topbar-themes" data-i18n="btn_themes">🎨 الثيمات</button>
+          <button class="btn btn-soft btn-sm" id="btn-demo-data">بيانات تجريبية</button>
+          <button class="btn btn-primary btn-sm" id="btn-quick-expense" data-i18n="btn_quick_expense">+ مصروف سريع</button>
+        </div>
+      </header>
+
+      <div id="global-prayer-alert" class="alert-banner alert-prayer hidden" role="status"></div>
+      <div id="global-budget-alert" class="alert-banner hidden" role="alert"></div>
+      <div id="global-bills-alert" class="alert-banner alert-warning hidden" role="status"></div>
+
+      <!-- VIEW 1: OVERVIEW -->
+      <section class="view active" id="view-overview">
+        <div class="hero-strip">
+          <div class="card hero-prayer-card">
+            <div class="hero-prayer-left">
+              <span class="pill-soft" data-i18n="next_prayer">الصلاة القادمة</span>
+              <h3 id="ov-next-prayer-name">—</h3>
+              <p class="subtitle" id="ov-next-prayer-time">—</p>
+            </div>
+            <div class="hero-prayer-mid">
+              <div class="countdown-clock" id="ov-prayer-countdown">--:--:--</div>
+              <small class="muted-inline live-dot-label"><span class="live-pulse"></span><span id="ov-prayer-city">Alexandria</span></small>
+            </div>
+            <button class="btn btn-soft btn-sm" data-goto="prayer" data-i18n="btn_track_prayers">تتبع الصلوات ←</button>
+          </div>
+
+          <div class="card water-card">
+            <div class="water-head">
+              <div>
+                <strong data-i18n="water_title">💧 شرب المية اليوم</strong>
+                <div class="water-sub" id="ov-water-label">0 / 8</div>
+              </div>
+              <div class="water-btns">
+                <button class="icon-btn" id="btn-water-minus" aria-label="Decrease">−</button>
+                <button class="icon-btn btn-water-plus" id="btn-water-plus" aria-label="Increase">+</button>
+              </div>
+            </div>
+            <div class="water-cups" id="ov-water-cups"></div>
+          </div>
+        </div>
+
+        <div class="countdowns-strip hidden" id="ov-countdowns-strip"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-header"><span data-i18n="kpi_tasks">مهام اليوم</span><span class="kpi-icon kpi-indigo">✓</span></div>
+            <div class="kpi-value" id="ov-tasks-count">0 / 0</div>
+            <div class="progress-bar"><div class="progress-fill fill-indigo" id="ov-tasks-bar" style="width:0%"></div></div>
+            <div class="kpi-foot" id="ov-tasks-note">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-header"><span data-i18n="kpi_worship_habits">الصلوات والعادات</span><span class="kpi-icon kpi-teal">🕌</span></div>
+            <div class="kpi-value" id="ov-habits-count">0 / 5</div>
+            <div class="progress-bar"><div class="progress-fill fill-teal" id="ov-habits-bar" style="width:0%"></div></div>
+            <div class="kpi-foot" id="ov-habits-note">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-header"><span data-i18n="kpi_today_exp">مصروف اليوم</span><span class="kpi-icon kpi-amber">💸</span></div>
+            <div class="kpi-value" id="ov-expense-today">0</div>
+            <div class="kpi-foot" id="ov-expense-month">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-header"><span data-i18n="kpi_savings_left">المتبقي للتحويش</span><span class="kpi-icon kpi-emerald">🏦</span></div>
+            <div class="kpi-value" id="ov-savings-projected">—</div>
+            <div class="progress-bar"><div class="progress-fill fill-emerald" id="ov-savings-bar" style="width:0%"></div></div>
+            <div class="kpi-foot" id="ov-savings-note">—</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3 data-i18n="ov_top_tasks">أهم مهام اليوم</h3>
+              <button class="link-btn" data-goto="tasks" data-i18n="view_all">عرض الكل ←</button>
+            </div>
+            <form class="inline-form" id="ov-task-form">
+              <input type="text" id="ov-task-input" data-i18n-ph="ph_new_task" placeholder="اكتب مهمة جديدة..." required />
+              <select id="ov-task-priority">
+                <option value="high" data-i18n="prio_high">عالية</option>
+                <option value="medium" selected data-i18n="prio_medium">متوسطة</option>
+                <option value="low" data-i18n="prio_low">منخفضة</option>
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm" data-i18n="add">إضافة</button>
+            </form>
+            <div class="list-stack" id="ov-tasks-list"></div>
+          </div>
+
+          <div class="stack-col">
+            <div class="card mini-pomo">
+              <div class="card-header">
+                <h3 data-i18n="ov_quick_focus">مذاكرة وتركيز سريع</h3>
+                <button class="link-btn" data-goto="pomodoro" data-i18n="open_player_timer">المشغّل والمؤقت ←</button>
+              </div>
+              <div class="mini-pomo-body">
+                <div class="mini-pomo-time" id="ov-pomo-time">25:00</div>
+                <div class="mini-pomo-meta">
+                  <span id="ov-pomo-mode">—</span>
+                  <small id="ov-pomo-sessions">0</small>
+                </div>
+                <button class="btn btn-primary btn-sm" id="ov-pomo-toggle">ابدأ</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 data-i18n="ov_quick_prayers">صلوات اليوم السريعة</h3>
+                <button class="link-btn" data-goto="prayer" data-i18n="wird_adhkar">الورد والأذكار ←</button>
+              </div>
+              <div class="chip-grid" id="ov-prayers-chips"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 data-i18n="ov_habits">عادات اليوم</h3>
+                <button class="link-btn" data-goto="habits" data-i18n="manage_habits">إدارة العادات ←</button>
+              </div>
+              <div class="chip-grid" id="ov-habits-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3 data-i18n="ov_top_spending">أكتر حاجة بتصرف عليها</h3>
+              <button class="link-btn" data-goto="expenses" data-i18n="details">التفاصيل ←</button>
+            </div>
+            <div id="ov-top-categories"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3 data-i18n="ov_savings_jars">حصّالات التوفير</h3>
+              <button class="link-btn" data-goto="expenses" data-i18n="manage_savings">إدارة التحويش ←</button>
+            </div>
+            <div id="ov-savings-goals"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: PRAYER & ADHKAR -->
+      <section class="view" id="view-prayer">
+        <div class="prayer-hero card">
+          <div class="prayer-hero-top">
+            <div>
+              <span class="pill-soft" id="prayer-status-badge" data-i18n="today_timings">مواقيت اليوم</span>
+              <h3 id="prayer-hero-title">—</h3>
+              <p class="subtitle" id="prayer-hijri-date"></p>
+            </div>
+            <div class="prayer-hero-clock">
+              <div class="countdown-clock lg" id="prayer-countdown-lg">--:--:--</div>
+              <div class="topbar-actions" style="justify-content:center;margin-top:8px">
+                <select id="pr-gov-quick" class="gov-quick-select" aria-label="Governorate"></select>
+                <button class="btn btn-soft btn-sm" id="btn-refresh-prayers" data-i18n="refresh_timings">🔄 تحديث المواقيت</button>
+                <button class="btn btn-ghost btn-sm" id="btn-toggle-prayer-settings" data-i18n="city_settings">⚙️ المدينة وطريقة الحساب</button>
+              </div>
+            </div>
+          </div>
+
+          <form id="prayer-settings-form" class="prayer-settings-box hidden">
+            <div class="form-row-3">
+              <label class="field">
+                <span data-i18n="lbl_gov">المحافظة (مصر)</span>
+                <select id="pr-gov-select"></select>
+              </label>
+              <label class="field">
+                <span data-i18n="lbl_city">المدينة (يدوي)</span>
+                <input type="text" id="pr-city" placeholder="Alexandria" value="Alexandria" />
+              </label>
+              <label class="field">
+                <span data-i18n="lbl_country">الدولة</span>
+                <input type="text" id="pr-country" placeholder="Egypt" value="Egypt" />
+              </label>
+            </div>
+            <div class="form-row-3" style="margin-top:10px">
+              <label class="field">
+                <span data-i18n="lbl_method">طريقة الحساب</span>
+                <select id="pr-method">
+                  <option value="5" data-i18n="method_5">الهيئة المصرية العامة للمساحة</option>
+                  <option value="4" data-i18n="method_4">أم القرى (مكة المكرمة)</option>
+                  <option value="3" data-i18n="method_3">رابطة العالم الإسلامي</option>
+                  <option value="8" data-i18n="method_8">الخليج / دبي</option>
+                  <option value="2" data-i18n="method_2">أمريكا الشمالية (ISNA)</option>
+                  <option value="1" data-i18n="method_1">كراتشي</option>
+                </select>
+              </label>
+              <label class="field">
+                <span data-i18n="lbl_alert_min">تنبيه قبل الأذان بـ (دقائق)</span>
+                <input type="number" id="pr-alert-min" min="0" max="60" value="10" />
+              </label>
+              <label class="field">
+                <span data-i18n="lbl_offset_min">تعديل يدوي لفارق الدقائق</span>
+                <input type="number" id="pr-offset-min" min="-30" max="30" value="0" />
+              </label>
+            </div>
+            <div class="form-actions" style="margin-top:10px">
+              <button type="submit" class="btn btn-primary btn-sm" data-i18n="save_fetch">حفظ وجلب المواقيت</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-prayer-settings" data-i18n="close">إغلاق</button>
+            </div>
+          </form>
+
+          <div class="prayer-cards-grid" id="prayer-cards-grid"></div>
+          <p class="muted-text" id="prayer-fetch-note" style="margin-top:10px;margin-bottom:0"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="prayer_week_title">تتبع الصلوات (آخر 7 أيام)</h3>
+            <span class="tag-emerald" id="prayer-week-rate">0%</span>
+          </div>
+          <div class="habits-table-wrap">
+            <table class="habits-table" id="prayer-week-table"></table>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3 data-i18n="quran_title">📖 الورد اليومي للقرآن</h3>
+              <span class="tag-emerald" id="quran-khatmah-badge">0%</span>
+            </div>
+            <div class="quran-box">
+              <div class="quran-main-num">
+                <strong id="quran-today-pages">0</strong>
+                <span>/ <span id="quran-daily-target">20</span> <span data-i18n="pages_today">صفحة اليوم</span></span>
+              </div>
+              <div class="progress-bar"><div class="progress-fill fill-emerald" id="quran-today-bar" style="width:0%"></div></div>
+              <div class="quran-controls">
+                <button class="btn btn-ghost btn-sm" id="btn-quran-minus">−1</button>
+                <button class="btn btn-primary btn-sm" id="btn-quran-plus">+1</button>
+                <button class="btn btn-soft btn-sm" id="btn-quran-plus5">+5</button>
+                <button class="btn btn-soft btn-sm" id="btn-quran-plus20" data-i18n="juz_btn">جزء (20 ص)</button>
+              </div>
+              <div class="quran-meta">
+                <span><span data-i18n="khatmah_total">إجمالي الختمة الحالية:</span> <strong id="quran-total-pages">0</strong> / 604</span>
+                <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+                  <label class="inline-num-label"><span data-i18n="daily_target">هدفي اليومي:</span>
+                    <input type="number" id="quran-target-input" min="1" max="100" value="20" style="width:70px;padding:4px 8px" />
+                  </label>
+                  <button class="btn btn-ghost btn-sm" id="btn-quran-reset-khatmah" data-i18n="new_khatmah">بدء ختمة جديدة</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card tasbeeh-card">
+            <div class="card-header">
+              <h3 data-i18n="tasbeeh_title">📿 السبحة الإلكترونية</h3>
+              <select id="tasbeeh-phrase" style="width:auto;min-width:150px">
+                <option>سبحان الله</option>
+                <option>الحمد لله</option>
+                <option>لا إله إلا الله</option>
+                <option>الله أكبر</option>
+                <option>أستغفر الله العظيم</option>
+                <option>اللهم صل على محمد</option>
+                <option>لا حول ولا قوة إلا بالله</option>
+              </select>
+            </div>
+            <button class="tasbeeh-circle" id="btn-tasbeeh-tap" aria-label="Tasbeeh">
+              <span class="tasbeeh-count" id="tasbeeh-count">0</span>
+              <span class="tasbeeh-hint" id="tasbeeh-target-label">33</span>
+            </button>
+            <div class="tasbeeh-controls">
+              <button class="chip-btn" data-tasbeeh-target="33">33</button>
+              <button class="chip-btn" data-tasbeeh-target="100">100</button>
+              <button class="chip-btn" data-tasbeeh-target="0" data-i18n="open_target">مفتوح</button>
+              <button class="btn btn-ghost btn-sm" id="btn-tasbeeh-reset" data-i18n="reset">تصفير</button>
+            </div>
+            <p class="muted-text" style="margin:8px 0 0;text-align:center"><span data-i18n="tasbeeh_total_lbl">إجمالي تسبيحاتك المحفوظة:</span> <strong id="tasbeeh-total">0</strong></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="adhkar_title">أذكار الصباح والمساء</h3>
+            <div class="filter-pills" id="adhkar-tabs">
+              <button class="pill active" data-adhkar-tab="morning" data-i18n="adhkar_morning">أذكار الصباح</button>
+              <button class="pill" data-adhkar-tab="evening" data-i18n="adhkar_evening">أذكار المساء</button>
+            </div>
+          </div>
+          <div class="adhkar-list" id="adhkar-list"></div>
+          <div style="margin-top:12px;display:flex;justify-content:flex-end">
+            <button class="btn btn-ghost btn-sm" id="btn-reset-adhkar" data-i18n="reset_adhkar">تصفير عدّاد الأذكار لليوم</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: TASKS -->
+      <section class="view" id="view-tasks">
+        <div class="card">
+          <form class="task-create-form" id="task-form">
+            <input type="text" id="task-title" data-i18n-ph="ph_task_full" placeholder="إيه المهمة اللي عايز تنجزها؟" required />
+            <select id="task-priority">
+              <option value="high" data-i18n="prio_high_full">أولوية عالية</option>
+              <option value="medium" selected data-i18n="prio_medium_full">أولوية متوسطة</option>
+              <option value="low" data-i18n="prio_low_full">أولوية منخفضة</option>
+            </select>
+            <input type="date" id="task-due" />
+            <input type="text" id="task-tag" data-i18n-ph="ph_tag" placeholder="تصنيف (شغل/شخصي)" />
+            <button type="submit" class="btn btn-primary" data-i18n="add_task">+ إضافة مهمة</button>
+          </form>
+
+          <div class="toolbar">
+            <div class="filter-pills" id="task-filters">
+              <button class="pill active" data-filter="all" data-i18n="filter_all">الكل</button>
+              <button class="pill" data-filter="today" data-i18n="filter_today">اليوم</button>
+              <button class="pill" data-filter="active" data-i18n="filter_active">قيد التنفيذ</button>
+              <button class="pill" data-filter="done" data-i18n="filter_done">مكتملة</button>
+              <button class="pill" data-filter="high" data-i18n="filter_high">عالية فقط</button>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="btn-clear-done-tasks" data-i18n="clear_done">مسح المكتملة</button>
+          </div>
+
+          <div class="list-stack" id="tasks-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: HABITS -->
+      <section class="view" id="view-habits">
+        <div class="card">
+          <form class="habit-create-form" id="habit-form">
+            <select id="habit-emoji">
+              <option>💧</option><option>📚</option><option>🏃</option><option>🧘</option>
+              <option>🕌</option><option>💪</option><option>🥗</option><option>💻</option>
+              <option>😴</option><option>✍️</option><option>🚫</option><option>🎯</option>
+            </select>
+            <input type="text" id="habit-name" data-i18n-ph="ph_habit" placeholder="اسم العادة اليومية (مثلاً: قراءة 15 دقيقة)" required />
+            <button type="submit" class="btn btn-primary" data-i18n="add_habit">+ إضافة عادة</button>
+          </form>
+          <div class="habits-summary" id="habits-summary"></div>
+          <div class="habits-table-wrap">
+            <table class="habits-table" id="habits-table">
+              <thead id="habits-thead"></thead>
+              <tbody id="habits-tbody"></tbody>
+            </table>
+          </div>
+          <div id="habits-empty" class="empty-state hidden" data-i18n="habits_empty">مفيش عادات مضافة لسه — ابدأ بعادة واحدة بسيطة!</div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: POMODORO, YOUTUBE & STUDY -->
+      <section class="view" id="view-pomodoro">
+        <div class="pomo-layout">
+          <div class="card pomo-card">
+            <div class="pomo-modes">
+              <button class="pill active" data-pomo-mode="focus"><span data-i18n="mode_focus">تركيز</span> (<span id="lbl-dur-focus">25</span>)</button>
+              <button class="pill" data-pomo-mode="short"><span data-i18n="mode_short">راحة قصيرة</span> (<span id="lbl-dur-short">5</span>)</button>
+              <button class="pill" data-pomo-mode="long"><span data-i18n="mode_long">راحة طويلة</span> (<span id="lbl-dur-long">15</span>)</button>
+            </div>
+
+            <div class="timer-ring-wrap">
+              <svg class="timer-svg" viewBox="0 0 240 240">
+                <circle class="timer-bg" cx="120" cy="120" r="106"></circle>
+                <circle class="timer-progress" id="pomo-ring" cx="120" cy="120" r="106"></circle>
+              </svg>
+              <div class="timer-center">
+                <div class="timer-display" id="pomo-display">25:00</div>
+                <div class="timer-status" id="pomo-status">—</div>
+              </div>
+            </div>
+
+            <div class="pomo-pickers">
+              <div class="pomo-active-task">
+                <label for="pomo-subject-select" data-i18n="lbl_subject">المادة / المجال:</label>
+                <select id="pomo-subject-select"></select>
+              </div>
+              <div class="pomo-active-task">
+                <label for="pomo-task-select" data-i18n="lbl_linked_task">المهمة المرتبطة:</label>
+                <select id="pomo-task-select"></select>
+              </div>
+            </div>
+
+            <div class="pomo-controls">
+              <button class="btn btn-primary btn-lg" id="pomo-start">ابدأ</button>
+              <button class="btn btn-soft btn-lg" id="pomo-reset" data-i18n="reset_btn">إعادة</button>
+              <button class="btn btn-ghost btn-lg" id="pomo-skip" data-i18n="skip_btn">تخطي</button>
+            </div>
+
+            <div class="pomo-audio-toggles">
+              <label class="toggle-row">
+                <input type="checkbox" id="yt-auto-toggle" checked />
+                <span data-i18n="yt_auto_lbl">تشغيل قائمة اليوتيوب تلقائياً مع المذاكرة وإيقافها في الراحة</span>
+              </label>
+              <label class="toggle-row">
+                <input type="checkbox" id="pomo-sound-enabled" checked />
+                <span data-i18n="pomo_sound_lbl">صوت تنبيه عند انتهاء الجلسة</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="stack-col">
+            <div class="card">
+              <div class="card-header">
+                <h3 data-i18n="yt_title">🎵 قائمة المذاكرة (YouTube)</h3>
+                <a class="link-btn" id="yt-open-link" href="https://youtube.com/playlist?list=PLJEObnngeJJg" target="_blank" rel="noopener" data-i18n="yt_open">فتح في يوتيوب ↗</a>
+              </div>
+              <div class="yt-wrap" id="yt-player-wrap">
+                <iframe
+                  id="yt-iframe"
+                  title="Study YouTube Playlist"
+                  referrerpolicy="strict-origin-when-cross-origin"
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                  allowfullscreen
+                ></iframe>
+                <div class="yt-file-notice hidden" id="yt-file-notice">
+                  <div style="font-size:2rem">▶️</div>
+                  <strong data-i18n="yt_file_title">لتشغيل يوتيوب بدون الخطأ 153</strong>
+                  <p data-i18n="yt_file_desc">متصفحات الويب بتمنع تضمين يوتيوب عند فتح الملف مباشرة من file://. شغّل الداشبورد من ملف Start-Yawmi.bat وهتشتغل القائمة جوه الصفحة تلقائياً!</p>
+                  <a class="btn btn-primary btn-sm" id="yt-notice-open" href="https://youtube.com/playlist?list=PLJEObnngeJJg" target="_blank" rel="noopener" data-i18n="yt_open_now">افتح القائمة في يوتيوب الآن ↗</a>
+                </div>
+              </div>
+              <p class="yt-note" id="yt-helper-note" data-i18n="yt_helper">شغّل الداشبورد من Start-Yawmi.bat لتعمل القائمة تلقائياً بدون الخطأ 153.</p>
+              <form class="inline-form" id="yt-url-form" style="grid-template-columns:1fr auto;margin-top:8px;margin-bottom:0">
+                <input type="text" id="yt-playlist-input" data-i18n-ph="ph_yt_url" placeholder="رابط أو ID قائمة يوتيوب" />
+                <button type="submit" class="btn btn-soft btn-sm" data-i18n="update">تحديث</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 data-i18n="ambient_title">🌧 أصوات تركيز بدون نت</h3>
+                <span class="tag-emerald" id="ambient-status">—</span>
+              </div>
+              <div class="ambient-buttons" id="ambient-buttons">
+                <button class="pill" data-ambient="off" data-i18n="amb_off">إيقاف</button>
+                <button class="pill" data-ambient="rain" data-i18n="amb_rain">🌧 مطر هادي</button>
+                <button class="pill" data-ambient="brown" data-i18n="amb_brown">🌊 ضوضاء دافئة</button>
+                <button class="pill" data-ambient="wind" data-i18n="amb_wind">🍃 هواء/موج</button>
+              </div>
+              <label class="field" style="margin-top:10px">
+                <span data-i18n="volume">مستوى الصوت</span>
+                <input type="range" id="ambient-volume" min="0" max="1" step="0.05" value="0.35" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3 data-i18n="study_week_title">إحصائيات المذاكرة الأسبوعية</h3>
+              <span class="tag-emerald" id="study-week-total">0h</span>
+            </div>
+            <div class="mini-stats" style="margin-bottom:14px">
+              <div class="mini-stat"><span class="mini-stat-label" data-i18n="sessions_today">جلسات اليوم</span><strong id="pomo-stat-today">0</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label" data-i18n="minutes_today">دقايق اليوم</span><strong id="pomo-stat-minutes">0</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label" data-i18n="sessions_total">إجمالي الجلسات</span><strong id="pomo-stat-total">0</strong></div>
+            </div>
+            <div id="study-week-chart"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="subjects_title">مواد المذاكرة</h3></div>
+            <form class="inline-form" id="subject-form" style="grid-template-columns:1fr auto">
+              <input type="text" id="subject-name-input" data-i18n-ph="ph_subject" placeholder="أضف مادة (برمجة، فيزياء...)" required />
+              <button type="submit" class="btn btn-primary btn-sm" data-i18n="add_plus">+ إضافة</button>
+            </form>
+            <div class="list-stack" id="subjects-list"></div>
+
+            <hr class="divider" />
+            <h4 data-i18n="timer_durations">إعدادات مدد المؤقت</h4>
+            <div class="form-grid-3" style="margin-top:8px">
+              <label class="field"><span data-i18n="dur_focus">تركيز (د)</span><input type="number" id="quick-dur-focus" min="1" max="120" value="25" /></label>
+              <label class="field"><span data-i18n="dur_short">راحة قصيرة</span><input type="number" id="quick-dur-short" min="1" max="60" value="5" /></label>
+              <label class="field"><span data-i18n="dur_long">راحة طويلة</span><input type="number" id="quick-dur-long" min="1" max="60" value="15" /></label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: EXPENSES & SAVINGS -->
+      <section class="view" id="view-expenses">
+        <div class="expenses-topbar">
+          <div class="month-picker">
+            <button class="icon-btn" id="btn-prev-month">→</button>
+            <strong id="selected-month-label">—</strong>
+            <button class="icon-btn" id="btn-next-month">←</button>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn btn-soft btn-sm" id="btn-export-csv" data-i18n="export_csv">تصدير CSV (Excel)</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-header"><span data-i18n="kpi_today_total">إجمالي اليوم</span><span class="kpi-icon kpi-amber">📅</span></div>
+            <div class="kpi-value" id="exp-today-total">0</div>
+            <div class="kpi-foot" id="exp-daily-safe">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-header"><span data-i18n="kpi_month_total">إجمالي الشهر</span><span class="kpi-icon kpi-rose">💳</span></div>
+            <div class="kpi-value" id="exp-month-total">0</div>
+            <div class="progress-bar"><div class="progress-fill fill-indigo" id="exp-budget-bar" style="width:0%"></div></div>
+            <div class="kpi-foot" id="exp-budget-foot">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-header"><span data-i18n="kpi_top_cat">أكتر فئة صرف</span><span class="kpi-icon kpi-indigo">📊</span></div>
+            <div class="kpi-value small-val" id="exp-top-cat">—</div>
+            <div class="kpi-foot" id="exp-top-cat-val">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-header"><span data-i18n="kpi_nospend">أيام بدون مصاريف</span><span class="kpi-icon kpi-emerald">🌟</span></div>
+            <div class="kpi-value" id="exp-nospend-days">0</div>
+            <div class="kpi-foot" id="exp-projected-save">—</div>
+          </div>
+        </div>
+
+        <div id="expenses-budget-alert" class="alert-banner hidden" role="alert"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 data-i18n="add_exp_title">تسجيل مصروف في ثواني</h3>
+            <form class="expense-form" id="expense-form">
+              <div class="form-row-2">
+                <label class="field"><span data-i18n="amount">المبلغ</span><input type="number" id="exp-amount" step="any" min="0.01" placeholder="75" required /></label>
+                <label class="field"><span data-i18n="category">الفئة</span><select id="exp-category"></select></label>
+              </div>
+              <div class="quick-amounts" id="quick-amounts">
+                <button type="button" class="chip-btn" data-amt="20">+20</button>
+                <button type="button" class="chip-btn" data-amt="50">+50</button>
+                <button type="button" class="chip-btn" data-amt="100">+100</button>
+                <button type="button" class="chip-btn" data-amt="200">+200</button>
+                <button type="button" class="chip-btn" data-amt="500">+500</button>
+              </div>
+              <div class="form-row-2">
+                <label class="field"><span data-i18n="note_opt">ملاحظة (اختياري)</span><input type="text" id="exp-note" data-i18n-ph="ph_exp_note" placeholder="غداء، مواصلات، قهوة" /></label>
+                <label class="field"><span data-i18n="date">التاريخ</span><input type="date" id="exp-date" required /></label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block" id="exp-submit-btn">+ تسجيل المصروف</button>
+              <button type="button" class="btn btn-ghost btn-block hidden" id="exp-cancel-edit" data-i18n="cancel_edit">إلغاء التعديل</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 data-i18n="budget_plan_title">خطة الميزانية والتوفير الشهري</h3>
+              <span class="tag-emerald" data-i18n="savings_mechanism">آلية التحويش</span>
+            </div>
+            <form id="budget-form" class="budget-form">
+              <div class="form-row-2">
+                <label class="field"><span data-i18n="monthly_income">الدخل الشهري</span><input type="number" id="plan-income" min="0" step="any" placeholder="10000" /></label>
+                <label class="field">
+                  <span data-i18n="savings_target_lbl">هدف التحويش الشهري</span>
+                  <div class="input-with-mode">
+                    <input type="number" id="plan-savings-value" min="0" step="any" placeholder="20" />
+                    <select id="plan-savings-mode">
+                      <option value="percent">%</option>
+                      <option value="fixed" data-i18n="fixed">مبلغ</option>
+                    </select>
+                  </div>
+                </label>
+              </div>
+              <div class="preset-rules">
+                <span data-i18n="quick_rule">قاعدة سريعة:</span>
+                <button type="button" class="chip-btn" data-rule="10">10%</button>
+                <button type="button" class="chip-btn" data-rule="20">20% (50/30/20)</button>
+                <button type="button" class="chip-btn" data-rule="30">30%</button>
+              </div>
+              <div class="plan-breakdown" id="plan-breakdown"></div>
+              <button type="submit" class="btn btn-soft btn-block" data-i18n="save_plan">حفظ خطة الشهر</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="six_month_title">مقارنة آخر 6 شهور (المصاريف مقابل التوفير المتوقع)</h3>
+            <div class="chart-legend-inline">
+              <span><i class="legend-sq" style="background:var(--rose)"></i> <span data-i18n="legend_exp">المصاريف</span></span>
+              <span><i class="legend-sq" style="background:var(--emerald)"></i> <span data-i18n="legend_save">التوفير المتوقع</span></span>
+            </div>
+          </div>
+          <div id="six-month-chart"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 data-i18n="donut_title">توزيع المصاريف حسب الفئة</h3>
+            <div class="donut-layout" id="category-breakdown-wrap"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 data-i18n="goals_title">حصّالات وأهداف التوفير</h3>
+              <button class="btn btn-primary btn-sm" id="btn-toggle-goal-form" data-i18n="new_goal">+ هدف جديد</button>
+            </div>
+            <form id="goal-form" class="goal-form hidden">
+              <div class="form-row-2">
+                <label class="field"><span data-i18n="goal_name">اسم الهدف</span><input type="text" id="goal-name" required /></label>
+                <label class="field"><span data-i18n="goal_target">المبلغ المطلوب</span><input type="number" id="goal-target" min="1" step="any" required /></label>
+              </div>
+              <div class="form-row-2">
+                <label class="field"><span data-i18n="goal_saved">محوّش حالياً</span><input type="number" id="goal-saved" min="0" step="any" value="0" /></label>
+                <label class="field">
+                  <span data-i18n="icon">أيقونة</span>
+                  <select id="goal-emoji">
+                    <option>🛡️</option><option>✈️</option><option>💻</option><option>📱</option>
+                    <option>🚗</option><option>🏠</option><option>🎓</option><option>💍</option><option>💰</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-sm" data-i18n="save">حفظ</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-goal" data-i18n="cancel">إلغاء</button>
+              </div>
+            </form>
+            <div class="goals-list" id="goals-list"></div>
+            <div class="close-month-box hidden" id="close-month-box"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="bills_title">🧾 الفواتير والاشتراكات الثابتة الشهرية</h3>
+            <button class="btn btn-soft btn-sm" id="btn-toggle-bill-form" data-i18n="new_bill">+ فاتورة ثابتة</button>
+          </div>
+          <form id="bill-form" class="goal-form hidden">
+            <div class="form-row-3">
+              <label class="field"><span data-i18n="bill_name">اسم الفاتورة</span><input type="text" id="bill-name" required /></label>
+              <label class="field"><span data-i18n="amount">المبلغ</span><input type="number" id="bill-amount" min="0.01" step="any" required /></label>
+              <label class="field"><span data-i18n="bill_day">يوم الاستحقاق</span><input type="number" id="bill-day" min="1" max="28" value="1" required /></label>
+            </div>
+            <div class="form-row-2" style="margin-top:8px">
+              <label class="field"><span data-i18n="category">الفئة</span><select id="bill-category"></select></label>
+              <div class="form-actions" style="align-items:flex-end">
+                <button type="submit" class="btn btn-primary btn-sm" data-i18n="save">حفظ</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-bill" data-i18n="cancel">إلغاء</button>
+              </div>
+            </div>
+          </form>
+          <div class="list-stack" id="bills-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="history_title">سجل مصاريف الشهر</h3>
+            <div class="history-filters">
+              <input type="search" id="exp-search" data-i18n-ph="ph_search" placeholder="ابحث بملاحظة أو مبلغ..." />
+              <select id="exp-filter-cat"></select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr>
+                <th data-i18n="date">التاريخ</th>
+                <th data-i18n="category">الفئة</th>
+                <th data-i18n="note">ملاحظة</th>
+                <th data-i18n="amount">المبلغ</th>
+                <th data-i18n="action">إجراء</th>
+              </tr></thead>
+              <tbody id="expenses-tbody"></tbody>
+            </table>
+          </div>
+          <div id="expenses-empty" class="empty-state hidden" data-i18n="expenses_empty">مفيش مصاريف مسجلة في الشهر ده لسه.</div>
+        </div>
+      </section>
+
+      <!-- VIEW 7: JOURNAL & COUNTDOWNS -->
+      <section class="view" id="view-journal">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3 data-i18n="journal_title">📝 مفكرة وتقييم اليوم</h3>
+              <input type="date" id="journal-date" style="width:auto" />
+            </div>
+            <form id="journal-form" class="expense-form">
+              <div class="field">
+                <span data-i18n="mood_lbl">مزاجك / طاقتك النهارده</span>
+                <div class="mood-picker" id="mood-picker">
+                  <button type="button" class="mood-btn" data-mood="🔥" data-i18n="mood_fire">🔥 حماس</button>
+                  <button type="button" class="mood-btn" data-mood="😄" data-i18n="mood_happy">😄 مبسوط</button>
+                  <button type="button" class="mood-btn" data-mood="🙂" data-i18n="mood_good">🙂 تمام</button>
+                  <button type="button" class="mood-btn" data-mood="😐" data-i18n="mood_ok">😐 عادي</button>
+                  <button type="button" class="mood-btn" data-mood="😓" data-i18n="mood_tired">😓 مضغوط</button>
+                </div>
+              </div>
+              <label class="field">
+                <span data-i18n="win_lbl">أهم حاجة أنجزتها النهارده</span>
+                <textarea id="journal-win" rows="3"></textarea>
+              </label>
+              <label class="field">
+                <span data-i18n="tomorrow_lbl">ملاحظة / خطة لبكرة</span>
+                <textarea id="journal-tomorrow" rows="3"></textarea>
+              </label>
+              <button type="submit" class="btn btn-primary btn-block" data-i18n="save_journal">حفظ تقييم اليوم</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3 data-i18n="countdowns_title">⏳ العدّادات التنازلية المهمة</h3></div>
+            <form id="countdown-form" class="goal-form" style="margin-top:0">
+              <div class="form-row-2">
+                <label class="field"><span data-i18n="cd_title_lbl">الحدث / الهدف</span><input type="text" id="cd-title" required /></label>
+                <label class="field"><span data-i18n="date">التاريخ</span><input type="date" id="cd-date" required /></label>
+              </div>
+              <div class="form-row-2">
+                <label class="field">
+                  <span data-i18n="icon">أيقونة</span>
+                  <select id="cd-emoji">
+                    <option>🎯</option><option>📚</option><option>💼</option><option>💰</option>
+                    <option>✈️</option><option>🎉</option><option>🌙</option><option>⏰</option>
+                  </select>
+                </label>
+                <div class="form-actions" style="align-items:flex-end">
+                  <button type="submit" class="btn btn-primary btn-sm btn-block" data-i18n="add_cd">+ إضافة عدّاد</button>
+                </div>
+              </div>
+            </form>
+            <div class="list-stack" id="countdowns-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="journal_archive_title">أرشيف المفكرة (آخر التدوينات)</h3>
+          <div class="list-stack" id="journal-archive"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Nav (Mobile) -->
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <button class="nav-item active" data-view="overview"><span>🏠</span><small data-i18n="mob_home">الرئيسية</small></button>
+      <button class="nav-item" data-view="prayer"><span>🕌</span><small data-i18n="mob_prayer">الصلاة</small></button>
+      <button class="nav-item" data-view="tasks"><span>✓</span><small data-i18n="mob_tasks">المهام</small></button>
+      <button class="nav-item" data-view="pomodoro"><span>⏱</span><small data-i18n="mob_study">مذاكرة</small></button>
+      <button class="nav-item" data-view="expenses"><span>💰</span><small data-i18n="mob_exp">مصاريف</small></button>
+      <button class="nav-item" data-view="journal"><span>📝</span><small data-i18n="mob_journal">مفكرة</small></button>
+    </nav>
+  </div>
+
+  <!-- Settings & Themes Modal -->
+  <div class="modal-backdrop hidden" id="settings-modal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 data-i18n="settings_title">الإعدادات واللغة والثيمات</h3>
+        <button class="icon-btn" id="btn-close-settings">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row-2">
+          <label class="field">
+            <span data-i18n="lbl_lang">اللغة / Language</span>
+            <select id="set-lang">
+              <option value="ar">العربية (RTL)</option>
+              <option value="en">English (LTR)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="lbl_currency">العملة</span>
+            <select id="set-currency">
+              <option value="ج.م">ج.م (EGP)</option>
+              <option value="EGP">EGP</option>
+              <option value="ر.س">ر.س (SAR)</option>
+              <option value="د.إ">د.إ (AED)</option>
+              <option value="د.ك">د.ك (KWD)</option>
+              <option value="$">$ (USD)</option>
+              <option value="€">€ (EUR)</option>
+            </select>
+          </label>
+        </div>
+
+        <h4 data-i18n="choose_theme">اختر الثيم</h4>
+        <div class="theme-picker-grid" id="theme-picker-grid"></div>
+
+        <hr class="divider" />
+
+        <div class="form-row-2">
+          <label class="field"><span data-i18n="lbl_budget_alert">تنبيه الميزانية (%)</span><input type="number" id="set-alert-pct" min="50" max="100" value="80" /></label>
+          <label class="field"><span data-i18n="lbl_water_target">هدف المية (كوبايات)</span><input type="number" id="set-water-target" min="1" max="20" value="8" /></label>
+        </div>
+        <button class="btn btn-primary btn-block" id="btn-save-settings" data-i18n="save_settings">حفظ الإعدادات</button>
+
+        <hr class="divider" />
+        <h4 data-i18n="pin_settings_title">قفل الخصوصية (PIN)</h4>
+        <p class="muted-text" id="pin-status-text">—</p>
+        <div class="form-row-2">
+          <input type="password" id="set-pin-input" inputmode="numeric" maxlength="4" data-i18n-ph="ph_pin" placeholder="4 أرقام جديدة" />
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-soft btn-sm" id="btn-set-pin" style="flex:1" data-i18n="enable_pin">تفعيل / تغيير</button>
+            <button class="btn btn-ghost btn-sm" id="btn-disable-pin" data-i18n="disable">إيقاف</button>
+          </div>
+        </div>
+
+        <hr class="divider" />
+        <h4 data-i18n="backup_title">النسخ الاحتياطي (محلي)</h4>
+        <div class="backup-actions">
+          <button class="btn btn-soft" id="btn-export-json" data-i18n="export_json">تصدير نسخة (JSON)</button>
+          <label class="btn btn-soft file-label">
+            <span data-i18n="import_json">استرجاع نسخة (JSON)</span>
+            <input type="file" id="input-import-json" accept="application/json" hidden />
+          </label>
+        </div>
+
+        <hr class="divider" />
+        <div class="danger-zone">
+          <button class="btn btn-danger-outline" id="btn-reset-all" data-i18n="reset_all">مسح كل البيانات</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Expense Modal -->
+  <div class="modal-backdrop hidden" id="quick-expense-modal">
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 data-i18n="quick_exp_title">إضافة مصروف سريع</h3>
+        <button class="icon-btn" id="btn-close-quick-exp">✕</button>
+      </div>
+      <form class="modal-body" id="quick-expense-form">
+        <label class="field"><span data-i18n="amount">المبلغ</span><input type="number" id="qexp-amount" step="any" min="0.01" placeholder="45" required /></label>
+        <label class="field"><span data-i18n="category">الفئة</span><select id="qexp-category"></select></label>
+        <label class="field"><span data-i18n="note">ملاحظة</span><input type="text" id="qexp-note" /></label>
+        <button type="submit" class="btn btn-primary btn-block" data-i18n="log_expense">تسجيل المصروف</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Goal Deposit Modal -->
+  <div class="modal-backdrop hidden" id="deposit-modal">
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="deposit-modal-title">—</h3>
+        <button class="icon-btn" id="btn-close-deposit">✕</button>
+      </div>
+      <form class="modal-body" id="deposit-form">
+        <input type="hidden" id="deposit-goal-id" />
+        <input type="hidden" id="deposit-mode" value="add" />
+        <label class="field"><span id="deposit-label">—</span><input type="number" id="deposit-amount" min="0.01" step="any" required /></label>
+        <button type="submit" class="btn btn-primary btn-block" data-i18n="confirm">تأكيد</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Command Palette -->
+  <div class="modal-backdrop hidden" id="cmd-modal">
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 data-i18n="cmd_title">⚡ أوامر وانتقال سريع (Ctrl+K)</h3>
+        <button class="icon-btn" id="btn-close-cmd">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="search" id="cmd-input" data-i18n-ph="ph_cmd" placeholder="اكتب اسم صفحة أو إجراء..." />
+        <div class="list-stack" id="cmd-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
