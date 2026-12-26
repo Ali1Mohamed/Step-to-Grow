@@ -6,6 +6,7 @@
   const CLOUD = window.STG_CLOUD;
   const PRO = window.STG_PRO;
   const PLANNER = window.STG_PLANNER;
+  const TOOLKIT = window.STG_TOOLKIT;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
   const RING_CIRCUMFERENCE = 2 * Math.PI * 106;
@@ -18,12 +19,15 @@
       doc_title: 'Step to Grow — قَدَم', brand_sub: 'قَدَم • Qadam',
       nav_overview: 'نظرة عامة', nav_prayer: 'الصلاة والورد', nav_tasks: 'المهام',
       nav_schedule: 'جدول اليوم', nav_habits: 'العادات', nav_wellness: 'الصحة وعجلة الحياة', nav_pomodoro: 'المذاكرة والموسيقى',
+      grp_today: 'اليوم', grp_focus: 'التركيز والصحة', grp_growth: 'المال والنمو',
+      wallpaper_title: '🖼️ خلفية الشاشة (Set a Wallpaper + تناسق تلقائي)', upload_wallpaper: '📤 رفع صورة من جهازك',
+      clear_wallpaper: 'إزالة الخلفية', wp_blur: 'ضبابية الخلفية', wp_dim: 'درجة التعتيم', wp_harmony: '🎨 تناسق ألوان الواجهة تلقائياً مع الخلفية',
       tell_day_title: '🎙️ احكي لي يومك (جملة واحدة = تُسجَّل تلقائياً)', ph_tell_day: 'مثلاً: صرفت 80 غداء / شربت 2 مية / تمرنت 30 دقيقة / 14:30 اجتماع',
       send_it: 'سجّل', day_rings_title: '⭕ حلقات يومك',
       move_title: '🏃 الرياضة والحركة الأسبوعية', move_today_lbl: 'دقايق اليوم', steps_today_lbl: 'خطوات اليوم', move_streak_lbl: 'سلسلة أيام',
       sleep_title: '🌙 النوم والاستعداد للنوم', sleep_chk_bed: 'في السرير قبل ميعاد النوم', sleep_chk_phone: 'الموبايل بعيد 30 دقيقة قبل النوم', sleep_last7: 'آخر 7 ليالي',
       supps_title: '💊 المكملات والفيتامينات', life_wheel_title: '🎯 عجلة الحياة (توازنك من 10)',
-      nav_expenses: 'المصاريف والتوفير', nav_growth: 'الإنجازات والتحديات', nav_journal: 'المفكرة والعدّادات', nav_history: 'السجل اليومي',
+      nav_expenses: 'المصاريف والتوفير', nav_growth: 'الإنجازات والتحديات', nav_journal: 'المفكرة والعدّادات', nav_history: 'السجل اليومي', nav_toolkit: 'الأدوات المتقدمة (20)',
       mob_home: 'الرئيسية', mob_prayer: 'الصلاة', mob_tasks: 'المهام', mob_study: 'مذاكرة', mob_exp: 'مصاريف', mob_growth: 'إنجاز', mob_history: 'السجل',
       auth_login: 'تسجيل دخول', auth_signup: 'حساب جديد', auth_username: 'اسم المستخدم أو البريد', auth_password: 'كلمة المرور (6 أحرف+)',
       auth_logout: 'خروج', auth_local_note: '© Step to Grow • قَدَم',
@@ -115,12 +119,15 @@
       doc_title: 'Step to Grow — Qadam', brand_sub: 'Qadam • قَدَم',
       nav_overview: 'Overview', nav_prayer: 'Prayer & Adhkar', nav_tasks: 'Tasks',
       nav_schedule: 'Day Schedule', nav_habits: 'Habits', nav_wellness: 'Wellness & Life', nav_pomodoro: 'Study & Music',
+      grp_today: 'Today', grp_focus: 'Focus & Health', grp_growth: 'Money & Growth',
+      wallpaper_title: '🖼️ Set a Wallpaper (Auto Color Harmony)', upload_wallpaper: '📤 Upload Image',
+      clear_wallpaper: 'Clear Wallpaper', wp_blur: 'Blur', wp_dim: 'Overlay Dim', wp_harmony: '🎨 Auto-harmonize UI colors with wallpaper',
       tell_day_title: '🎙️ Tell me your day (one sentence routes itself)', ph_tell_day: 'e.g. spent 80 lunch / drank 2 water / walked 30 min / 14:30 meeting',
       send_it: 'Log it', day_rings_title: '⭕ Day Rings',
       move_title: '🏃 Sport & Move (Weekly)', move_today_lbl: 'Min today', steps_today_lbl: 'Steps today', move_streak_lbl: 'Streak',
       sleep_title: '🌙 Sleep & Wind-down', sleep_chk_bed: 'In bed by bedtime', sleep_chk_phone: 'Phone away 30m before bed', sleep_last7: 'Last 7 nights',
       supps_title: '💊 Supplements & Vitamins', life_wheel_title: '🎯 Life Wheel (1–10)',
-      nav_expenses: 'Budget & Savings', nav_growth: 'Growth & Badges', nav_journal: 'Journal & Timers', nav_history: 'Daily Archive',
+      nav_expenses: 'Budget & Savings', nav_growth: 'Growth & Badges', nav_journal: 'Journal & Timers', nav_history: 'Daily Archive', nav_toolkit: 'Pro Toolkit (20)',
       mob_home: 'Home', mob_prayer: 'Prayer', mob_tasks: 'Tasks', mob_study: 'Study', mob_exp: 'Budget', mob_growth: 'Growth', mob_history: 'Archive',
       auth_login: 'Log In', auth_signup: 'Sign Up', auth_username: 'Username or Email', auth_password: 'Password (6+ chars)',
       auth_logout: 'Log out', auth_local_note: '© Step to Grow • Qadam',
@@ -262,7 +269,7 @@
   function catLabel(id) { return t('cats')[id] || id; }
   function getCategory(id) { const c = CATEGORIES.find((x) => x.id === id) || CATEGORIES[7]; return { ...c, label: catLabel(c.id) }; }
   function viewTitle(v) {
-    const map = { overview: 'nav_overview', prayer: 'nav_prayer', tasks: 'nav_tasks', schedule: 'nav_schedule', habits: 'nav_habits', wellness: 'nav_wellness', pomodoro: 'nav_pomodoro', expenses: 'nav_expenses', growth: 'nav_growth', journal: 'nav_journal', history: 'nav_history' };
+    const map = { overview: 'nav_overview', prayer: 'nav_prayer', tasks: 'nav_tasks', schedule: 'nav_schedule', habits: 'nav_habits', wellness: 'nav_wellness', pomodoro: 'nav_pomodoro', expenses: 'nav_expenses', growth: 'nav_growth', journal: 'nav_journal', history: 'nav_history', toolkit: 'nav_toolkit' };
     return t(map[v] || 'nav_overview');
   }
 
@@ -289,6 +296,8 @@
         lang: 'ar',
         theme: 'dark',
         bgMode: 'fireflies',
+        sidebarCollapsed: false,
+        wallpaper: { type: 'none', value: '', blur: 6, dim: 0.45, harmony: true, accent: '', accentAlt: '', isDark: true },
         countryCode: 'EG',
         currency: 'ج.م',
         alertThreshold: 80,
@@ -700,7 +709,7 @@
       const res = await fetch(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(p.city)}&country=${encodeURIComponent(p.country)}&method=${encodeURIComponent(p.method)}`);
       const data = await res.json(); const tim = data && data.data && data.data.timings; if (!tim) return;
       const hij = data.data.date && data.data.date.hijri;
-      state.prayerCache = { date: today, cityKey: key, timings: { Fajr: tim.Fajr.split(' ')[0], Dhuhr: tim.Dhuhr.split(' ')[0], Asr: tim.Asr.split(' ')[0], Maghrib: tim.Maghrib.split(' ')[0], Isha: tim.Isha.split(' ')[0] }, hijri: hij ? `${hij.day} ${hij.month.ar || hij.month.en} ${hij.year}` : '' };
+      state.prayerCache = { date: today, cityKey: key, timings: { Fajr: tim.Fajr.split(' ')[0], Sunrise: tim.Sunrise ? tim.Sunrise.split(' ')[0] : '', Dhuhr: tim.Dhuhr.split(' ')[0], Asr: tim.Asr.split(' ')[0], Maghrib: tim.Maghrib.split(' ')[0], Isha: tim.Isha.split(' ')[0] }, hijri: hij ? `${hij.day} ${hij.month.ar || hij.month.en} ${hij.year}` : '' };
       saveState(); if (force) showToast('🕌 ✓');
     } catch {}
     renderPrayerCountdownTick(); if (currentView === 'prayer' || currentView === 'overview') renderAll();
@@ -731,7 +740,7 @@
     if (am > 0 && info.diffSec <= am * 60 && info.diffSec > 0) {
       ae.innerHTML = `<span>🕌 ${Math.ceil(info.diffSec / 60)} ${t('min_s')} → <strong>${esc(info.label)}</strong> (${ts})</span>`;
       ae.classList.remove('hidden');
-      const ak = `${toLocalISO()}_${info.key}`; if (lastAlertedPrayerKey !== ak) { lastAlertedPrayerKey = ak; playChime(); }
+      const ak = `${toLocalISO()}_${info.key}`; if (lastAlertedPrayerKey !== ak) { lastAlertedPrayerKey = ak; playChime(); if (TOOLKIT) TOOLKIT.sendNotification('Step to Grow 🕌', `${info.label} — ${ts}`); }
     } else ae.classList.add('hidden');
   }
 
@@ -1241,6 +1250,107 @@
     }
   }
 
+  // ---------- Wallpaper & Auto Color Harmony ----------
+  const WP_PRESETS = [
+    { id: 'aurora', label: 'Aurora', bg: 'radial-gradient(circle at 18% 20%, #6366f1 0%, transparent 45%), radial-gradient(circle at 82% 75%, #06b6d4 0%, transparent 48%), linear-gradient(135deg, #0b1120, #1e1b4b)', primary: '#818cf8', teal: '#2dd4bf', isDark: true },
+    { id: 'emerald', label: 'Emerald', bg: 'radial-gradient(circle at 20% 80%, #10b981 0%, transparent 50%), radial-gradient(circle at 85% 20%, #0d9488 0%, transparent 45%), linear-gradient(135deg, #042f2e, #064e3b)', primary: '#34d399', teal: '#2dd4bf', isDark: true },
+    { id: 'sunset', label: 'Sunset', bg: 'radial-gradient(circle at 75% 20%, #f59e0b 0%, transparent 48%), radial-gradient(circle at 20% 80%, #e11d48 0%, transparent 50%), linear-gradient(135deg, #1f1024, #3b0f2a)', primary: '#fb7185', teal: '#fbbf24', isDark: true },
+    { id: 'ocean', label: 'Ocean', bg: 'radial-gradient(circle at 30% 25%, #38bdf8 0%, transparent 50%), radial-gradient(circle at 80% 80%, #1d4ed8 0%, transparent 50%), linear-gradient(135deg, #081226, #0c2440)', primary: '#38bdf8', teal: '#2dd4bf', isDark: true },
+    { id: 'desert', label: 'Desert', bg: 'radial-gradient(circle at 75% 30%, #f59e0b 0%, transparent 52%), linear-gradient(155deg, #271b10, #452c14, #1a120b)', primary: '#fbbf24', teal: '#34d399', isDark: true },
+    { id: 'minimal', label: 'Soft Light', bg: 'radial-gradient(circle at 15% 20%, #c7d2fe 0%, transparent 48%), radial-gradient(circle at 85% 80%, #99f6e4 0%, transparent 48%), linear-gradient(135deg, #f8fafc, #e2e8f0)', primary: '#4f46e5', teal: '#0d9488', isDark: false },
+  ];
+
+  function extractColorsFromImage(img) {
+    const cv = document.createElement('canvas');
+    cv.width = 24; cv.height = 24;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(img, 0, 0, 24, 24);
+    const data = ctx.getImageData(0, 0, 24, 24).data;
+    let rSum = 0, gSum = 0, bSum = 0, count = 0;
+    let bestR = 99, bestG = 102, bestB = 241, bestSat = -1;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      rSum += r; gSum += g; bSum += b; count++;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      const sat = mx === 0 ? 0 : (mx - mn) / mx;
+      const lum = (r * 0.299 + g * 0.587 + b * 0.114);
+      if (lum > 45 && lum < 225 && sat > bestSat) { bestSat = sat; bestR = r; bestG = g; bestB = b; }
+    }
+    const avgLum = count ? (rSum * 0.299 + gSum * 0.587 + bSum * 0.114) / count : 80;
+    const hex = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+    const isDark = avgLum < 150;
+    const primary = `#${hex(bestR)}${hex(bestG)}${hex(bestB)}`;
+    const accentAlt = `#${hex((bestB + 40) % 255)}${hex(Math.min(255, bestG + 55))}${hex(Math.min(255, bestR + 40))}`;
+    return { primary, accentAlt, isDark };
+  }
+
+  function applyWallpaper() {
+    const wp = state.settings.wallpaper || { type: 'none', value: '', blur: 6, dim: 0.45, harmony: true };
+    const layer = document.getElementById('wallpaper-layer');
+    const scrim = document.getElementById('wallpaper-scrim');
+    const root = document.documentElement;
+    if (!layer || !scrim) return;
+
+    if (!wp.type || wp.type === 'none' || !wp.value) {
+      layer.classList.add('hidden');
+      scrim.classList.add('hidden');
+      document.body.classList.remove('has-wallpaper');
+      root.style.removeProperty('--primary');
+      root.style.removeProperty('--teal');
+      root.style.removeProperty('--primary-soft');
+      return;
+    }
+
+    layer.classList.remove('hidden');
+    scrim.classList.remove('hidden');
+    document.body.classList.add('has-wallpaper');
+    layer.style.filter = `blur(${Number(wp.blur) || 0}px)`;
+    let primary = wp.accent, teal = wp.accentAlt, isDark = wp.isDark !== false;
+
+    if (wp.type === 'preset') {
+      const p = WP_PRESETS.find((x) => x.id === wp.value) || WP_PRESETS[0];
+      layer.style.backgroundImage = p.bg;
+      primary = p.primary; teal = p.teal; isDark = p.isDark;
+    } else if (wp.type === 'image') {
+      layer.style.backgroundImage = `url("${wp.value}")`;
+    }
+
+    const dim = Number(wp.dim ?? 0.45);
+    scrim.style.background = isDark ? `rgba(8, 12, 24, ${dim})` : `rgba(248, 250, 252, ${Math.max(0.15, dim * 0.7)})`;
+
+    if (wp.harmony !== false && primary) {
+      root.style.setProperty('--primary', primary);
+      root.style.setProperty('--primary-soft', `${primary}29`);
+      if (teal) root.style.setProperty('--teal', teal);
+      if (isDark && state.settings.theme === 'light') root.setAttribute('data-theme', 'dark');
+      else if (!isDark && (state.settings.theme === 'dark' || state.settings.theme === 'amoled' || state.settings.theme === 'ocean')) root.setAttribute('data-theme', 'light');
+    } else {
+      root.style.removeProperty('--primary');
+      root.style.removeProperty('--teal');
+      root.style.removeProperty('--primary-soft');
+    }
+  }
+
+  function renderWallpaperPresets() {
+    const el = document.getElementById('wallpaper-presets'); if (!el) return;
+    const wp = state.settings.wallpaper || { type: 'none', value: '' };
+    el.innerHTML = WP_PRESETS.map((p) => `
+      <button type="button" class="wp-preset ${wp.type === 'preset' && wp.value === p.id ? 'active' : ''}"
+        style="background:${p.bg}" data-wp-preset="${p.id}">${p.label}</button>
+    `).join('');
+    document.getElementById('set-wp-blur').value = wp.blur ?? 6;
+    document.getElementById('set-wp-dim').value = wp.dim ?? 0.45;
+    document.getElementById('set-wp-harmony').checked = wp.harmony !== false;
+  }
+
+  function applySidebarCollapsed() {
+    document.body.classList.toggle('sidebar-collapsed', Boolean(state.settings.sidebarCollapsed));
+  }
+  function closeMobileDrawer() {
+    document.getElementById('sidebar').classList.remove('drawer-open');
+    document.getElementById('sidebar-backdrop').classList.add('hidden');
+  }
+
   // ---------- Views Rendering ----------
   function applyTheme(id) { state.settings.theme = THEMES.some((x) => x.id === id) ? id : 'dark'; document.documentElement.setAttribute('data-theme', state.settings.theme); renderThemeSelectors(); }
   function renderThemeSelectors() {
@@ -1249,6 +1359,7 @@
   }
   function switchView(view) {
     currentView = view;
+    closeMobileDrawer();
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     document.getElementById(`view-${view}`).classList.add('active');
     document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
@@ -1292,6 +1403,17 @@
       ba.innerHTML = `<span>🧾 ${unpaid.slice(0, 3).map((b) => esc(b.name)).join('، ')} (${unpaid.length})</span><button class="link-btn" data-goto="expenses">${t('details')}</button>`;
       ba.classList.remove('hidden');
     } else ba.classList.add('hidden');
+    const wrEl = document.getElementById('weekly-review-banner');
+    if (wrEl && TOOLKIT) {
+      const tk = TOOLKIT.ensureToolkitState(state);
+      const dow = new Date().getDay(), td = toLocalISO();
+      if ((dow === 5 || dow === 0) && tk.lastWeeklyReview !== td && currentView === 'overview') {
+        wrEl.innerHTML = `<span>✨ ${isAr() ? 'وقت المراجعة الأسبوعية! راجع سجل أسبوعك وإنجازاتك.' : 'Weekly Review Ritual! Check your scores & plan next week.'}</span><button type="button" class="btn btn-soft btn-sm" id="btn-mark-weekly-rev">${isAr() ? 'عرض التقرير' : 'Open Review'}</button>`;
+        wrEl.classList.remove('hidden');
+        const wb = document.getElementById('btn-mark-weekly-rev');
+        if (wb) wb.onclick = () => { tk.lastWeeklyReview = td; saveState(); wrEl.classList.add('hidden'); switchView('growth'); };
+      } else wrEl.classList.add('hidden');
+    }
   }
   function taskRowHTML(tk) {
     const pk = tk.priority === 'high' ? 'prio_high' : tk.priority === 'low' ? 'prio_low' : 'prio_medium';
@@ -1369,6 +1491,7 @@
     document.getElementById('quran-today-bar').style.width = `${Math.min(100, (qt / qtg) * 100)}%`; document.getElementById('quran-total-pages').textContent = qtot;
     document.getElementById('quran-khatmah-badge').textContent = `${Math.min(100, Math.round((qtot / QURAN_TOTAL_PAGES) * 100))}% ${t('khatmah_pct')}`;
     renderTasbeehUI();
+    if (TOOLKIT) TOOLKIT.renderPrayerExtras(state, isAr());
     const al = state.adhkarLogs[today] || {};
     document.querySelectorAll('#adhkar-tabs .pill').forEach((b) => b.classList.toggle('active', b.dataset.adhkarTab === adhkarTab));
     document.getElementById('adhkar-list').innerHTML = ADHKAR_DATA[adhkarTab].map((it) => { const c = al[it.id] || 0, done = c >= it.target; return `<div class="dhikr-row ${done ? 'done' : ''}" data-tap-dhikr="${it.id}" data-target="${it.target}"><div class="dhikr-text">${esc(it.text)}</div><div class="dhikr-badge">${done ? '✓' : `${c}/${it.target}`}</div></div>`; }).join('');
@@ -1507,6 +1630,7 @@
     document.getElementById('exp-projected-save').textContent = st.plan.income > 0 ? money(st.projectedSavings) : '—';
     document.getElementById('plan-income').value = state.monthlyPlan.income || ''; document.getElementById('plan-savings-value').value = state.monthlyPlan.savingsValue ?? 20; document.getElementById('plan-savings-mode').value = state.monthlyPlan.savingsMode || 'percent';
     renderPlanPreview(); renderSixMonthChart();
+    if (TOOLKIT) TOOLKIT.renderMonthComparison(state, selectedMonth, shiftMonth, money, getCategory, isAr());
     const wrap = document.getElementById('category-breakdown-wrap');
     if (!st.categoriesSorted.length) wrap.innerHTML = `<div class="empty-state" style="grid-column:1/-1">—</div>`;
     else {
@@ -1648,7 +1772,7 @@
   }
 
   function renderAll() {
-    applyLanguage(); applyTheme(state.settings.theme); renderHeader(); renderBudgetAndBillsAlerts();
+    applyLanguage(); applyTheme(state.settings.theme); applyWallpaper(); applySidebarCollapsed(); renderHeader(); renderBudgetAndBillsAlerts();
     if (currentView === 'overview') renderOverview();
     else if (currentView === 'prayer') renderPrayerView();
     else if (currentView === 'tasks') renderTasks();
@@ -1660,6 +1784,15 @@
     else if (currentView === 'growth') renderGrowthView();
     else if (currentView === 'journal') renderJournalView();
     else if (currentView === 'history') renderHistoryView();
+    else if (currentView === 'toolkit' && TOOLKIT) {
+      TOOLKIT.renderToolkitView({
+        state, save: saveState, money, ar: isAr(), onToast: showToast,
+        metrics: computeMetrics,
+        onOpenArchive: (dt) => { historySelectedDate = dt; switchView('history'); },
+        onAddExpense: (amount, category, note) => { state.expenses.push({ id: uid(), amount, category, note, date: toLocalISO(), createdAt: Date.now() }); saveState(); },
+        onOpenWrapped: () => TOOLKIT.openWrappedSlides(state, computeMetrics(), isAr()),
+      });
+    }
   }
 
   // ---------- Modals, Commands, PIN, Demo ----------
@@ -1683,7 +1816,14 @@
       { label: `⚙️ ${t('settings_title')}`, run: () => openSettingsModal() },
     ];
   }
-  function renderCmdList(q = '') { const l = cmdItems(), s = q.trim().toLowerCase(); document.getElementById('cmd-list').innerHTML = l.filter((i) => !s || i.label.toLowerCase().includes(s)).map((it) => `<button class="cmd-item" data-cmd-idx="${l.indexOf(it)}"><span>${it.label}</span><span>↩</span></button>`).join(''); }
+  function renderCmdList(q = '') {
+    const l = cmdItems();
+    const res = TOOLKIT ? TOOLKIT.buildSpotlightResults(state, q, l, isAr()) : l.map((it, idx) => ({ type: 'cmd', label: it.label, idx }));
+    document.getElementById('cmd-list').innerHTML = res.map((r) => r.type === 'cmd'
+      ? `<button class="cmd-item" data-cmd-idx="${r.idx}"><span>${esc(r.label)}</span><span>↩</span></button>`
+      : `<button class="cmd-item" data-goto="${r.view}" data-close-cmd="1"><span>${esc(r.label)}</span><span>→</span></button>`
+    ).join('');
+  }
   function openSettingsModal() {
     document.getElementById('set-username').value = state.settings.userName || '';
     document.getElementById('set-lang').value = L();
@@ -1696,7 +1836,7 @@
     document.getElementById('set-confetti-enabled').checked = state.settings.celebrations !== false;
     document.getElementById('pin-status-text').textContent = state.settings.pinHash ? t('pin_on') : t('pin_off');
     document.querySelectorAll('#bg-mode-pills [data-bg-mode]').forEach((b) => b.classList.toggle('active', b.dataset.bgMode === (state.settings.bgMode || 'fireflies')));
-    populateCountries(); renderThemeSelectors(); renderModuleToggles(); openModal('settings-modal');
+    populateCountries(); renderThemeSelectors(); renderWallpaperPresets(); renderModuleToggles(); openModal('settings-modal');
   }
   function lockApp() { if (!state.settings.pinHash) { showToast('🔒'); return; } pinBuffer = ''; updatePinDots(); document.getElementById('pin-error').classList.add('hidden'); document.getElementById('pin-overlay').classList.remove('hidden'); }
   function updatePinDots() { document.querySelectorAll('#pin-dots span').forEach((d, i) => d.classList.toggle('filled', i < pinBuffer.length)); }
@@ -1757,6 +1897,64 @@
   // ---------- Events ----------
   function bindEvents() {
     document.getElementById('brand-home-btn').addEventListener('click', () => switchView('overview'));
+    document.getElementById('btn-collapse-sidebar').addEventListener('click', () => {
+      state.settings.sidebarCollapsed = !state.settings.sidebarCollapsed;
+      applySidebarCollapsed(); saveState();
+    });
+    document.getElementById('btn-mobile-menu').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.add('drawer-open');
+      document.getElementById('sidebar-backdrop').classList.remove('hidden');
+    });
+    document.getElementById('sidebar-backdrop').addEventListener('click', closeMobileDrawer);
+    // Wallpaper Controls
+    document.addEventListener('click', (e) => {
+      const wpp = e.target.closest('[data-wp-preset]');
+      if (wpp) {
+        state.settings.wallpaper = { ...(state.settings.wallpaper || {}), type: 'preset', value: wpp.dataset.wpPreset };
+        saveState(); applyWallpaper(); renderWallpaperPresets();
+      }
+    });
+    document.getElementById('input-wallpaper-file').addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          // Compress nicely to fit localStorage cleanly (max 1280px wide)
+          const maxW = 1280, scale = Math.min(1, maxW / img.width);
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          const dataUrl = cv.toDataURL('image/jpeg', 0.78);
+          const colors = extractColorsFromImage(img);
+          state.settings.wallpaper = {
+            ...(state.settings.wallpaper || {}),
+            type: 'image', value: dataUrl, accent: colors.primary, accentAlt: colors.accentAlt, isDark: colors.isDark,
+          };
+          saveState(); applyWallpaper(); renderWallpaperPresets();
+          showToast(isAr() ? '🖼️ تم تعيين الخلفية وتنسيق الألوان تلقائياً!' : '🖼️ Wallpaper & colors harmonized!');
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+    document.getElementById('btn-clear-wallpaper').addEventListener('click', () => {
+      state.settings.wallpaper = { type: 'none', value: '', blur: 6, dim: 0.45, harmony: true };
+      saveState(); applyWallpaper(); renderWallpaperPresets();
+    });
+    document.getElementById('set-wp-blur').addEventListener('input', (e) => {
+      state.settings.wallpaper = { ...(state.settings.wallpaper || {}), blur: Number(e.target.value) };
+      applyWallpaper(); saveState();
+    });
+    document.getElementById('set-wp-dim').addEventListener('input', (e) => {
+      state.settings.wallpaper = { ...(state.settings.wallpaper || {}), dim: Number(e.target.value) };
+      applyWallpaper(); saveState();
+    });
+    document.getElementById('set-wp-harmony').addEventListener('change', (e) => {
+      state.settings.wallpaper = { ...(state.settings.wallpaper || {}), harmony: e.target.checked };
+      applyWallpaper(); saveState();
+    });
     document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
     document.getElementById('btn-lang-toggle').addEventListener('click', () => { state.settings.lang = isAr() ? 'en' : 'ar'; saveState(); renderAll(); });
     document.getElementById('btn-next-quote').addEventListener('click', () => { quoteIndex++; renderQuote(); });
@@ -1764,7 +1962,7 @@
     document.getElementById('btn-print-report').addEventListener('click', () => window.print());
 
     document.addEventListener('click', (e) => {
-      const gt = e.target.closest('[data-goto]'); if (gt) switchView(gt.dataset.goto);
+      const gt = e.target.closest('[data-goto]'); if (gt) { if (gt.dataset.closeCmd) closeModal('cmd-modal'); switchView(gt.dataset.goto); }
       const th = e.target.closest('[data-set-theme]'); if (th) { applyTheme(th.dataset.setTheme); saveState(); }
       const bm = e.target.closest('[data-bg-mode]'); if (bm) { setBgMode(bm.dataset.bgMode); saveState(); }
       const wc = e.target.closest('[data-set-water]'); if (wc) { const td = toLocalISO(), v = Number(wc.dataset.setWater); state.waterLogs[td] = state.waterLogs[td] === v ? v - 1 : v; saveState(); renderOverview(); }
@@ -2101,6 +2299,22 @@
       AUTH.logout();
       showAuthOverlay('login');
     });
+    document.getElementById('btn-google-login').addEventListener('click', async () => {
+      if (!CLOUD || !CLOUD.isAvailable()) { showToast(isAr() ? 'لا يوجد اتصال بـ Supabase حالياً' : 'Cloud unavailable'); return; }
+      const r = await CLOUD.signInWithGoogle();
+      if (!r.ok) showToast(isAr() ? 'فعّل Google Provider في Supabase أولاً' : 'Enable Google provider in Supabase first');
+    });
+    document.getElementById('btn-guest-login').addEventListener('click', async () => {
+      currentCloudUser = null;
+      document.getElementById('auth-overlay').classList.add('hidden');
+      state = loadState();
+      renderAll(); renderMusicHub(false); fetchPrayerTimes(false);
+      showToast(isAr() ? '👤 دخلت في وضع الضيف (بيانات محلية)' : '👤 Guest Mode (local only)');
+    });
+    document.querySelectorAll('#toolkit-tabs [data-tk-tab]').forEach((b) => b.addEventListener('click', () => {
+      if (TOOLKIT) { TOOLKIT.setTab(b.dataset.tkTab); renderAll(); }
+    }));
+    document.getElementById('btn-close-wrapped').addEventListener('click', () => closeModal('wrapped-modal'));
     document.getElementById('btn-sync-now').addEventListener('click', async () => {
       if (!CLOUD || !currentCloudUser) { showToast(isAr() ? 'محفوظ محلياً على جهازك' : 'Saved locally'); return; }
       const pushed = await CLOUD.pushStateNow(currentCloudUser.id, state);

@@ -35,7 +35,7 @@ window.STG_CLOUD = (() => {
         auth: {
           persistSession: true,
           autoRefreshToken: true,
-          detectSessionInUrl: false,
+          detectSessionInUrl: true,
         },
       });
       return client;
@@ -251,6 +251,19 @@ window.STG_CLOUD = (() => {
     } catch { return { ok: false, offline: true }; }
   }
 
+  async function signInWithGoogle() {
+    const sb = getClient();
+    if (!sb) return { ok: false, offline: true };
+    try {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + window.location.pathname },
+      });
+      if (error) return { ok: false, error: error.message };
+      return { ok: true };
+    } catch { return { ok: false, offline: true }; }
+  }
+
   return {
     SUPABASE_URL,
     isAvailable,
@@ -260,6 +273,7 @@ window.STG_CLOUD = (() => {
     getSessionUser,
     signUp,
     login,
+    signInWithGoogle,
     logout,
     pullState,
     pushStateNow,
