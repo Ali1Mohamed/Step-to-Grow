@@ -218,6 +218,39 @@ window.STG_CLOUD = (() => {
     return Boolean(pendingUserId && pendingGetState);
   }
 
+  async function publishLeaderboard(userId, profile) {
+    const sb = getClient();
+    if (!sb || !userId || !profile) return { ok: false };
+    try {
+      const { error } = await sb.from('leaderboard').upsert({
+        user_id: userId,
+        display_name: String(profile.displayName || 'Achiever').slice(0, 40),
+        level: Number(profile.level) || 1,
+        xp: Number(profile.xp) || 0,
+        streak: Number(profile.streak) || 0,
+        trees: Number(profile.trees) || 0,
+        prayers: Number(profile.prayers) || 0,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'user_id' });
+      if (error) return { ok: false, error: error.message };
+      return { ok: true };
+    } catch { return { ok: false }; }
+  }
+
+  async function fetchLeaderboard(limit = 20) {
+    const sb = getClient();
+    if (!sb) return { ok: false, offline: true };
+    try {
+      const { data, error } = await sb
+        .from('leaderboard')
+        .select('user_id, display_name, level, xp, streak, trees, prayers')
+        .order('xp', { ascending: false })
+        .limit(limit);
+      if (error) return { ok: false, error: error.message };
+      return { ok: true, rows: data || [] };
+    } catch { return { ok: false, offline: true }; }
+  }
+
   return {
     SUPABASE_URL,
     isAvailable,
@@ -232,5 +265,7 @@ window.STG_CLOUD = (() => {
     pushStateNow,
     schedulePush,
     flushPending,
+    publishLeaderboard,
+    fetchLeaderboard,
   };
 })();

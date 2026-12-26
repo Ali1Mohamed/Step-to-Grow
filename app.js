@@ -4,6 +4,8 @@
   const DATA = window.STG_DATA || { EGYPT_GOVS: [], COUNTRIES: [], QUOTES: [], LANG_META: [], EXTRA_LANGS: {}, ACHIEVEMENTS: [], TASBEEH_DEFAULTS: [], WIZARD_HABITS: [], DAILY_ADVICE: {} };
   const AUTH = window.STG_AUTH;
   const CLOUD = window.STG_CLOUD;
+  const PRO = window.STG_PRO;
+  const PLANNER = window.STG_PLANNER;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
   const RING_CIRCUMFERENCE = 2 * Math.PI * 106;
@@ -15,7 +17,12 @@
     ar: {
       doc_title: 'Step to Grow — قَدَم', brand_sub: 'قَدَم • Qadam',
       nav_overview: 'نظرة عامة', nav_prayer: 'الصلاة والورد', nav_tasks: 'المهام',
-      nav_schedule: 'جدول اليوم', nav_habits: 'العادات', nav_pomodoro: 'المذاكرة والموسيقى',
+      nav_schedule: 'جدول اليوم', nav_habits: 'العادات', nav_wellness: 'الصحة وعجلة الحياة', nav_pomodoro: 'المذاكرة والموسيقى',
+      tell_day_title: '🎙️ احكي لي يومك (جملة واحدة = تُسجَّل تلقائياً)', ph_tell_day: 'مثلاً: صرفت 80 غداء / شربت 2 مية / تمرنت 30 دقيقة / 14:30 اجتماع',
+      send_it: 'سجّل', day_rings_title: '⭕ حلقات يومك',
+      move_title: '🏃 الرياضة والحركة الأسبوعية', move_today_lbl: 'دقايق اليوم', steps_today_lbl: 'خطوات اليوم', move_streak_lbl: 'سلسلة أيام',
+      sleep_title: '🌙 النوم والاستعداد للنوم', sleep_chk_bed: 'في السرير قبل ميعاد النوم', sleep_chk_phone: 'الموبايل بعيد 30 دقيقة قبل النوم', sleep_last7: 'آخر 7 ليالي',
+      supps_title: '💊 المكملات والفيتامينات', life_wheel_title: '🎯 عجلة الحياة (توازنك من 10)',
       nav_expenses: 'المصاريف والتوفير', nav_growth: 'الإنجازات والتحديات', nav_journal: 'المفكرة والعدّادات', nav_history: 'السجل اليومي',
       mob_home: 'الرئيسية', mob_prayer: 'الصلاة', mob_tasks: 'المهام', mob_study: 'مذاكرة', mob_exp: 'مصاريف', mob_growth: 'إنجاز', mob_history: 'السجل',
       auth_login: 'تسجيل دخول', auth_signup: 'حساب جديد', auth_username: 'اسم المستخدم أو البريد', auth_password: 'كلمة المرور (6 أحرف+)',
@@ -107,7 +114,12 @@
     en: {
       doc_title: 'Step to Grow — Qadam', brand_sub: 'Qadam • قَدَم',
       nav_overview: 'Overview', nav_prayer: 'Prayer & Adhkar', nav_tasks: 'Tasks',
-      nav_schedule: 'Day Schedule', nav_habits: 'Habits', nav_pomodoro: 'Study & Music',
+      nav_schedule: 'Day Schedule', nav_habits: 'Habits', nav_wellness: 'Wellness & Life', nav_pomodoro: 'Study & Music',
+      tell_day_title: '🎙️ Tell me your day (one sentence routes itself)', ph_tell_day: 'e.g. spent 80 lunch / drank 2 water / walked 30 min / 14:30 meeting',
+      send_it: 'Log it', day_rings_title: '⭕ Day Rings',
+      move_title: '🏃 Sport & Move (Weekly)', move_today_lbl: 'Min today', steps_today_lbl: 'Steps today', move_streak_lbl: 'Streak',
+      sleep_title: '🌙 Sleep & Wind-down', sleep_chk_bed: 'In bed by bedtime', sleep_chk_phone: 'Phone away 30m before bed', sleep_last7: 'Last 7 nights',
+      supps_title: '💊 Supplements & Vitamins', life_wheel_title: '🎯 Life Wheel (1–10)',
       nav_expenses: 'Budget & Savings', nav_growth: 'Growth & Badges', nav_journal: 'Journal & Timers', nav_history: 'Daily Archive',
       mob_home: 'Home', mob_prayer: 'Prayer', mob_tasks: 'Tasks', mob_study: 'Study', mob_exp: 'Budget', mob_growth: 'Growth', mob_history: 'Archive',
       auth_login: 'Log In', auth_signup: 'Sign Up', auth_username: 'Username or Email', auth_password: 'Password (6+ chars)',
@@ -250,7 +262,7 @@
   function catLabel(id) { return t('cats')[id] || id; }
   function getCategory(id) { const c = CATEGORIES.find((x) => x.id === id) || CATEGORIES[7]; return { ...c, label: catLabel(c.id) }; }
   function viewTitle(v) {
-    const map = { overview: 'nav_overview', prayer: 'nav_prayer', tasks: 'nav_tasks', schedule: 'nav_schedule', habits: 'nav_habits', pomodoro: 'nav_pomodoro', expenses: 'nav_expenses', growth: 'nav_growth', journal: 'nav_journal', history: 'nav_history' };
+    const map = { overview: 'nav_overview', prayer: 'nav_prayer', tasks: 'nav_tasks', schedule: 'nav_schedule', habits: 'nav_habits', wellness: 'nav_wellness', pomodoro: 'nav_pomodoro', expenses: 'nav_expenses', growth: 'nav_growth', journal: 'nav_journal', history: 'nav_history' };
     return t(map[v] || 'nav_overview');
   }
 
@@ -281,8 +293,13 @@
         currency: 'ج.م',
         alertThreshold: 80,
         waterTarget: 8,
+        glassMl: 250,
+        moveGoalMin: 150,
+        wordOfYear: 'Grow',
+        sleepPlan: { bedtime: '22:00', wakeup: '07:00' },
+        celebrations: true,
         pinHash: null,
-        modules: { prayer: true, tasks: true, schedule: true, habits: true, pomodoro: true, expenses: true, growth: true, journal: true, history: true },
+        modules: { prayer: true, tasks: true, schedule: true, habits: true, wellness: true, pomodoro: true, expenses: true, growth: true, journal: true, history: true },
         pomo: { focus: 25, short: 5, long: 15, sound: true, strictForest: true },
         music: {
           platform: 'youtube',
@@ -308,6 +325,9 @@
       expenses: [], recurringBills: [], debts: [],
       monthlyPlan: { income: 0, savingsMode: 'percent', savingsValue: 20 },
       savingsGoals: [], countdowns: [], journal: {}, challenges: [],
+      moveLogs: {}, sleepLogs: {}, supplements: [],
+      lifeWheel: { faith: 7, health: 6, study: 7, work: 6, money: 6, balance: 6 },
+      streakFreeze: { usedDates: [] }, lastKnownLevel: 1,
       pomoStats: { totalSessions: 0, byDate: {} },
     };
   }
@@ -346,6 +366,12 @@
         pomoStats: { ...base.pomoStats, ...(parsed.pomoStats || {}), byDate: { ...((parsed.pomoStats && parsed.pomoStats.byDate) || {}) } },
         brainDump: Array.isArray(parsed.brainDump) ? parsed.brainDump : [],
         closedDays: { ...(parsed.closedDays || {}) },
+        streakFreeze: { usedDates: (parsed.streakFreeze && Array.isArray(parsed.streakFreeze.usedDates)) ? parsed.streakFreeze.usedDates : [] },
+        lastKnownLevel: Number(parsed.lastKnownLevel) || 1,
+        moveLogs: { ...(parsed.moveLogs || {}) },
+        sleepLogs: { ...(parsed.sleepLogs || {}) },
+        supplements: Array.isArray(parsed.supplements) ? parsed.supplements : [],
+        lifeWheel: { ...base.lifeWheel, ...(parsed.lifeWheel || {}) },
       };
       // Migrate legacy single tasbeeh counter cleanly
       if (parsed.tasbeeh && typeof parsed.tasbeeh.total === 'number' && !parsed.tasbeeh.totals) {
@@ -379,6 +405,10 @@
   let authTab = 'login';
   let lastSuggestedHabit = null;
   let currentCloudUser = null;
+  let taskViewMode = 'list'; // 'list' | 'kanban'
+  let musicFloating = false;
+  let musicHomeParent = null;
+  let musicHomeNext = null;
   let quoteIndex = new Date().getDate() % Math.max(1, DATA.QUOTES.length);
 
   const pomo = { mode: 'focus', running: false, remainingSec: state.settings.pomo.focus * 60, endAt: null, timerId: null };
@@ -768,6 +798,26 @@
     }).join('');
     document.getElementById('badges-unlocked-count').textContent = `${unlocked} / ${DATA.ACHIEVEMENTS.length}`;
 
+    // Streak Freeze card
+    const streak = PRO ? PRO.computeProtectedStreak(m.dayScores, state.streakFreeze.usedDates) : m.activeDays;
+    const availFreeze = Math.max(0, 1 + Math.floor(m.xp / 500) - (state.streakFreeze.usedDates || []).length);
+    document.getElementById('growth-freeze-count').textContent = isAr() ? `${availFreeze} درع متاح • سلسلة ${streak} يوم` : `${availFreeze} shields • ${streak}d streak`;
+    document.getElementById('btn-use-freeze').disabled = availFreeze <= 0;
+
+    // Analytics Pro Charts
+    if (PRO) {
+      const td = toLocalISO();
+      const pts = Array.from({ length: 30 }, (_, i) => {
+        const iso = addDays(td, i - 29);
+        return { date: iso, score: computeDailyScore(iso).total };
+      });
+      document.getElementById('analytics-30d-chart').innerHTML = PRO.render30DayChartSVG(pts);
+      document.getElementById('mood-productivity-chart').innerHTML = PRO.renderMoodChartHTML(state.journal, computeDailyScore, isAr());
+    }
+
+    // Live Leaderboard (Supabase)
+    renderLeaderboard();
+
     // Friend Challenges
     const chEl = document.getElementById('challenges-list');
     if (!state.challenges.length) {
@@ -948,7 +998,7 @@
     });
   }
   function renderModuleToggles() {
-    const keys = [['prayer', 'nav_prayer'], ['tasks', 'nav_tasks'], ['schedule', 'nav_schedule'], ['habits', 'nav_habits'], ['pomodoro', 'nav_pomodoro'], ['expenses', 'nav_expenses'], ['growth', 'nav_growth'], ['journal', 'nav_journal']];
+    const keys = [['prayer', 'nav_prayer'], ['tasks', 'nav_tasks'], ['schedule', 'nav_schedule'], ['habits', 'nav_habits'], ['wellness', 'nav_wellness'], ['pomodoro', 'nav_pomodoro'], ['expenses', 'nav_expenses'], ['growth', 'nav_growth'], ['journal', 'nav_journal']];
     const mods = state.settings.modules || {};
     document.getElementById('modules-toggle-grid').innerHTML = keys.map(([k, lbl]) => `<label class="mod-toggle"><input type="checkbox" data-mod-toggle="${k}" ${mods[k] !== false ? 'checked' : ''} /><span>${t(lbl)}</span></label>`).join('');
   }
@@ -989,6 +1039,7 @@
       <div class="hist-detail-block"><h4>✓ ${t('nav_tasks')} (${sc.tasksDone}/${sc.tasksTotal})</h4><div>${dayTasks.map((tk) => `${tk.done ? '✅' : '⬜'} ${esc(tk.title)}`).join('<br>') || '—'}</div></div>
       <div class="hist-detail-block"><h4>✦ ${t('nav_habits')} (${sc.habitsDone}/${sc.habitsTotal})</h4><div>${esc(habitsDone)}</div></div>
       <div class="hist-detail-block"><h4>💧 ${t('water_title')} & ⏱ ${t('nav_pomodoro')}</h4><div>${sc.waterDone}/${sc.waterTarget} ${t('cups')} • ${dayStudy} ${t('min_s')}</div></div>
+      <div class="hist-detail-block"><h4>🏃 ${t('nav_wellness')}</h4><div>${((state.moveLogs && state.moveLogs[dt]) ? state.moveLogs[dt].minutes : 0)} ${t('min_s')} • ${((state.moveLogs && state.moveLogs[dt]) ? (state.moveLogs[dt].steps || 0) : 0)} steps • 💊 ${(state.supplements || []).filter((s) => s.takenByDate && s.takenByDate[dt]).length}/${(state.supplements || []).length}</div></div>
       <div class="hist-detail-block"><h4>💰 ${t('nav_expenses')} (${money(dayExpTotal)})</h4><div>${dayExps.map((e) => `${esc(getCategory(e.category).emoji)} ${money(e.amount)} ${e.note ? `— ${esc(e.note)}` : ''}`).join('<br>') || '—'}</div></div>
       <div class="hist-detail-block"><h4>📝 ${t('journal_title')}</h4><div>${j ? `${esc(j.mood || '')} ${esc(j.win || '')} ${j.tomorrow ? `<br>→ ${esc(j.tomorrow)}` : ''}` : '—'}</div></div>`;
   }
@@ -1071,6 +1122,125 @@
     document.getElementById('dump-list').innerHTML = (state.brainDump || []).map((item) => `<div class="task-row"><div class="task-body"><div class="task-title">💡 ${esc(item.text)}</div></div><button type="button" class="btn btn-soft btn-sm" data-dump-to-task="${esc(item.id)}">→ ✓</button><button type="button" class="row-del" data-del-dump="${esc(item.id)}">🗑</button></div>`).join('') || `<div class="empty-state" style="padding:8px">—</div>`;
   }
 
+  // ---------- Celebration, Freeze, Floating Dock, Zen, Leaderboard & Kanban ----------
+  function triggerCelebration(icon, title, desc = '') {
+    if (state.settings.celebrations === false) return;
+    if (PRO) PRO.launchConfetti();
+    playChime();
+    document.getElementById('cel-icon').textContent = icon;
+    document.getElementById('cel-title').textContent = title;
+    document.getElementById('cel-desc').textContent = desc;
+    openModal('celebration-modal');
+  }
+
+  function checkLevelUp() {
+    const m = computeMetrics();
+    if (m.level > (state.lastKnownLevel || 1)) {
+      state.lastKnownLevel = m.level;
+      saveState();
+      triggerCelebration('🏆', isAr() ? `مبروك! وصلت للمستوى ${m.level}!` : `Level Up! You reached Level ${m.level}!`, m.rankTitle);
+    } else if (!state.lastKnownLevel) {
+      state.lastKnownLevel = m.level;
+    }
+  }
+
+  async function renderLeaderboard(forcePublish = false) {
+    const el = document.getElementById('leaderboard-list');
+    if (!el) return;
+    if (!CLOUD || !currentCloudUser) {
+      el.innerHTML = `<div class="empty-state" style="padding:12px">${isAr() ? 'سجّل دخول بحسابك السحابي لعرض الترتيب وسط صحابك.' : 'Log in with your cloud account to view the live leaderboard.'}</div>`;
+      return;
+    }
+    const m = computeMetrics();
+    const streak = PRO ? PRO.computeProtectedStreak(m.dayScores, state.streakFreeze.usedDates) : m.activeDays;
+    if (forcePublish || !renderLeaderboard._pubAt || Date.now() - renderLeaderboard._pubAt > 30000) {
+      renderLeaderboard._pubAt = Date.now();
+      await CLOUD.publishLeaderboard(currentCloudUser.id, {
+        displayName: state.settings.userName || currentCloudUser.displayName || currentCloudUser.username,
+        level: m.level, xp: m.xp, streak, trees: m.trees, prayers: m.totalPrayers,
+      });
+    }
+    const res = await CLOUD.fetchLeaderboard(20);
+    if (!res.ok) {
+      el.innerHTML = `<div class="empty-state" style="padding:12px">${isAr() ? 'أنشئ جدول leaderboard في Supabase SQL Editor لتفعيل الترتيب الحي مع صحابك.' : 'Run the leaderboard SQL in Supabase to enable live rankings.'}</div>`;
+      return;
+    }
+    if (!res.rows.length) { el.innerHTML = `<div class="empty-state">—</div>`; return; }
+    el.innerHTML = res.rows.map((r, i) => {
+      const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+      const isMe = r.user_id === currentCloudUser.id;
+      return `<div class="lb-row ${isMe ? 'me' : ''}">
+        <span class="lb-rank">${medal}</span>
+        <div style="flex:1"><strong>${esc(r.display_name)}${isMe ? (isAr() ? ' (أنت)' : ' (You)') : ''}</strong><div class="subtitle" style="font-size:0.76rem">L${r.level} • 🔥 ${r.streak || 0} • 🌳 ${r.trees || 0} • 🕌 ${r.prayers || 0}</div></div>
+        <strong style="color:var(--primary)">${r.xp} XP</strong>
+      </div>`;
+    }).join('');
+  }
+
+  function setFloatingMusic(enable) {
+    const dock = document.getElementById('floating-dock');
+    const wrap = document.getElementById('music-embed-wrap');
+    const slot = document.getElementById('fd-player-slot');
+    if (!dock || !wrap || !slot) return;
+    if (enable && !musicFloating) {
+      musicHomeParent = wrap.parentElement;
+      musicHomeNext = wrap.nextSibling;
+      slot.appendChild(wrap);
+      dock.classList.remove('hidden');
+      musicFloating = true;
+    } else if (!enable && musicFloating) {
+      if (musicHomeParent) musicHomeParent.insertBefore(wrap, musicHomeNext);
+      dock.classList.add('hidden');
+      dock.classList.remove('expanded');
+      musicFloating = false;
+    }
+  }
+
+  function renderKanbanBoard() {
+    const listEl = document.getElementById('tasks-list');
+    const kbEl = document.getElementById('kanban-board');
+    if (taskViewMode === 'kanban') {
+      listEl.classList.add('hidden');
+      kbEl.classList.remove('hidden');
+    } else {
+      listEl.classList.remove('hidden');
+      kbEl.classList.add('hidden');
+      return;
+    }
+    const cols = { todo: [], doing: [], done: [] };
+    state.tasks.forEach((tk) => {
+      const st = tk.done ? 'done' : (tk.status === 'doing' ? 'doing' : 'todo');
+      cols[st].push(tk);
+    });
+    ['todo', 'doing', 'done'].forEach((c) => {
+      document.getElementById(`kb-count-${c}`).textContent = cols[c].length;
+      document.getElementById(`kb-col-${c}`).innerHTML = cols[c].map((tk) => `
+        <div class="kb-card" draggable="true" data-kb-drag="${esc(tk.id)}">
+          <div style="font-weight:700;font-size:0.88rem">${esc(tk.title)}</div>
+          <div class="task-meta"><span class="priority-badge ${PRIORITY_CLS[tk.priority] || 'prio-medium'}">${t(tk.priority === 'high' ? 'prio_high' : tk.priority === 'low' ? 'prio_low' : 'prio_medium')}</span>${tk.due ? `<span>${esc(tk.due)}</span>` : ''}</div>
+          <div class="kb-actions">
+            ${c !== 'todo' ? `<button type="button" class="chip-btn" data-kb-move="${esc(tk.id)}" data-to="todo">⬜</button>` : ''}
+            ${c !== 'doing' ? `<button type="button" class="chip-btn" data-kb-move="${esc(tk.id)}" data-to="doing">⚡</button>` : ''}
+            ${c !== 'done' ? `<button type="button" class="chip-btn" data-kb-move="${esc(tk.id)}" data-to="done">✅</button>` : ''}
+            <button type="button" class="row-del" data-del-task="${esc(tk.id)}">🗑</button>
+          </div>
+        </div>
+      `).join('');
+    });
+  }
+
+  function renderCoachAndStreak() {
+    const m = computeMetrics();
+    const streak = PRO ? PRO.computeProtectedStreak(m.dayScores, state.streakFreeze.usedDates) : m.activeDays;
+    const availFreeze = Math.max(0, 1 + Math.floor(m.xp / 500) - (state.streakFreeze.usedDates || []).length);
+    document.getElementById('ov-streak-badge').textContent = `🔥 ${streak}`;
+    document.getElementById('ov-freeze-badge').textContent = `❄️ ${availFreeze}`;
+    if (PRO) {
+      const steps = PRO.buildCoachSteps(state, getBudgetStats(toMonthKey()), t('prayers'), isAr());
+      document.getElementById('ov-coach-list').innerHTML = steps.map((s) => `<li>${esc(s)}</li>`).join('');
+    }
+  }
+
   // ---------- Views Rendering ----------
   function applyTheme(id) { state.settings.theme = THEMES.some((x) => x.id === id) ? id : 'dark'; document.documentElement.setAttribute('data-theme', state.settings.theme); renderThemeSelectors(); }
   function renderThemeSelectors() {
@@ -1092,6 +1262,7 @@
     document.getElementById('sidebar-user-label').textContent = u ? `👤 ${u.displayName || u.username}` : '👤 —';
     document.getElementById('dynamic-greeting').textContent = getDynamicGreeting();
     document.getElementById('page-title').textContent = viewTitle(currentView);
+    document.getElementById('word-of-year-badge').textContent = `✦ ${state.settings.wordOfYear || 'Grow'}`;
     document.getElementById('today-date').textContent = `${t('days')[now.getDay()]}${isAr() ? '، ' : ', '}${now.getDate()} ${t('months')[now.getMonth()]} ${now.getFullYear()}`;
     const pend = state.tasks.filter((x) => !x.done).length, tb = document.getElementById('badge-tasks');
     tb.textContent = pend; tb.style.display = pend > 0 ? 'inline-block' : 'none';
@@ -1138,8 +1309,23 @@
     document.getElementById('ov-advice-habit').textContent = sc.suggestedHabit;
     lastSuggestedHabit = sc.suggestedHabitTitle;
     renderBrainDump();
+    renderCoachAndStreak();
     const wt = Math.max(1, Number(state.settings.waterTarget) || 8), wc = state.waterLogs[today] || 0;
-    document.getElementById('ov-water-label').textContent = `${wc} / ${wt} ${t('cups')}`;
+    const glassMl = Number(state.settings.glassMl) || 250;
+    const litersDone = ((wc * glassMl) / 1000).toFixed(2);
+    const litersTarget = ((wt * glassMl) / 1000).toFixed(1);
+    document.getElementById('ov-water-liters').textContent = `${litersDone} L / ${litersTarget} L`;
+    if (PLANNER) {
+      const planPct = sc.tasksTotal ? (sc.tasksDone / sc.tasksTotal) * 100 : (state.schedule[today] ? 40 : 0);
+      const waterPct = (wc / wt) * 100;
+      const habPct = sc.habitsTotal ? (sc.habitsDone / sc.habitsTotal) * 100 : 0;
+      document.getElementById('ov-day-rings').innerHTML = PLANNER.renderDayRingsSVG(planPct, waterPct, habPct, {
+        plan: isAr() ? 'خطة اليوم' : 'Day plan',
+        water: isAr() ? `الماء (${wc}/${wt})` : `Water (${wc}/${wt})`,
+        habits: isAr() ? 'العادات' : 'Habits',
+      });
+    }
+    document.getElementById('ov-water-label').textContent = `${wc} / ${wt} ${t('cups')} (${litersDone}L)`;
     document.getElementById('ov-water-cups').innerHTML = Array.from({ length: wt }, (_, i) => `<button class="water-cup ${i < wc ? 'filled' : ''}" data-set-water="${i + 1}">${i < wc ? '💧' : ''}</button>`).join('');
     const cs = document.getElementById('ov-countdowns-strip'), scd = [...state.countdowns].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
     if (!scd.length) cs.classList.add('hidden'); else { cs.classList.remove('hidden'); cs.innerHTML = scd.map((c) => { const d = diffDaysFromToday(c.date); return `<div class="cd-pill"><span>${esc(c.emoji || '🎯')}</span><span>${esc(c.title)}:</span><strong>${d === 0 ? `${t('today_word')}!` : d > 0 ? `${d}d` : `${Math.abs(d)}d ago`}</strong></div>`; }).join(''); }
@@ -1196,6 +1382,7 @@
     else if (taskFilter === 'high') list = list.filter((x) => x.priority === 'high');
     list.sort((a, b) => Number(a.done) - Number(b.done) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
     document.getElementById('tasks-list').innerHTML = list.map(taskRowHTML).join('') || `<div class="empty-state">—</div>`;
+    renderKanbanBoard();
   }
   function renderSchedule() {
     const di = document.getElementById('schedule-date'), dt = di.value || toLocalISO(); di.value = dt;
@@ -1225,6 +1412,13 @@
     const ml = pomo.mode === 'focus' ? t('mode_focus') : pomo.mode === 'short' ? t('mode_short') : t('mode_long');
     const str = formatTime(pomo.remainingSec);
     document.getElementById('pomo-display').textContent = str; document.getElementById('ov-pomo-time').textContent = str;
+    document.getElementById('zen-clock').textContent = str;
+    document.getElementById('fd-timer').textContent = str;
+    document.getElementById('fd-toggle-timer').textContent = pomo.running ? '⏸' : '▶';
+    document.getElementById('zen-start-btn').textContent = pomo.running ? t('btn_pause') : t('btn_start');
+    const curTaskSel = document.getElementById('pomo-task-select');
+    document.getElementById('zen-task').textContent = (curTaskSel && curTaskSel.value && curTaskSel.options[curTaskSel.selectedIndex]) ? curTaskSel.options[curTaskSel.selectedIndex].text : ml;
+    document.getElementById('zen-tree').textContent = pomo.mode !== 'focus' ? '☕' : frac > 0.7 ? '🌱' : frac > 0.35 ? '🌿' : '🌳';
     document.getElementById('ov-pomo-mode').textContent = ml; document.getElementById('ov-pomo-sessions').textContent = `${ts.sessions} ${t('sessions_today')}`;
     document.getElementById('ov-pomo-toggle').textContent = pomo.running ? t('btn_stop_short') : t('btn_start');
     document.getElementById('pomo-start').textContent = pomo.running ? t('btn_pause') : t('btn_start');
@@ -1274,7 +1468,8 @@
       state.pomoStats.byDate[td].sessions++; state.pomoStats.byDate[td].minutes += mins; state.pomoStats.totalSessions++;
       state.studyLogs.push({ date: td, subjectId: document.getElementById('pomo-subject-select').value || 's_gen', minutes: mins });
       state.forest.push({ date: td, emoji: TREE_EMOJIS[Math.floor(Math.random() * TREE_EMOJIS.length)], minutes: mins, withered: false });
-      saveState(); if (state.settings.pomo.sound) playChime(); showToast(`🌳 +1 (${mins}${t('min_s')})`);
+      saveState(); checkLevelUp();
+      triggerCelebration('🌳', isAr() ? `عاش! زرعت شجرة جديدة (+${mins} د)` : `Tree planted! (+${mins}m focus)`, isAr() ? 'خطوة جديدة نحو هدفك في Step to Grow' : 'Another step forward in Step to Grow');
     } else if (allowWilt && wasFocusRunning && state.settings.pomo.strictForest) {
       state.forest.push({ date: toLocalISO(), emoji: '🥀', minutes: 0, withered: true });
       saveState(); showToast(isAr() ? '🥀 ذبلت النبتة لأنك أوقفت الجلسة بدري' : '🥀 Sprout withered — session aborted');
@@ -1352,6 +1547,106 @@
     document.getElementById('journal-archive').innerHTML = Object.entries(state.journal).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12).map(([dt, j]) => `<div class="journal-entry-card"><div class="journal-entry-head"><span>📅 ${esc(dt)}</span><span>${esc(j.mood || '🙂')}</span></div>${j.win ? `<p>${esc(j.win)}</p>` : ''}${j.tomorrow ? `<p>→ ${esc(j.tomorrow)}</p>` : ''}</div>`).join('') || `<div class="empty-state">—</div>`;
     document.getElementById('countdowns-list').innerHTML = [...state.countdowns].sort((a, b) => a.date.localeCompare(b.date)).map((c) => { const days = diffDaysFromToday(c.date); return `<div class="task-row"><div class="task-body"><div class="task-title">${esc(c.emoji || '🎯')} ${esc(c.title)}</div><div class="task-meta"><span>📅 ${esc(c.date)}</span><span class="priority-badge prio-low">${days === 0 ? `${t('today_word')}!` : days > 0 ? `${days} ${t('day_s')}` : `${Math.abs(days)} ago`}</span></div></div><button class="row-del" data-del-cd="${esc(c.id)}">🗑</button></div>`; }).join('') || `<div class="empty-state">—</div>`;
   }
+  // ---------- Wellness View (Move, Sleep, Supplements, Life Wheel) ----------
+  function renderWellnessView() {
+    const td = toLocalISO();
+    const moveGoal = Math.max(15, Number(state.settings.moveGoalMin) || 150);
+    const last7 = Array.from({ length: 7 }, (_, i) => {
+      const iso = addDays(td, i - 6);
+      const d = parseISODate(iso);
+      const obj = (state.moveLogs && state.moveLogs[iso]) || { minutes: 0, steps: 0 };
+      return { date: iso, label: t('days')[d.getDay()], minutes: Number(obj.minutes) || 0 };
+    });
+    const weekMin = last7.reduce((s, d) => s + d.minutes, 0);
+    const todayMove = (state.moveLogs && state.moveLogs[td]) || { minutes: 0, steps: 0 };
+    let moveStreak = 0, cur = (todayMove.minutes > 0) ? td : addDays(td, -1);
+    while (state.moveLogs && state.moveLogs[cur] && state.moveLogs[cur].minutes > 0) { moveStreak++; cur = addDays(cur, -1); }
+    document.getElementById('move-week-badge').textContent = `${weekMin} / ${moveGoal} ${t('min_s')}`;
+    document.getElementById('move-today-min').textContent = todayMove.minutes || 0;
+    document.getElementById('move-today-steps').textContent = Number(todayMove.steps || 0).toLocaleString('en-US');
+    document.getElementById('move-streak-val').textContent = moveStreak;
+    document.getElementById('steps-input').value = todayMove.steps || '';
+    if (PLANNER) document.getElementById('move-week-chart').innerHTML = PLANNER.renderMoveWeekChart(last7);
+
+    // Sleep
+    const sp = state.settings.sleepPlan || { bedtime: '22:00', wakeup: '07:00' };
+    document.getElementById('sleep-bedtime').value = sp.bedtime;
+    document.getElementById('sleep-wakeup').value = sp.wakeup;
+    document.getElementById('sleep-duration-badge').textContent = PLANNER ? `${PLANNER.calcSleepHours(sp.bedtime, sp.wakeup)} h` : '9.0 h';
+    const slToday = (state.sleepLogs && state.sleepLogs[td]) || { inBed: false, phoneAway: false };
+    document.getElementById('sleep-chk-bed').checked = Boolean(slToday.inBed);
+    document.getElementById('sleep-chk-phone').checked = Boolean(slToday.phoneAway);
+    document.getElementById('sleep-week-dots').innerHTML = last7.map((d) => {
+      const sLog = state.sleepLogs && state.sleepLogs[d.date];
+      const good = sLog && sLog.inBed && sLog.phoneAway;
+      return `<div class="sleep-dot ${good ? 'good' : ''}">${d.label}<br>${good ? '🌙' : '·'}</div>`;
+    }).join('');
+
+    // Supplements
+    const supps = state.supplements || [];
+    const takenCount = supps.filter((s) => s.takenByDate && s.takenByDate[td]).length;
+    document.getElementById('supps-today-badge').textContent = `${takenCount} / ${supps.length}`;
+    document.getElementById('supps-list').innerHTML = supps.map((s) => {
+      const done = Boolean(s.takenByDate && s.takenByDate[td]);
+      return `<div class="task-row ${done ? 'done' : ''}">
+        <button type="button" class="task-check ${done ? 'checked' : ''}" data-toggle-supp="${esc(s.id)}">${done ? '✓' : ''}</button>
+        <div class="task-body"><div class="task-title">💊 ${esc(s.name)}</div><div class="task-meta"><span>⏰ ${esc(s.time || '12:00')}</span></div></div>
+        <button type="button" class="row-del" data-del-supp="${esc(s.id)}">🗑</button>
+      </div>`;
+    }).join('') || `<div class="empty-state" style="padding:10px">${isAr() ? 'أضف مكملاتك أو فيتاميناتك اليومية.' : 'Add your daily supplements or vitamins.'}</div>`;
+
+    // Life Wheel
+    const lwLabels = isAr()
+      ? { faith: 'الدين', health: 'الصحة', study: 'التطوير', work: 'الشغل', money: 'المال', balance: 'الراحة' }
+      : { faith: 'Faith', health: 'Health', study: 'Growth', work: 'Work', money: 'Money', balance: 'Balance' };
+    const lw = state.lifeWheel || { faith: 7, health: 6, study: 7, work: 6, money: 6, balance: 6 };
+    if (PLANNER) document.getElementById('life-wheel-svg-wrap').innerHTML = PLANNER.renderLifeWheelSVG(lw, lwLabels);
+    document.getElementById('life-wheel-sliders').innerHTML = Object.entries(lwLabels).map(([k, lbl]) => `
+      <label class="lw-slider-row">
+        <span class="lw-slider-head"><span>${lbl}</span><strong>${lw[k] || 5}/10</strong></span>
+        <input type="range" min="1" max="10" value="${lw[k] || 5}" data-lw-key="${k}" />
+      </label>
+    `).join('');
+  }
+
+  function applyNaturalSentence(text) {
+    if (!PLANNER) return;
+    const res = PLANNER.parseNaturalInput(text);
+    if (!res) return;
+    const td = toLocalISO();
+    if (res.type === 'water') {
+      state.waterLogs[td] = (state.waterLogs[td] || 0) + res.cups;
+    } else if (res.type === 'expense') {
+      state.expenses.push({ id: uid(), amount: res.amount, category: res.category, note: res.note, date: td, createdAt: Date.now() });
+    } else if (res.type === 'prayer') {
+      state.prayerLogs[td] = state.prayerLogs[td] || {};
+      state.prayerLogs[td][res.key] = true;
+    } else if (res.type === 'move') {
+      state.moveLogs[td] = state.moveLogs[td] || { minutes: 0, steps: 0 };
+      state.moveLogs[td].minutes += res.minutes;
+      if (res.steps) state.moveLogs[td].steps += res.steps;
+    } else if (res.type === 'study') {
+      state.studyLogs.push({ date: td, subjectId: 's_gen', minutes: res.minutes });
+      state.pomoStats.byDate[td] = state.pomoStats.byDate[td] || { sessions: 0, minutes: 0 };
+      state.pomoStats.byDate[td].minutes += res.minutes;
+    } else if (res.type === 'supplement') {
+      const target = (state.supplements || []).find((s) => !(s.takenByDate && s.takenByDate[td]));
+      if (target) { target.takenByDate = target.takenByDate || {}; target.takenByDate[td] = true; }
+    } else if (res.type === 'schedule') {
+      state.schedule[td] = state.schedule[td] || {};
+      state.schedule[td][res.hour] = res.text;
+    } else {
+      state.tasks.unshift({ id: uid(), title: res.title, priority: 'medium', due: td, tag: '', done: false });
+    }
+    saveState(); checkLevelUp(); renderAll();
+    const fb = document.getElementById('tell-day-feedback');
+    fb.textContent = isAr() ? res.summaryAr : res.summaryEn;
+    fb.style.display = 'inline-block';
+    clearTimeout(applyNaturalSentence._t);
+    applyNaturalSentence._t = setTimeout(() => { fb.style.display = 'none'; }, 3500);
+    showToast(fb.textContent);
+  }
+
   function renderAll() {
     applyLanguage(); applyTheme(state.settings.theme); renderHeader(); renderBudgetAndBillsAlerts();
     if (currentView === 'overview') renderOverview();
@@ -1359,6 +1654,7 @@
     else if (currentView === 'tasks') renderTasks();
     else if (currentView === 'schedule') renderSchedule();
     else if (currentView === 'habits') renderHabits();
+    else if (currentView === 'wellness') renderWellnessView();
     else if (currentView === 'pomodoro') renderPomoUI();
     else if (currentView === 'expenses') renderExpenses();
     else if (currentView === 'growth') renderGrowthView();
@@ -1377,6 +1673,7 @@
       { label: `✓ ${t('nav_tasks')}`, run: () => switchView('tasks') },
       { label: `📅 ${t('nav_schedule')}`, run: () => switchView('schedule') },
       { label: `✦ ${t('nav_habits')}`, run: () => switchView('habits') },
+      { label: `❤️ ${t('nav_wellness')}`, run: () => switchView('wellness') },
       { label: `🎧 ${t('nav_pomodoro')}`, run: () => switchView('pomodoro') },
       { label: `💰 ${t('nav_expenses')}`, run: () => switchView('expenses') },
       { label: `🏆 ${t('nav_growth')}`, run: () => switchView('growth') },
@@ -1393,6 +1690,10 @@
     document.getElementById('set-currency').value = state.settings.currency;
     document.getElementById('set-alert-pct').value = state.settings.alertThreshold;
     document.getElementById('set-water-target').value = state.settings.waterTarget;
+    document.getElementById('set-word-of-year').value = state.settings.wordOfYear || 'Grow';
+    document.getElementById('set-glass-ml').value = state.settings.glassMl || 250;
+    document.getElementById('set-move-goal').value = state.settings.moveGoalMin || 150;
+    document.getElementById('set-confetti-enabled').checked = state.settings.celebrations !== false;
     document.getElementById('pin-status-text').textContent = state.settings.pinHash ? t('pin_on') : t('pin_off');
     document.querySelectorAll('#bg-mode-pills [data-bg-mode]').forEach((b) => b.classList.toggle('active', b.dataset.bgMode === (state.settings.bgMode || 'fireflies')));
     populateCountries(); renderThemeSelectors(); renderModuleToggles(); openModal('settings-modal');
@@ -1467,7 +1768,17 @@
       const th = e.target.closest('[data-set-theme]'); if (th) { applyTheme(th.dataset.setTheme); saveState(); }
       const bm = e.target.closest('[data-bg-mode]'); if (bm) { setBgMode(bm.dataset.bgMode); saveState(); }
       const wc = e.target.closest('[data-set-water]'); if (wc) { const td = toLocalISO(), v = Number(wc.dataset.setWater); state.waterLogs[td] = state.waterLogs[td] === v ? v - 1 : v; saveState(); renderOverview(); }
-      const tp = e.target.closest('[data-toggle-prayer]'); if (tp) { const dt = tp.dataset.date, k = tp.dataset.togglePrayer; state.prayerLogs[dt] = state.prayerLogs[dt] || {}; if (state.prayerLogs[dt][k]) delete state.prayerLogs[dt][k]; else state.prayerLogs[dt][k] = true; saveState(); renderAll(); }
+      const tp = e.target.closest('[data-toggle-prayer]'); if (tp) {
+        const dt = tp.dataset.date, k = tp.dataset.togglePrayer;
+        state.prayerLogs[dt] = state.prayerLogs[dt] || {};
+        if (state.prayerLogs[dt][k]) delete state.prayerLogs[dt][k];
+        else {
+          state.prayerLogs[dt][k] = true;
+          const all5 = PRAYER_KEYS.every((pk) => state.prayerLogs[dt][pk]);
+          if (all5 && dt === toLocalISO()) triggerCelebration('🕌', isAr() ? 'تقبّل الله! أتممت الـ 5 صلوات اليوم' : 'All 5 prayers completed today!', isAr() ? 'ربنا يثبتك ويجعلها في ميزان حسناتك' : 'May Allah accept your prayers');
+        }
+        saveState(); checkLevelUp(); renderAll();
+      }
       const dh = e.target.closest('[data-tap-dhikr]'); if (dh) { const td = toLocalISO(), id = dh.dataset.tapDhikr, tg = Number(dh.dataset.target); state.adhkarLogs[td] = state.adhkarLogs[td] || {}; state.adhkarLogs[td][id] = (state.adhkarLogs[td][id] || 0) < tg ? (state.adhkarLogs[td][id] || 0) + 1 : 0; saveState(); renderPrayerView(); }
       const tt = e.target.closest('[data-toggle-task]'); if (tt) { const x = state.tasks.find((a) => a.id === tt.dataset.toggleTask); if (x) { x.done = !x.done; saveState(); renderAll(); } }
       const dt2 = e.target.closest('[data-del-task]'); if (dt2) { state.tasks = state.tasks.filter((x) => x.id !== dt2.dataset.delTask); saveState(); renderAll(); }
@@ -1501,6 +1812,24 @@
       const d2t = e.target.closest('[data-dump-to-task]'); if (d2t) {
         const it = state.brainDump.find((x) => x.id === d2t.dataset.dumpToTask);
         if (it) { state.tasks.unshift({ id: uid(), title: it.text, priority: 'medium', due: toLocalISO(), tag: '', done: false }); state.brainDump = state.brainDump.filter((x) => x.id !== it.id); saveState(); renderAll(); showToast('→ ✓'); }
+      }
+      const kbm = e.target.closest('[data-kb-move]'); if (kbm) {
+        const tk = state.tasks.find((x) => x.id === kbm.dataset.kbMove);
+        if (tk) { tk.status = kbm.dataset.to; tk.done = tk.status === 'done'; saveState(); checkLevelUp(); renderTasks(); }
+      }
+      const amv = e.target.closest('[data-add-move]'); if (amv) {
+        const td = toLocalISO();
+        state.moveLogs[td] = state.moveLogs[td] || { minutes: 0, steps: 0 };
+        state.moveLogs[td].minutes += Number(amv.dataset.addMove) || 15;
+        saveState(); renderWellnessView(); showToast(`🏃 +${amv.dataset.addMove}m`);
+      }
+      const tsp = e.target.closest('[data-toggle-supp]'); if (tsp) {
+        const s = (state.supplements || []).find((x) => x.id === tsp.dataset.toggleSupp), td = toLocalISO();
+        if (s) { s.takenByDate = s.takenByDate || {}; if (s.takenByDate[td]) delete s.takenByDate[td]; else s.takenByDate[td] = true; saveState(); renderWellnessView(); }
+      }
+      const dsp = e.target.closest('[data-del-supp]'); if (dsp) {
+        state.supplements = (state.supplements || []).filter((x) => x.id !== dsp.dataset.delSupp);
+        saveState(); renderWellnessView();
       }
       const ddmp = e.target.closest('[data-del-dump]'); if (ddmp) { state.brainDump = state.brainDump.filter((x) => x.id !== ddmp.dataset.delDump); saveState(); renderBrainDump(); }
       const wzg = e.target.closest('[data-wz-goal]'); if (wzg) { wizState.answers.goal = wzg.dataset.wzGoal; renderWizardStep(); }
@@ -1644,7 +1973,101 @@
     document.getElementById('btn-topbar-themes').addEventListener('click', openSettingsModal);
     document.getElementById('btn-close-settings').addEventListener('click', () => closeModal('settings-modal'));
     document.getElementById('set-lang').addEventListener('change', (e) => { state.settings.lang = e.target.value; saveState(); renderAll(); });
-    document.getElementById('btn-save-settings').addEventListener('click', () => { state.settings.userName = document.getElementById('set-username').value.trim(); state.settings.lang = document.getElementById('set-lang').value; state.settings.currency = document.getElementById('set-currency').value.trim() || 'ج.م'; state.settings.alertThreshold = Math.min(100, Math.max(50, Number(document.getElementById('set-alert-pct').value) || 80)); state.settings.waterTarget = Math.min(20, Math.max(1, Number(document.getElementById('set-water-target').value) || 8)); saveState(); closeModal('settings-modal'); renderAll(); showToast('✓'); });
+    document.getElementById('btn-save-settings').addEventListener('click', () => { state.settings.userName = document.getElementById('set-username').value.trim(); state.settings.lang = document.getElementById('set-lang').value; state.settings.currency = document.getElementById('set-currency').value.trim() || 'ج.م'; state.settings.alertThreshold = Math.min(100, Math.max(50, Number(document.getElementById('set-alert-pct').value) || 80)); state.settings.waterTarget = Math.min(20, Math.max(1, Number(document.getElementById('set-water-target').value) || 8)); state.settings.wordOfYear = document.getElementById('set-word-of-year').value.trim() || 'Grow'; state.settings.glassMl = Math.min(1000, Math.max(100, Number(document.getElementById('set-glass-ml').value) || 250)); state.settings.moveGoalMin = Math.min(1000, Math.max(15, Number(document.getElementById('set-move-goal').value) || 150)); state.settings.celebrations = document.getElementById('set-confetti-enabled').checked; saveState(); closeModal('settings-modal'); renderAll(); showToast('✓'); });
+
+    // Planner 2027 Upgrades: Tell Me Your Day (Voice + Text), Move, Sleep, Supplements, Life Wheel
+    document.getElementById('tell-day-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('tell-day-input');
+      const val = inp.value.trim(); if (!val) return;
+      applyNaturalSentence(val); inp.value = '';
+    });
+    document.getElementById('btn-voice-capture').addEventListener('click', () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { showToast(isAr() ? 'المتصفح لا يدعم الإدخال الصوتي — اكتب الجملة مباشرة' : 'Voice not supported — type your sentence'); return; }
+      const btn = document.getElementById('btn-voice-capture');
+      const rec = new SR();
+      rec.lang = isAr() ? 'ar-EG' : 'en-US';
+      rec.interimResults = false;
+      btn.classList.add('listening');
+      rec.onresult = (ev) => {
+        const transcript = ev.results[0][0].transcript;
+        document.getElementById('tell-day-input').value = transcript;
+        applyNaturalSentence(transcript);
+      };
+      rec.onend = () => btn.classList.remove('listening');
+      rec.onerror = () => { btn.classList.remove('listening'); showToast(isAr() ? 'تعذّر سماع الصوت' : 'Voice error'); };
+      rec.start();
+    });
+    document.getElementById('steps-form').addEventListener('submit', (e) => {
+      e.preventDefault(); const td = toLocalISO();
+      state.moveLogs[td] = state.moveLogs[td] || { minutes: 0, steps: 0 };
+      state.moveLogs[td].steps = Math.max(0, Number(document.getElementById('steps-input').value) || 0);
+      saveState(); renderWellnessView(); showToast('✓');
+    });
+    document.getElementById('sleep-bedtime').addEventListener('change', (e) => { state.settings.sleepPlan.bedtime = e.target.value; saveState(); renderWellnessView(); });
+    document.getElementById('sleep-wakeup').addEventListener('change', (e) => { state.settings.sleepPlan.wakeup = e.target.value; saveState(); renderWellnessView(); });
+    document.getElementById('sleep-chk-bed').addEventListener('change', (e) => { const td = toLocalISO(); state.sleepLogs[td] = state.sleepLogs[td] || {}; state.sleepLogs[td].inBed = e.target.checked; saveState(); renderWellnessView(); });
+    document.getElementById('sleep-chk-phone').addEventListener('change', (e) => { const td = toLocalISO(); state.sleepLogs[td] = state.sleepLogs[td] || {}; state.sleepLogs[td].phoneAway = e.target.checked; saveState(); renderWellnessView(); });
+    document.getElementById('supp-form').addEventListener('submit', (e) => {
+      e.preventDefault(); const name = document.getElementById('supp-name').value.trim(); if (!name) return;
+      state.supplements.push({ id: uid(), name, time: document.getElementById('supp-time').value || '12:00', takenByDate: {} });
+      e.target.reset(); document.getElementById('supp-time').value = '12:00'; saveState(); renderWellnessView();
+    });
+    document.getElementById('life-wheel-sliders').addEventListener('input', (e) => {
+      const k = e.target.dataset.lwKey; if (!k) return;
+      state.lifeWheel[k] = Number(e.target.value) || 5;
+      saveState();
+      if (PLANNER) {
+        const lwLabels = isAr()
+          ? { faith: 'الدين', health: 'الصحة', study: 'التطوير', work: 'الشغل', money: 'المال', balance: 'الراحة' }
+          : { faith: 'Faith', health: 'Health', study: 'Growth', work: 'Work', money: 'Money', balance: 'Balance' };
+        document.getElementById('life-wheel-svg-wrap').innerHTML = PLANNER.renderLifeWheelSVG(state.lifeWheel, lwLabels);
+      }
+      const strong = e.target.parentElement.querySelector('strong');
+      if (strong) strong.textContent = `${state.lifeWheel[k]}/10`;
+    });
+
+    // Pro Features Event Bindings: Zen, Floating Music, Kanban Drag & Drop, Freeze, Leaderboard, Celebration
+    document.getElementById('btn-close-cel').addEventListener('click', () => closeModal('celebration-modal'));
+    document.getElementById('btn-enter-zen').addEventListener('click', () => { renderPomoUI(); openModal('zen-overlay'); });
+    document.getElementById('fd-open-zen').addEventListener('click', () => { renderPomoUI(); openModal('zen-overlay'); });
+    document.getElementById('btn-exit-zen').addEventListener('click', () => closeModal('zen-overlay'));
+    document.getElementById('zen-start-btn').addEventListener('click', startPausePomo);
+    document.getElementById('zen-reset-btn').addEventListener('click', () => finishPomoSession(false, true));
+    document.getElementById('btn-float-music').addEventListener('click', () => setFloatingMusic(!musicFloating));
+    document.getElementById('fd-toggle-timer').addEventListener('click', startPausePomo);
+    document.getElementById('fd-expand').addEventListener('click', () => document.getElementById('floating-dock').classList.toggle('expanded'));
+    document.getElementById('fd-close').addEventListener('click', () => setFloatingMusic(false));
+    document.getElementById('btn-toggle-kanban').addEventListener('click', () => { taskViewMode = taskViewMode === 'kanban' ? 'list' : 'kanban'; renderTasks(); });
+    document.getElementById('btn-refresh-leaderboard').addEventListener('click', () => renderLeaderboard(true));
+    document.getElementById('btn-use-freeze').addEventListener('click', () => {
+      const m = computeMetrics(), avail = Math.max(0, 1 + Math.floor(m.xp / 500) - (state.streakFreeze.usedDates || []).length);
+      const y = addDays(toLocalISO(), -1);
+      if (avail <= 0) return;
+      if (!state.streakFreeze.usedDates.includes(y)) {
+        state.streakFreeze.usedDates.push(y);
+        saveState(); renderGrowthView(); renderCoachAndStreak();
+        showToast(isAr() ? '❄️ تم حماية سلسلتك ليوم أمس!' : '❄️ Yesterday protected!');
+      } else showToast(isAr() ? 'أمس محمي بالفعل' : 'Already protected');
+    });
+    // HTML5 Drag & Drop for Kanban
+    let draggedTaskId = null;
+    document.getElementById('kanban-board').addEventListener('dragstart', (e) => {
+      const card = e.target.closest('[data-kb-drag]');
+      if (card) draggedTaskId = card.dataset.kbDrag;
+    });
+    document.querySelectorAll('.kanban-col').forEach((col) => {
+      col.addEventListener('dragover', (e) => { e.preventDefault(); col.classList.add('drag-over'); });
+      col.addEventListener('dragleave', () => col.classList.remove('drag-over'));
+      col.addEventListener('drop', (e) => {
+        e.preventDefault(); col.classList.remove('drag-over');
+        const targetStatus = col.dataset.kbCol;
+        const tk = state.tasks.find((x) => x.id === draggedTaskId);
+        if (tk && targetStatus) { tk.status = targetStatus; tk.done = targetStatus === 'done'; saveState(); checkLevelUp(); renderTasks(); }
+        draggedTaskId = null;
+      });
+    });
     document.getElementById('btn-set-pin').addEventListener('click', () => { const p = document.getElementById('set-pin-input').value.trim(); if (!/^\d{4}$/.test(p)) return; state.settings.pinHash = simpleHash(p); document.getElementById('set-pin-input').value = ''; document.getElementById('pin-status-text').textContent = t('pin_on'); saveState(); showToast('🔒'); });
     document.getElementById('btn-disable-pin').addEventListener('click', () => { state.settings.pinHash = null; document.getElementById('pin-status-text').textContent = t('pin_off'); saveState(); });
     document.getElementById('btn-lock-now').addEventListener('click', lockApp);
@@ -1717,7 +2140,10 @@
     document.getElementById('btn-close-cmd').addEventListener('click', () => closeModal('cmd-modal'));
     document.getElementById('cmd-input').addEventListener('input', (e) => renderCmdList(e.target.value));
     document.querySelectorAll('.modal-backdrop').forEach((bd) => bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.add('hidden'); }));
-    document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); renderCmdList(''); openModal('cmd-modal'); document.getElementById('cmd-input').focus(); } else if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop').forEach((bd) => bd.classList.add('hidden')); });
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); renderCmdList(''); openModal('cmd-modal'); document.getElementById('cmd-input').focus(); }
+      else if (e.key === 'Escape') { document.querySelectorAll('.modal-backdrop').forEach((bd) => bd.classList.add('hidden')); document.getElementById('zen-overlay').classList.add('hidden'); }
+    });
     window.addEventListener('resize', initBgParticles);
     // Automatic cloud sync on reconnect, tab focus, and page hide
     window.addEventListener('online', () => {

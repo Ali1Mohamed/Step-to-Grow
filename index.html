@@ -13,6 +13,27 @@
 <body>
   <!-- Dynamic Animated Background Canvas -->
   <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <canvas id="confetti-canvas" class="hidden" aria-hidden="true"></canvas>
+
+  <!-- Zen Focus Mode Fullscreen Overlay -->
+  <div class="zen-overlay hidden" id="zen-overlay" role="dialog" aria-modal="true" aria-label="Zen Focus Mode">
+    <button type="button" class="btn btn-ghost btn-sm zen-exit-btn" id="btn-exit-zen">✕ خروج من وضع التركيز (ESC)</button>
+    <div class="zen-center">
+      <div class="zen-tree" id="zen-tree">🌱</div>
+      <div class="zen-clock" id="zen-clock">25:00</div>
+      <div class="zen-task" id="zen-task">جلسة تركيز</div>
+      <div class="pomo-controls" style="margin-top:22px">
+        <button type="button" class="btn btn-primary btn-lg" id="zen-start-btn">ابدأ</button>
+        <button type="button" class="btn btn-soft btn-lg" id="zen-reset-btn">إعادة</button>
+      </div>
+      <div class="ambient-buttons" style="margin-top:20px;justify-content:center">
+        <button type="button" class="pill" data-ambient="off">🔇 إيقاف</button>
+        <button type="button" class="pill" data-ambient="rain">🌧 مطر</button>
+        <button type="button" class="pill" data-ambient="brown">🌊 ضوضاء دافئة</button>
+        <button type="button" class="pill" data-ambient="wind">🍃 هواء</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Auth Overlay (Login / Sign Up) -->
   <div class="auth-overlay hidden" id="auth-overlay" role="dialog" aria-modal="true" aria-label="Account login">
@@ -130,6 +151,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M16.2 7.8l2.9-2.9M18 12h4M16.2 16.2l2.9 2.9M12 18v4M4.9 19.1l2.9-2.9M2 12h4M4.9 4.9l2.9 2.9"></path></svg>
           <span data-i18n="nav_habits">العادات</span>
         </button>
+        <button class="nav-item" data-view="wellness">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"></path></svg>
+          <span data-i18n="nav_wellness">الصحة وعجلة الحياة</span>
+        </button>
         <button class="nav-item" data-view="pomodoro">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2.5"></path><path d="M9 2h6M12 2v3"></path></svg>
           <span data-i18n="nav_pomodoro">المذاكرة والموسيقى</span>
@@ -179,7 +204,7 @@
         <div class="topbar-title-block">
           <p class="greeting-line" id="dynamic-greeting"></p>
           <h2 id="page-title">نظرة عامة</h2>
-          <p class="subtitle" id="today-date"></p>
+          <p class="subtitle"><span id="today-date"></span> • <span class="word-year-badge" id="word-of-year-badge">✦ Grow</span></p>
         </div>
         <div class="topbar-actions">
           <button class="btn btn-ghost btn-sm" id="btn-install-pwa" style="display:none">📲 تثبيت</button>
@@ -196,6 +221,28 @@
 
       <!-- VIEW 1: OVERVIEW -->
       <section class="view active" id="view-overview">
+        <!-- Tell me your day (Smart Voice / Natural Input) -->
+        <div class="card tell-day-card">
+          <div class="card-header" style="margin-bottom:8px">
+            <h3 data-i18n="tell_day_title">🎙️ احكي لي يومك (جملة واحدة = تُسجَّل تلقائياً)</h3>
+            <span class="pill-soft" id="tell-day-feedback" style="display:none"></span>
+          </div>
+          <form class="tell-day-form" id="tell-day-form">
+            <input type="text" id="tell-day-input" data-i18n-ph="ph_tell_day" placeholder="مثلاً: صرفت 80 غداء / شربت 2 مية / تمرنت 30 دقيقة / 14:30 اجتماع" />
+            <button type="button" class="icon-btn mic-btn" id="btn-voice-capture" title="Voice input">🎤</button>
+            <button type="submit" class="btn btn-primary btn-sm" data-i18n="send_it">سجّل</button>
+          </form>
+        </div>
+
+        <!-- Day Rings Summary -->
+        <div class="card" id="ov-rings-card">
+          <div class="card-header" style="margin-bottom:6px">
+            <h3 data-i18n="day_rings_title">⭕ حلقات يومك</h3>
+            <span class="subtitle" id="ov-water-liters">0.0 L</span>
+          </div>
+          <div id="ov-day-rings"></div>
+        </div>
+
         <!-- Daily Quote, Score & Weekly Insight -->
         <div class="card quote-card">
           <div class="quote-body">
@@ -217,6 +264,18 @@
             <div class="subtitle" id="ov-advice-habit"></div>
           </div>
           <button class="btn btn-soft btn-sm" id="btn-add-suggested-habit" data-i18n="add_habit_quick">+ أضف العادة</button>
+        </div>
+
+        <!-- Smart Daily Coach (Golden Plan) -->
+        <div class="card coach-card" id="ov-coach-card">
+          <div class="card-header">
+            <h3>🧠 خطة اليوم الذهبية (Smart Coach)</h3>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="streak-badge" id="ov-streak-badge">🔥 0</span>
+              <span class="freeze-pill" id="ov-freeze-badge">❄️ 1</span>
+            </div>
+          </div>
+          <ul class="coach-list" id="ov-coach-list"></ul>
         </div>
 
         <div class="hero-strip">
@@ -514,9 +573,26 @@
               <button class="pill" data-filter="done" data-i18n="filter_done">مكتملة</button>
               <button class="pill" data-filter="high" data-i18n="filter_high">عالية فقط</button>
             </div>
-            <button class="btn btn-ghost btn-sm" id="btn-clear-done-tasks" data-i18n="clear_done">مسح المكتملة</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn btn-soft btn-sm" id="btn-toggle-kanban">🗂️ Kanban / قائمة</button>
+              <button class="btn btn-ghost btn-sm" id="btn-clear-done-tasks" data-i18n="clear_done">مسح المكتملة</button>
+            </div>
           </div>
           <div class="list-stack" id="tasks-list"></div>
+          <div class="kanban-board hidden" id="kanban-board">
+            <div class="kanban-col" data-kb-col="todo">
+              <div class="kanban-col-head"><span>⬜ للتنفيذ</span><span id="kb-count-todo">0</span></div>
+              <div class="kanban-drop" id="kb-col-todo"></div>
+            </div>
+            <div class="kanban-col" data-kb-col="doing">
+              <div class="kanban-col-head"><span>⚡ جاري الآن</span><span id="kb-count-doing">0</span></div>
+              <div class="kanban-drop" id="kb-col-doing"></div>
+            </div>
+            <div class="kanban-col" data-kb-col="done">
+              <div class="kanban-col-head"><span>✅ مكتمل</span><span id="kb-count-done">0</span></div>
+              <div class="kanban-drop" id="kb-col-done"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -553,6 +629,78 @@
         </div>
       </section>
 
+      <!-- VIEW 5B: HEALTH, SLEEP, SUPPLEMENTS & LIFE WHEEL -->
+      <section class="view" id="view-wellness">
+        <div class="grid-2">
+          <!-- Sport & Move -->
+          <div class="card">
+            <div class="card-header">
+              <h3 data-i18n="move_title">🏃 الرياضة والحركة الأسبوعية</h3>
+              <span class="tag-emerald" id="move-week-badge">0 / 150 min</span>
+            </div>
+            <div id="move-week-chart"></div>
+            <div class="mini-stats" style="margin:12px 0">
+              <div class="mini-stat"><span class="mini-stat-label" data-i18n="move_today_lbl">دقايق اليوم</span><strong id="move-today-min">0</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label" data-i18n="steps_today_lbl">خطوات اليوم</span><strong id="move-today-steps">0</strong></div>
+              <div class="mini-stat"><span class="mini-stat-label" data-i18n="move_streak_lbl">سلسلة أيام</span><strong id="move-streak-val">0</strong></div>
+            </div>
+            <div class="quick-amounts" style="margin-bottom:10px">
+              <button type="button" class="chip-btn" data-add-move="15">+15m</button>
+              <button type="button" class="chip-btn" data-add-move="30">+30m</button>
+              <button type="button" class="chip-btn" data-add-move="45">+45m</button>
+              <button type="button" class="chip-btn" data-add-move="60">+60m</button>
+            </div>
+            <form class="inline-form" id="steps-form" style="grid-template-columns:1fr auto;margin-bottom:0">
+              <input type="number" id="steps-input" min="0" step="100" placeholder="خطوات اليوم (مثلاً: 6500)" />
+              <button type="submit" class="btn btn-soft btn-sm" data-i18n="save">حفظ</button>
+            </form>
+          </div>
+
+          <!-- Sleep & Wind-Down -->
+          <div class="card">
+            <div class="card-header">
+              <h3 data-i18n="sleep_title">🌙 النوم والاستعداد للنوم</h3>
+              <span class="tag-emerald" id="sleep-duration-badge">9.0 h</span>
+            </div>
+            <div class="form-row-2" style="margin-bottom:12px">
+              <label class="field"><span>🌙 Bedtime</span><input type="time" id="sleep-bedtime" value="22:00" /></label>
+              <label class="field"><span>☀️ Wake up</span><input type="time" id="sleep-wakeup" value="07:00" /></label>
+            </div>
+            <div class="list-stack" style="margin-bottom:12px">
+              <label class="mod-toggle"><input type="checkbox" id="sleep-chk-bed" /><span data-i18n="sleep_chk_bed">في السرير قبل ميعاد النوم</span></label>
+              <label class="mod-toggle"><input type="checkbox" id="sleep-chk-phone" /><span data-i18n="sleep_chk_phone">الموبايل بعيد 30 دقيقة قبل النوم</span></label>
+            </div>
+            <h4 data-i18n="sleep_last7">آخر 7 ليالي</h4>
+            <div class="sleep-week-dots" id="sleep-week-dots"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Supplements -->
+          <div class="card">
+            <div class="card-header">
+              <h3 data-i18n="supps_title">💊 المكملات والفيتامينات</h3>
+              <span class="tag-emerald" id="supps-today-badge">0 / 0</span>
+            </div>
+            <form class="inline-form" id="supp-form" style="grid-template-columns:1.5fr 95px auto">
+              <input type="text" id="supp-name" placeholder="مثلاً: فيتامين D / أوميجا 3" required />
+              <input type="time" id="supp-time" value="12:00" />
+              <button type="submit" class="btn btn-primary btn-sm">+</button>
+            </form>
+            <div class="list-stack" id="supps-list"></div>
+          </div>
+
+          <!-- Life Wheel -->
+          <div class="card">
+            <div class="card-header">
+              <h3 data-i18n="life_wheel_title">🎯 عجلة الحياة (توازنك من 10)</h3>
+            </div>
+            <div id="life-wheel-svg-wrap" style="text-align:center"></div>
+            <div class="life-wheel-sliders" id="life-wheel-sliders"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- VIEW 6: POMODORO, MUSIC HUB & FOCUS FOREST -->
       <section class="view" id="view-pomodoro">
         <div class="pomo-layout">
@@ -584,6 +732,7 @@
               <button class="btn btn-primary btn-lg" id="pomo-start">ابدأ</button>
               <button class="btn btn-soft btn-lg" id="pomo-reset" data-i18n="reset_btn">إعادة</button>
               <button class="btn btn-ghost btn-lg" id="pomo-skip" data-i18n="skip_btn">تخطي</button>
+              <button class="btn btn-soft btn-lg" id="btn-enter-zen">🌅 وضع Zen</button>
             </div>
 
             <div class="pomo-audio-toggles">
@@ -598,7 +747,10 @@
             <div class="card">
               <div class="card-header">
                 <h3 data-i18n="music_hub_title">🎧 مشغّل الموسيقى (Spotify / YouTube / الكل)</h3>
-                <a class="link-btn" id="music-open-link" href="https://youtube.com/playlist?list=PLJEObnngeJJg" target="_blank" rel="noopener" data-i18n="yt_open">فتح خارجياً ↗</a>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <button type="button" class="btn btn-soft btn-sm" id="btn-float-music" title="Float player across pages">📌 عائم</button>
+                  <a class="link-btn" id="music-open-link" href="https://youtube.com/playlist?list=PLJEObnngeJJg" target="_blank" rel="noopener" data-i18n="yt_open">فتح خارجياً ↗</a>
+                </div>
               </div>
               <div class="filter-pills" id="music-platform-tabs" style="margin-bottom:10px">
                 <button class="pill active" data-music-plat="youtube">YouTube</button>
@@ -892,6 +1044,39 @@
           </div>
         </div>
 
+        <!-- Streak Freeze Shield -->
+        <div class="card freeze-card">
+          <div class="card-header">
+            <h3>❄️ درع حماية السلسلة (Streak Freeze)</h3>
+            <span class="tag-emerald" id="growth-freeze-count">1 درع متاح</span>
+          </div>
+          <p class="subtitle" id="growth-streak-info">تحصل تلقائياً على درع جديد كل 500 XP لحماية سلسلتك في أيام الطوارئ.</p>
+          <div class="topbar-actions" style="margin-top:10px">
+            <button type="button" class="btn btn-soft btn-sm" id="btn-use-freeze">🛡️ استخدام درع لحماية أمس</button>
+          </div>
+        </div>
+
+        <!-- Analytics Pro Charts -->
+        <div class="grid-2">
+          <div class="card">
+            <h3>📈 تطوّر تقييمك اليومي (آخر 30 يوم)</h3>
+            <div id="analytics-30d-chart"></div>
+          </div>
+          <div class="card">
+            <h3>🧠 علاقة مزاجك بإنتاجيتك</h3>
+            <div id="mood-productivity-chart"></div>
+          </div>
+        </div>
+
+        <!-- Live Leaderboard (Supabase) -->
+        <div class="card">
+          <div class="card-header">
+            <h3>🏆 ليدربورد الأصدقاء (Live Leaderboard)</h3>
+            <button type="button" class="btn btn-soft btn-sm" id="btn-refresh-leaderboard">🔄 تحديث الترتيب</button>
+          </div>
+          <div id="leaderboard-list" class="list-stack"></div>
+        </div>
+
         <!-- Annual Heatmap -->
         <div class="card">
           <div class="card-header">
@@ -1062,6 +1247,12 @@
           <label class="field"><span data-i18n="lbl_budget_alert">تنبيه الميزانية (%)</span><input type="number" id="set-alert-pct" min="50" max="100" value="80" /></label>
           <label class="field"><span data-i18n="lbl_water_target">هدف المية (كوبايات)</span><input type="number" id="set-water-target" min="1" max="20" value="8" /></label>
         </div>
+        <div class="form-row-3">
+          <label class="field"><span>كلمة السنة (Word)</span><input type="text" id="set-word-of-year" placeholder="Grow" /></label>
+          <label class="field"><span>حجم الكوب (ml)</span><input type="number" id="set-glass-ml" min="100" max="1000" step="50" value="250" /></label>
+          <label class="field"><span>هدف الحركة (د/أسبوع)</span><input type="number" id="set-move-goal" min="15" max="1000" step="15" value="150" /></label>
+        </div>
+        <label class="toggle-row"><input type="checkbox" id="set-confetti-enabled" checked /><span>🎉 تشغيل احتفالات Confetti عند الإنجازات</span></label>
         <button class="btn btn-primary btn-block" id="btn-save-settings" data-i18n="save_settings">حفظ الإعدادات</button>
 
         <hr class="divider" />
@@ -1141,12 +1332,39 @@
     </div>
   </div>
 
+  <!-- Celebration Popup Modal -->
+  <div class="modal-backdrop hidden" id="celebration-modal">
+    <div class="modal modal-sm celebration-card" role="dialog" aria-modal="true">
+      <div class="cel-icon" id="cel-icon">🎉</div>
+      <h3 id="cel-title">عاش يا بطل!</h3>
+      <p class="subtitle" id="cel-desc"></p>
+      <button type="button" class="btn btn-primary btn-block" id="btn-close-cel" style="margin-top:14px">يلا نكمّل! 🚀</button>
+    </div>
+  </div>
+
+  <!-- Persistent Floating Mini Player Dock -->
+  <div class="floating-dock hidden" id="floating-dock">
+    <div class="fd-mini-bar">
+      <span class="fd-title" id="fd-title">🎧 Study Music</span>
+      <span class="fd-timer" id="fd-timer">25:00</span>
+      <div class="fd-btns">
+        <button type="button" class="icon-btn" id="fd-toggle-timer" title="Start/Pause">▶</button>
+        <button type="button" class="icon-btn" id="fd-open-zen" title="Zen Mode">🌅</button>
+        <button type="button" class="icon-btn" id="fd-expand" title="Expand/Collapse">⤢</button>
+        <button type="button" class="icon-btn" id="fd-close" title="Close">✕</button>
+      </div>
+    </div>
+    <div class="fd-player-slot" id="fd-player-slot"></div>
+  </div>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="data.js"></script>
   <script src="auth.js"></script>
   <script src="cloud.js"></script>
+  <script src="pro.js"></script>
+  <script src="planner.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

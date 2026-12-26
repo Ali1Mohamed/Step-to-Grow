@@ -1837,3 +1837,305 @@ body::after {
 @media (max-width: 560px) {
   .wiz-grid, .modules-toggle-grid { grid-template-columns: 1fr; }
 }
+
+/* ============ V5 PRO FEATURES: CONFETTI, ZEN, KANBAN, COACH, FREEZE, LEADERBOARD, FLOATING DOCK ============ */
+#confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 800;
+}
+
+/* Smart Daily Coach */
+.coach-card {
+  background: linear-gradient(125deg, var(--surface) 40%, var(--primary-soft));
+  border-color: rgba(79, 70, 229, 0.28);
+}
+.coach-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.coach-list li {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.freeze-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  color: #0284c7;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+[data-theme="dark"] .freeze-pill,
+[data-theme="ocean"] .freeze-pill,
+[data-theme="amoled"] .freeze-pill { color: #7dd3fc; }
+
+/* Zen Focus Mode */
+.zen-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 700;
+  background: radial-gradient(circle at 50% 45%, var(--primary-soft), var(--bg) 72%);
+  backdrop-filter: blur(18px);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  animation: viewEnter 0.35s ease;
+}
+.zen-exit-btn {
+  position: fixed;
+  top: 20px;
+  inset-inline-end: 20px;
+}
+.zen-center { text-align: center; max-width: 520px; width: 100%; }
+.zen-tree { font-size: 4.5rem; line-height: 1.2; animation: swayTree 3s ease-in-out infinite alternate; }
+.zen-clock {
+  font-size: clamp(3.6rem, 11vw, 6.2rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 2px;
+  margin: 8px 0;
+  color: var(--text);
+  text-shadow: 0 8px 32px rgba(79, 70, 229, 0.25);
+}
+.zen-task { font-size: 1.15rem; color: var(--text-muted); font-weight: 600; }
+
+/* Celebration Popup */
+.celebration-card {
+  padding: 28px 24px;
+  text-align: center;
+  background: linear-gradient(155deg, var(--surface), var(--amber-soft));
+  border: 2px solid var(--amber);
+}
+.cel-icon { font-size: 3.4rem; margin-bottom: 6px; animation: popCheck 0.45s ease; }
+
+/* Kanban Drag & Drop Board */
+.kanban-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.kanban-col {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kanban-col.drag-over {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.kanban-col-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 800;
+  font-size: 0.88rem;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.kanban-drop { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.kb-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 11px;
+  cursor: grab;
+  box-shadow: var(--shadow);
+  transition: transform 0.14s, border-color 0.14s;
+}
+.kb-card:active { cursor: grabbing; transform: scale(0.98); }
+.kb-card:hover { border-color: var(--primary); }
+.kb-actions { display: flex; gap: 4px; margin-top: 6px; justify-content: flex-end; }
+
+/* Leaderboard */
+.lb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.lb-row.me { border-color: var(--primary); background: var(--primary-soft); }
+.lb-rank { font-size: 1.15rem; font-weight: 800; min-width: 34px; text-align: center; }
+
+/* Persistent Floating Mini Player Dock */
+.floating-dock {
+  position: fixed;
+  bottom: 18px;
+  inset-inline-start: 280px;
+  z-index: 120;
+  width: 330px;
+  max-width: calc(100vw - 24px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: slideUpFade 0.25s ease;
+}
+.fd-mini-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: linear-gradient(120deg, var(--surface), var(--primary-soft));
+}
+.fd-title { font-size: 0.8rem; font-weight: 700; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-timer { font-size: 0.86rem; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
+.fd-btns { display: flex; gap: 4px; }
+.fd-btns .icon-btn { width: 28px; height: 28px; font-size: 0.78rem; border-radius: 8px; }
+.fd-player-slot { display: none; padding: 8px; }
+.floating-dock.expanded .fd-player-slot { display: block; }
+.floating-dock .music-embed-wrap { min-height: 150px; height: 170px; aspect-ratio: auto; }
+
+@media (max-width: 920px) {
+  .kanban-board { grid-template-columns: 1fr; }
+  .floating-dock { inset-inline-start: 12px; bottom: 72px; width: calc(100vw - 24px); }
+}
+
+/* ============ V6 PLANNER 2027 UPGRADES: VOICE, RINGS, MOVE, SLEEP, SUPPS, LIFE WHEEL ============ */
+.word-year-badge {
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.tell-day-card {
+  background: linear-gradient(125deg, var(--surface) 40%, var(--teal-soft));
+  border-color: rgba(13, 148, 136, 0.35);
+}
+.tell-day-form {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+}
+.mic-btn.listening {
+  background: var(--rose-soft) !important;
+  color: var(--rose) !important;
+  border-color: var(--rose) !important;
+  animation: pulseRing 1.2s ease-out infinite;
+}
+
+.day-rings-row {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 6px 0;
+}
+.day-ring-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+/* Sport & Move 7-day bar chart */
+.move-bars-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  align-items: end;
+  height: 110px;
+  padding: 10px 4px 0;
+}
+.move-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.move-bar-track {
+  width: 100%;
+  max-width: 28px;
+  flex: 1;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+.move-bar-fill {
+  width: 100%;
+  background: linear-gradient(180deg, var(--teal), var(--emerald));
+  border-radius: 999px;
+  transition: height 0.4s ease;
+}
+
+/* Sleep 7-night dots */
+.sleep-week-dots {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+.sleep-dot {
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.sleep-dot.good {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 800;
+}
+
+/* Life Wheel */
+.life-wheel-svg {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  display: block;
+  margin: 0 auto 10px;
+}
+.life-wheel-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+.lw-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.lw-slider-head { display: flex; justify-content: space-between; }
+
+@media (max-width: 520px) {
+  .life-wheel-sliders { grid-template-columns: 1fr; }
+}
