@@ -136,7 +136,8 @@ window.STG_CLOUD = (() => {
         .eq('user_id', userId)
         .maybeSingle();
       if (error) {
-        setStatus('error', 'Sync error');
+        console.error('[STG Cloud] pullState error:', error);
+        setStatus('error', error.message || 'Sync error');
         return { ok: false, error: error.message };
       }
       setStatus('synced', 'Synced');
@@ -159,7 +160,8 @@ window.STG_CLOUD = (() => {
           { onConflict: 'user_id' }
         );
       if (error) {
-        setStatus('error', 'Sync error');
+        console.error('[STG Cloud] pushState error:', error);
+        setStatus('error', error.message || 'Sync error');
         return { ok: false, error: error.message };
       }
       setStatus('synced', 'Synced');

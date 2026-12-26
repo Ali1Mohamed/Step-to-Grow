@@ -389,7 +389,12 @@
     if (!lbl || !dot) return;
     if (status === 'synced') { lbl.textContent = isAr() ? '☁️ متزامن سحابياً' : '☁️ Cloud Synced'; dot.style.background = 'var(--emerald)'; }
     else if (status === 'syncing') { lbl.textContent = isAr() ? '⏳ جاري المزامنة...' : '⏳ Syncing...'; dot.style.background = 'var(--amber)'; }
-    else if (status === 'error') { lbl.textContent = isAr() ? '⚠️ خطأ مزامنة (اضغط)' : '⚠️ Sync error (retry)'; dot.style.background = 'var(--rose)'; }
+    else if (status === 'error') {
+      lbl.textContent = isAr() ? '⚠️ خطأ مزامنة (اضغط)' : '⚠️ Sync error (retry)';
+      dot.style.background = 'var(--rose)';
+      const pill = document.getElementById('btn-sync-now');
+      if (pill && text) pill.title = text;
+    }
     else { lbl.textContent = text || t('saved_local'); dot.style.background = 'var(--teal)'; }
   }
   if (CLOUD) CLOUD.onStatus(updateSyncPill);
@@ -1676,7 +1681,8 @@
     document.getElementById('btn-sync-now').addEventListener('click', async () => {
       if (!CLOUD || !currentCloudUser) { showToast(isAr() ? 'محفوظ محلياً على جهازك' : 'Saved locally'); return; }
       const pushed = await CLOUD.pushStateNow(currentCloudUser.id, state);
-      showToast(pushed.ok ? (isAr() ? '☁️ تمت المزامنة بنجاح!' : '☁️ Synced!') : (isAr() ? '⚠️ تعذّرت المزامنة — تأكد من جدول SQL' : '⚠️ Sync failed'));
+      if (pushed.ok) showToast(isAr() ? '☁️ تمت المزامنة بنجاح!' : '☁️ Synced!');
+      else showToast(`⚠️ ${pushed.error || (isAr() ? 'تعذّرت المزامنة' : 'Sync failed')}`);
     });
     document.getElementById('btn-close-wizard').addEventListener('click', () => { state.wizardCompleted = true; saveState(); closeModal('wizard-overlay'); });
     document.getElementById('wiz-btn-prev').addEventListener('click', () => { captureWizardInputs(); if (wizState.step > 1) { wizState.step--; renderWizardStep(); } });
