@@ -1,0 +1,194 @@
+/* Supabase Cloud Sync Module for Step to Grow (Qadam / قَدَم)
+ * Uses the public Publishable key + Row Level Security (RLS) so each user
+ * can ONLY read and write their own row in public.user_states.
+ */
+window.STG_CLOUD = (() => {
+  'use strict';
+
+  const SUPABASE_URL = 'https://nuwfpuloxtygxhhccrkn.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_vhjEcHCKbOXJUarXz-u8jQ_ZjheiaYp';
+  const TABLE = 'user_states';
+
+  let client = null;
+  let pushTimer = null;
+  let statusCb = null;
+
+  function setStatus(status, label) {
+    if (typeof statusCb === 'function') statusCb(status, label);
+  }
+
+  function onStatus(cb) {
+    statusCb = cb;
+  }
+
+  function getClient() {
+    if (client) return client;
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') return null;
+    try {
+      client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: false,
+        },
+      });
+      return client;
+    } catch {
+      return null;
+    }
+  }
+
+  function isAvailable() {
+    return Boolean(getClient());
+  }
+
+  function toAuthEmail(usernameOrEmail) {
+    const raw = String(usernameOrEmail || '').trim().toLowerCase();
+    if (raw.includes('@')) return raw;
+    return `${raw.replace(/[^a-z0-9_.-]/g, '')}@steptogrow.app`;
+  }
+
+  function formatDisplayUser(user) {
+    if (!user) return null;
+    const email = user.email || '';
+    const isPseudo = email.endsWith('@steptogrow.app');
+    const username = (user.user_metadata && user.user_metadata.username)
+      || (isPseudo ? email.replace('@steptogrow.app', '') : email.split('@')[0]);
+    const displayName = (user.user_metadata && user.user_metadata.display_name) || username;
+    return { id: user.id, username, displayName, email, isCloud: true };
+  }
+
+  async function getSessionUser() {
+    const sb = getClient();
+    if (!sb) return null;
+    try {
+      const { data, error } = await sb.auth.getSession();
+      if (error || !data || !data.session || !data.session.user) return null;
+      return formatDisplayUser(data.session.user);
+    } catch {
+      return null;
+    }
+  }
+
+  async function signUp(usernameOrEmail, password, displayName = '') {
+    const sb = getClient();
+    if (!sb) return { ok: false, offline: true, errorAr: 'لا يوجد اتصال بالسحابة حالياً', errorEn: 'Cloud unavailable' };
+    const cleanInput = String(usernameOrEmail || '').trim().toLowerCase();
+    if (cleanInput.length < 3) return { ok: false, errorAr: 'اسم المستخدم لازم يكون 3 حروف على الأقل', errorEn: 'Username must be at least 3 characters' };
+    if (!password || password.length < 6) return { ok: false, errorAr: 'كلمة المرور في السحابة لازم تكون 6 أحرف على الأقل', errorEn: 'Cloud password must be at least 6 characters' };
+
+    const email = toAuthEmail(cleanInput);
+    const username = cleanInput.includes('@') ? cleanInput.split('@')[0] : cleanInput;
+    try {
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password,
+        options: { data: { username, display_name: (displayName || username).trim() } },
+      });
+      if (error) {
+        return { ok: false, errorAr: error.message, errorEn: error.message };
+      }
+      if (!data.session && data.user) {
+        return {
+          ok: false,
+          needsConfirm: true,
+          errorAr: 'تم إنشاء الحساب! من لوحة Supabase اذهب إلى Authentication → Email وأغلق Confirm email (أو أكّد بريدك الإلكتروني).',
+          errorEn: 'Account created! Disable "Confirm email" in Supabase Auth settings (or confirm your email) to log in immediately.',
+        };
+      }
+      return { ok: true, user: formatDisplayUser(data.user) };
+    } catch (e) {
+      return { ok: false, offline: true, errorAr: 'تعذّر الاتصال بـ Supabase — تأكد من الإنترنت', errorEn: 'Could not reach Supabase' };
+    }
+  }
+
+  async function login(usernameOrEmail, password) {
+    const sb = getClient();
+    if (!sb) return { ok: false, offline: true, errorAr: 'لا يوجد اتصال بالسحابة حالياً', errorEn: 'Cloud unavailable' };
+    const email = toAuthEmail(usernameOrEmail);
+    try {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        return { ok: false, errorAr: error.message, errorEn: error.message };
+      }
+      return { ok: true, user: formatDisplayUser(data.user) };
+    } catch {
+      return { ok: false, offline: true, errorAr: 'تعذّر الاتصال بـ Supabase', errorEn: 'Could not reach Supabase' };
+    }
+  }
+
+  async function logout() {
+    clearTimeout(pushTimer);
+    const sb = getClient();
+    if (sb) {
+      try { await sb.auth.signOut(); } catch { /* ignore */ }
+    }
+  }
+
+  async function pullState(userId) {
+    const sb = getClient();
+    if (!sb || !userId) return { ok: false };
+    setStatus('syncing', 'Syncing...');
+    try {
+      const { data, error } = await sb
+        .from(TABLE)
+        .select('data, updated_at')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error) {
+        setStatus('error', 'Sync error');
+        return { ok: false, error: error.message };
+      }
+      setStatus('synced', 'Synced');
+      return { ok: true, state: data ? data.data : null, updatedAt: data ? data.updated_at : null };
+    } catch {
+      setStatus('offline', 'Offline');
+      return { ok: false, offline: true };
+    }
+  }
+
+  async function pushStateNow(userId, stateObj) {
+    const sb = getClient();
+    if (!sb || !userId || !stateObj) return { ok: false };
+    setStatus('syncing', 'Syncing...');
+    try {
+      const { error } = await sb
+        .from(TABLE)
+        .upsert(
+          { user_id: userId, data: stateObj, updated_at: new Date().toISOString() },
+          { onConflict: 'user_id' }
+        );
+      if (error) {
+        setStatus('error', 'Sync error');
+        return { ok: false, error: error.message };
+      }
+      setStatus('synced', 'Synced');
+      return { ok: true };
+    } catch {
+      setStatus('offline', 'Offline');
+      return { ok: false, offline: true };
+    }
+  }
+
+  function schedulePush(userId, getStateFn) {
+    if (!userId || !isAvailable()) return;
+    clearTimeout(pushTimer);
+    setStatus('syncing', 'Pending...');
+    pushTimer = setTimeout(() => {
+      pushStateNow(userId, getStateFn());
+    }, 1100);
+  }
+
+  return {
+    SUPABASE_URL,
+    isAvailable,
+    onStatus,
+    getSessionUser,
+    signUp,
+    login,
+    logout,
+    pullState,
+    pushStateNow,
+    schedulePush,
+  };
+})();

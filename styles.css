@@ -1648,3 +1648,192 @@ body::after {
   .card { break-inside: avoid; box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
   body { background: #ffffff !important; color: #0f172a !important; }
 }
+
+/* ============ V4: AUTH, WIZARD, DAILY ARCHIVE, SCORE, ADVICE & BRAIN DUMP ============ */
+.auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  background: radial-gradient(circle at 20% 20%, rgba(79, 70, 229, 0.28), transparent 45%),
+              radial-gradient(circle at 80% 80%, rgba(13, 148, 136, 0.25), transparent 45%),
+              var(--bg);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.auth-card {
+  width: 100%;
+  max-width: 410px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 28px 24px;
+  box-shadow: var(--shadow-lg);
+  animation: modalPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.auth-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.auth-brand h2 { font-size: 1.35rem; font-weight: 800; line-height: 1.2; }
+.auth-tabs { margin-bottom: 14px; display: grid; grid-template-columns: 1fr 1fr; }
+.auth-tabs .pill { text-align: center; }
+.auth-note { font-size: 0.76rem; color: var(--text-muted); text-align: center; margin-top: 14px; line-height: 1.5; }
+
+.account-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+/* 10-Question Wizard */
+.wizard-modal { max-width: 560px; }
+.wizard-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.wiz-question { font-size: 1.08rem; font-weight: 800; margin-bottom: 6px; }
+.wiz-hint { font-size: 0.83rem; color: var(--text-muted); margin-bottom: 12px; }
+.wiz-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.wiz-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.86rem;
+  text-align: start;
+  transition: all 0.15s;
+}
+.wiz-choice:hover { border-color: var(--primary); }
+.wiz-choice.selected { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+
+/* Score chip, Insight & Advice strip */
+.score-chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--emerald);
+  background: var(--emerald-soft);
+  color: var(--emerald);
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.score-chip:hover { transform: scale(1.04); }
+.insight-line { font-size: 0.82rem; color: var(--teal); font-weight: 700; margin-top: 6px; }
+.advice-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: linear-gradient(115deg, var(--surface) 45%, var(--teal-soft));
+  border-color: rgba(13, 148, 136, 0.35);
+}
+
+/* Per-dhikr Tasbeeh Pills */
+.tasbeeh-per-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.dhikr-mini-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.dhikr-mini-pill.active { background: var(--teal-soft); border-color: var(--teal); color: var(--teal); }
+
+/* Modular Sidebar Toggle Grid */
+.modules-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mod-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Day-by-Day Archive */
+.hist-score-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(125deg, var(--surface-2), var(--primary-soft));
+  border: 1px solid var(--border);
+  margin-top: 8px;
+}
+.hist-score-circle {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 4px solid var(--emerald);
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--emerald);
+  flex-shrink: 0;
+}
+.hist-day-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  width: 100%;
+  text-align: start;
+}
+.hist-day-row:hover, .hist-day-row.active { border-color: var(--primary); background: var(--primary-soft); }
+.hist-detail-block {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  margin-bottom: 9px;
+  font-size: 0.86rem;
+}
+.hist-detail-block h4 { font-size: 0.86rem; margin-bottom: 4px; color: var(--primary); }
+
+@media (max-width: 560px) {
+  .wiz-grid, .modules-toggle-grid { grid-template-columns: 1fr; }
+}

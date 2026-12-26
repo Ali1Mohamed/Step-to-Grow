@@ -1,9 +1,9 @@
 (() => {
   'use strict';
 
-  const DATA = window.STG_DATA || { EGYPT_GOVS: [], COUNTRIES: [], QUOTES: [], LANG_META: [], EXTRA_LANGS: {}, ACHIEVEMENTS: [] };
-  const STORAGE_KEY = 'yawmi_dashboard_v2';
-  const LEGACY_KEY = 'yawmi_dashboard_v1';
+  const DATA = window.STG_DATA || { EGYPT_GOVS: [], COUNTRIES: [], QUOTES: [], LANG_META: [], EXTRA_LANGS: {}, ACHIEVEMENTS: [], TASBEEH_DEFAULTS: [], WIZARD_HABITS: [], DAILY_ADVICE: {} };
+  const AUTH = window.STG_AUTH;
+  const CLOUD = window.STG_CLOUD;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
   const RING_CIRCUMFERENCE = 2 * Math.PI * 106;
@@ -16,10 +16,19 @@
       doc_title: 'Step to Grow — قَدَم', brand_sub: 'قَدَم • Qadam',
       nav_overview: 'نظرة عامة', nav_prayer: 'الصلاة والورد', nav_tasks: 'المهام',
       nav_schedule: 'جدول اليوم', nav_habits: 'العادات', nav_pomodoro: 'المذاكرة والموسيقى',
-      nav_expenses: 'المصاريف والتوفير', nav_growth: 'الإنجازات والتحديات', nav_journal: 'المفكرة والعدّادات',
-      mob_home: 'الرئيسية', mob_prayer: 'الصلاة', mob_tasks: 'المهام', mob_study: 'مذاكرة', mob_exp: 'مصاريف', mob_growth: 'إنجاز',
+      nav_expenses: 'المصاريف والتوفير', nav_growth: 'الإنجازات والتحديات', nav_journal: 'المفكرة والعدّادات', nav_history: 'السجل اليومي',
+      mob_home: 'الرئيسية', mob_prayer: 'الصلاة', mob_tasks: 'المهام', mob_study: 'مذاكرة', mob_exp: 'مصاريف', mob_growth: 'إنجاز', mob_history: 'السجل',
+      auth_login: 'تسجيل دخول', auth_signup: 'حساب جديد', auth_username: 'اسم المستخدم أو البريد', auth_password: 'كلمة المرور (6 أحرف+)',
+      auth_logout: 'خروج', auth_local_note: '© Step to Grow • قَدَم',
+      wiz_title: '✨ خصّص Step to Grow على مقاسك', wiz_prev: 'السابق', wiz_next: 'التالي', wiz_finish: 'ابدأ رحلتي 🚀',
+      btn_close_day: '🌙 قفل اليوم', add_habit_quick: '+ أضف العادة',
+      brain_dump_title: '💡 صندوق الأفكار العابرة (Brain Dump)', ph_dump: 'ارمي أي فكرة بسرعة قبل ما تنساها...',
+      tasbeeh_dhikr_total: 'إجمالي هذا الذكر:', ph_custom_dhikr: 'أضف ذكراً مخصصاً...',
+      history_day_title: '📆 السجل اليومي (يوم بيوم)', history_recent_days: 'آخر الأيام المسجلة',
+      modules_title: 'الأقسام الظاهرة في القائمة', rerun_wizard: '✨ إعادة معالج التخصيص (10 أسئلة)',
+      closeout_title: '🌙 ملخص وقفل اليوم',
       saved_local: 'محفوظ محلياً', btn_themes: '🎨 الثيمات', btn_quick_expense: '+ مصروف سريع',
-      demo_load: 'بيانات تجريبية', demo_reload: 'بيانات تجريبية',
+      demo_load: '', demo_reload: '',
       daily_quote: '✨ نصيحة واقتباس اليوم', next_prayer: 'الصلاة القادمة', btn_track_prayers: 'تتبع الصلوات ←',
       water_title: '💧 شرب المية اليوم', cups: 'كوبايات',
       kpi_tasks: 'مهام اليوم', kpi_worship_habits: 'الصلوات والعادات', kpi_today_exp: 'مصروف اليوم', kpi_savings_left: 'المتبقي للتحويش',
@@ -99,8 +108,17 @@
       doc_title: 'Step to Grow — Qadam', brand_sub: 'Qadam • قَدَم',
       nav_overview: 'Overview', nav_prayer: 'Prayer & Adhkar', nav_tasks: 'Tasks',
       nav_schedule: 'Day Schedule', nav_habits: 'Habits', nav_pomodoro: 'Study & Music',
-      nav_expenses: 'Budget & Savings', nav_growth: 'Growth & Badges', nav_journal: 'Journal & Timers',
-      mob_home: 'Home', mob_prayer: 'Prayer', mob_tasks: 'Tasks', mob_study: 'Study', mob_exp: 'Budget', mob_growth: 'Growth',
+      nav_expenses: 'Budget & Savings', nav_growth: 'Growth & Badges', nav_journal: 'Journal & Timers', nav_history: 'Daily Archive',
+      mob_home: 'Home', mob_prayer: 'Prayer', mob_tasks: 'Tasks', mob_study: 'Study', mob_exp: 'Budget', mob_growth: 'Growth', mob_history: 'Archive',
+      auth_login: 'Log In', auth_signup: 'Sign Up', auth_username: 'Username or Email', auth_password: 'Password (6+ chars)',
+      auth_logout: 'Log out', auth_local_note: '© Step to Grow • Qadam',
+      wiz_title: '✨ Personalize Step to Grow', wiz_prev: 'Back', wiz_next: 'Next', wiz_finish: 'Start My Journey 🚀',
+      btn_close_day: '🌙 Close Day', add_habit_quick: '+ Add Habit',
+      brain_dump_title: '💡 Quick Brain Dump', ph_dump: 'Drop a quick thought before you forget...',
+      tasbeeh_dhikr_total: 'This dhikr total:', ph_custom_dhikr: 'Add custom dhikr...',
+      history_day_title: '📆 Day-by-Day Activity Archive', history_recent_days: 'Recent Logged Days',
+      modules_title: 'Visible Sidebar Modules', rerun_wizard: '✨ Re-run 10-Question Wizard',
+      closeout_title: '🌙 End-of-Day Closeout',
       saved_local: 'Saved locally', btn_themes: '🎨 Themes', btn_quick_expense: '+ Quick Expense',
       demo_load: 'Demo Data', demo_reload: 'Demo Data',
       daily_quote: '✨ Daily Quote & Tip', next_prayer: 'Next Prayer', btn_track_prayers: 'Track Prayers →',
@@ -232,7 +250,7 @@
   function catLabel(id) { return t('cats')[id] || id; }
   function getCategory(id) { const c = CATEGORIES.find((x) => x.id === id) || CATEGORIES[7]; return { ...c, label: catLabel(c.id) }; }
   function viewTitle(v) {
-    const map = { overview: 'nav_overview', prayer: 'nav_prayer', tasks: 'nav_tasks', schedule: 'nav_schedule', habits: 'nav_habits', pomodoro: 'nav_pomodoro', expenses: 'nav_expenses', growth: 'nav_growth', journal: 'nav_journal' };
+    const map = { overview: 'nav_overview', prayer: 'nav_prayer', tasks: 'nav_tasks', schedule: 'nav_schedule', habits: 'nav_habits', pomodoro: 'nav_pomodoro', expenses: 'nav_expenses', growth: 'nav_growth', journal: 'nav_journal', history: 'nav_history' };
     return t(map[v] || 'nav_overview');
   }
 
@@ -253,6 +271,7 @@
   function defaultState() {
     return {
       alexandriaDefaultApplied: true,
+      wizardCompleted: false,
       settings: {
         userName: '',
         lang: 'ar',
@@ -263,6 +282,7 @@
         alertThreshold: 80,
         waterTarget: 8,
         pinHash: null,
+        modules: { prayer: true, tasks: true, schedule: true, habits: true, pomodoro: true, expenses: true, growth: true, journal: true, history: true },
         pomo: { focus: 25, short: 5, long: 15, sound: true, strictForest: true },
         music: {
           platform: 'youtube',
@@ -274,9 +294,14 @@
       },
       prayerCache: { date: null, cityKey: '', timings: null, hijri: '' },
       prayerLogs: {}, quran: { targetDaily: 20, totalPages: 0, byDate: {} },
-      tasbeeh: { count: 0, target: 33, total: 0, phrase: 'سبحان الله' },
+      tasbeeh: {
+        activeId: 't_subhan',
+        phrases: (DATA.TASBEEH_DEFAULTS || []).map((x) => ({ ...x })),
+        byDate: {}, // { 'YYYY-MM-DD': { t_subhan: 12, ... } }
+        totals: {}, // { t_subhan: 45, ... }
+      },
       adhkarLogs: {}, waterLogs: {},
-      tasks: [], habits: [],
+      tasks: [], habits: [], brainDump: [], closedDays: {},
       schedule: {}, // { 'YYYY-MM-DD': { '6': 'text', ... } }
       subjects: [{ id: 's_gen', name: 'مذاكرة عامة' }],
       studyLogs: [], forest: [], // [{ date, emoji, minutes, withered }]
@@ -287,9 +312,13 @@
     };
   }
 
+  function activeStorageKey() {
+    if (currentCloudUser) return `stg_cloud_${currentCloudUser.id}`;
+    return AUTH ? AUTH.getActiveStorageKey() : 'yawmi_dashboard_v2';
+  }
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+      const raw = localStorage.getItem(activeStorageKey());
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       const base = defaultState();
@@ -297,17 +326,31 @@
         ...base, ...parsed,
         settings: {
           ...base.settings, ...(parsed.settings || {}),
+          modules: { ...base.settings.modules, ...((parsed.settings && parsed.settings.modules) || {}) },
           pomo: { ...base.settings.pomo, ...((parsed.settings && parsed.settings.pomo) || {}) },
           music: { ...base.settings.music, ...((parsed.settings && parsed.settings.music) || {}) },
           prayer: { ...base.settings.prayer, ...((parsed.settings && parsed.settings.prayer) || {}) },
         },
         prayerCache: { ...base.prayerCache, ...(parsed.prayerCache || {}) },
         quran: { ...base.quran, ...(parsed.quran || {}), byDate: { ...((parsed.quran && parsed.quran.byDate) || {}) } },
-        tasbeeh: { ...base.tasbeeh, ...(parsed.tasbeeh || {}) },
+        tasbeeh: {
+          ...base.tasbeeh,
+          ...(parsed.tasbeeh || {}),
+          phrases: (parsed.tasbeeh && Array.isArray(parsed.tasbeeh.phrases) && parsed.tasbeeh.phrases.length)
+            ? parsed.tasbeeh.phrases
+            : base.tasbeeh.phrases,
+          byDate: { ...((parsed.tasbeeh && parsed.tasbeeh.byDate) || {}) },
+          totals: { ...((parsed.tasbeeh && parsed.tasbeeh.totals) || {}) },
+        },
         monthlyPlan: { ...base.monthlyPlan, ...(parsed.monthlyPlan || {}) },
         pomoStats: { ...base.pomoStats, ...(parsed.pomoStats || {}), byDate: { ...((parsed.pomoStats && parsed.pomoStats.byDate) || {}) } },
+        brainDump: Array.isArray(parsed.brainDump) ? parsed.brainDump : [],
+        closedDays: { ...(parsed.closedDays || {}) },
       };
-      // Migrate old yt playlist setting smoothly
+      // Migrate legacy single tasbeeh counter cleanly
+      if (parsed.tasbeeh && typeof parsed.tasbeeh.total === 'number' && !parsed.tasbeeh.totals) {
+        merged.tasbeeh.totals.t_subhan = parsed.tasbeeh.total;
+      }
       if (parsed.settings && parsed.settings.yt && parsed.settings.yt.playlistId && !parsed.settings.music) {
         merged.settings.music.url = `https://youtube.com/playlist?list=${parsed.settings.yt.playlistId}`;
         merged.settings.music.autoPlay = parsed.settings.yt.autoPlay !== false;
@@ -332,11 +375,29 @@
   let lastAlertedPrayerKey = null;
   let pinBuffer = '';
   let currentJournalMood = '🙂';
+  let historySelectedDate = toLocalISO();
+  let authTab = 'login';
+  let lastSuggestedHabit = null;
+  let currentCloudUser = null;
   let quoteIndex = new Date().getDate() % Math.max(1, DATA.QUOTES.length);
 
   const pomo = { mode: 'focus', running: false, remainingSec: state.settings.pomo.focus * 60, endAt: null, timerId: null };
 
-  function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function updateSyncPill(status, text) {
+    const lbl = document.getElementById('sync-status-label');
+    const dot = document.getElementById('sync-status-dot');
+    if (!lbl || !dot) return;
+    if (status === 'synced') { lbl.textContent = isAr() ? '☁️ متزامن سحابياً' : '☁️ Cloud Synced'; dot.style.background = 'var(--emerald)'; }
+    else if (status === 'syncing') { lbl.textContent = isAr() ? '⏳ جاري المزامنة...' : '⏳ Syncing...'; dot.style.background = 'var(--amber)'; }
+    else if (status === 'error') { lbl.textContent = isAr() ? '⚠️ خطأ مزامنة (اضغط)' : '⚠️ Sync error (retry)'; dot.style.background = 'var(--rose)'; }
+    else { lbl.textContent = text || t('saved_local'); dot.style.background = 'var(--teal)'; }
+  }
+  if (CLOUD) CLOUD.onStatus(updateSyncPill);
+
+  function saveState() {
+    localStorage.setItem(activeStorageKey(), JSON.stringify(state));
+    if (CLOUD && currentCloudUser) CLOUD.schedulePush(currentCloudUser.id, () => state);
+  }
   function money(v) { const n = Number(v) || 0; return `${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: Number.isInteger(n) ? 0 : 2 })} ${state.settings.currency}`; }
   function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.add('hidden'), 2800); }
 
@@ -658,7 +719,7 @@
     Object.entries(state.quran.byDate || {}).forEach(([dt, p]) => { if (p > 0) addScore(dt, 2); });
     const journalCount = Object.keys(state.journal || {}).length;
     Object.keys(state.journal || {}).forEach((dt) => addScore(dt, 1));
-    const tasbeehTotal = Number(state.tasbeeh.total) || 0;
+    const tasbeehTotal = Object.values(state.tasbeeh.totals || {}).reduce((s, v) => s + (Number(v) || 0), 0);
     const hasBudgetPlan = (Number(state.monthlyPlan.income) || 0) > 0 || state.savingsGoals.length > 0;
     const challengesCount = (state.challenges || []).length;
     const activeDays = Object.keys(dayScores).length;
@@ -793,6 +854,218 @@
   }
   function computeHabitStreak(h) { const lg = h.logs || {}, td = toLocalISO(); let s = 0, c = lg[td] ? td : addDays(td, -1); while (lg[c]) { s++; c = addDays(c, -1); } return s; }
 
+  // ---------- Daily Score (/100), Smart Advice & Weekly Comparison ----------
+  function computeDailyScore(iso = toLocalISO()) {
+    const mods = state.settings.modules || {};
+    const parts = [];
+    const pLog = state.prayerLogs[iso] || {};
+    const prayersDone = PRAYER_KEYS.filter((k) => pLog[k]).length;
+    if (mods.prayer !== false) parts.push({ key: 'prayer', score: prayersDone / 5, weight: 25 });
+    const dayTasks = state.tasks.filter((tk) => tk.due === iso);
+    const tasksDone = dayTasks.filter((tk) => tk.done).length;
+    if (mods.tasks !== false) parts.push({ key: 'tasks', score: dayTasks.length ? tasksDone / dayTasks.length : 0.5, weight: 20 });
+    const habitsTotal = state.habits.length;
+    const habitsDone = state.habits.filter((h) => h.logs && h.logs[iso]).length;
+    if (mods.habits !== false) parts.push({ key: 'habits', score: habitsTotal ? habitsDone / habitsTotal : 0.5, weight: 20 });
+    const studyMin = (state.studyLogs || []).filter((l) => l.date === iso).reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+    if (mods.pomodoro !== false) parts.push({ key: 'study', score: Math.min(1, studyMin / 50), weight: 15 });
+    const waterDone = state.waterLogs[iso] || 0;
+    const waterTarget = Math.max(1, Number(state.settings.waterTarget) || 8);
+    parts.push({ key: 'water', score: Math.min(1, waterDone / waterTarget), weight: 10 });
+    const hasJournal = Boolean(state.journal[iso] && (state.journal[iso].win || state.journal[iso].tomorrow));
+    if (mods.journal !== false) parts.push({ key: 'journal', score: hasJournal ? 1 : 0, weight: 10 });
+    const wSum = parts.reduce((s, p) => s + p.weight, 0) || 1;
+    const total = Math.round(parts.reduce((s, p) => s + p.score * p.weight, 0) / wSum * 100);
+    const sortedWeak = [...parts].sort((a, b) => a.score - b.score);
+    const dayExp = state.expenses.filter((e) => e.date === iso).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const st = getBudgetStats(iso.slice(0, 7));
+    let adviceKey = 'greatDay';
+    if (total < 85) {
+      if (st.plan.spendBudget > 0 && dayExp > st.dailySafe * 1.4 && dayExp > 0) adviceKey = 'spendingHigh';
+      else if (sortedWeak[0]) {
+        const map = { prayer: 'prayerLow', study: 'studyLow', water: 'waterLow', tasks: 'tasksLow', habits: 'habitsLow' };
+        adviceKey = map[sortedWeak[0].key] || 'greatDay';
+      }
+    }
+    const adv = (DATA.DAILY_ADVICE && DATA.DAILY_ADVICE[adviceKey]) || { ar: '', en: '', habitAr: '', habitEn: '' };
+    return {
+      total, prayersDone, tasksDone, tasksTotal: dayTasks.length,
+      habitsDone, habitsTotal, studyMin, waterDone, waterTarget, hasJournal, dayExp,
+      advice: isAr() ? adv.ar : adv.en,
+      suggestedHabit: isAr() ? adv.habitAr : adv.habitEn,
+      suggestedHabitTitle: (isAr() ? adv.habitAr : adv.habitEn).replace(/^[^:]+:\s*/, '').trim(),
+    };
+  }
+  function getWeeklyInsightText() {
+    const td = toLocalISO(); let cur = 0, prev = 0;
+    for (let i = 0; i < 7; i++) { cur += computeDailyScore(addDays(td, -i)).total; prev += computeDailyScore(addDays(td, -7 - i)).total; }
+    cur = Math.round(cur / 7); prev = Math.round(prev / 7);
+    if (prev === 0 && cur === 0) return '';
+    const diff = cur - prev;
+    if (diff > 0) return isAr() ? `📈 أسبوعك الحالي أفضل بـ +${diff}% عن الأسبوع الماضي (${cur} مقابل ${prev})` : `📈 This week is +${diff}% better than last week (${cur} vs ${prev})`;
+    if (diff < 0) return isAr() ? `💡 أسبوعك أقل بـ ${Math.abs(diff)}% عن الأسبوع الماضي — خطوة صغيرة النهارده تعوضها!` : `💡 ${Math.abs(diff)}% below last week — one small step today catches up!`;
+    return isAr() ? `⚖️ أسبوعك ثابت عند معدل ${cur}/100` : `⚖️ Steady weekly score: ${cur}/100`;
+  }
+
+  // ---------- Per-Dhikr Tasbeeh Helpers ----------
+  function getActiveDhikrObj() {
+    const list = state.tasbeeh.phrases || [];
+    return list.find((p) => p.id === state.tasbeeh.activeId) || list[0] || { id: 't_subhan', text: 'سبحان الله', target: 33 };
+  }
+  function getDhikrTodayCount(id, iso = toLocalISO()) {
+    return (state.tasbeeh.byDate[iso] && state.tasbeeh.byDate[iso][id]) || 0;
+  }
+  function renderTasbeehUI() {
+    const td = toLocalISO(), list = state.tasbeeh.phrases || [], active = getActiveDhikrObj();
+    state.tasbeeh.activeId = active.id;
+    const sel = document.getElementById('tasbeeh-phrase');
+    sel.innerHTML = list.map((p) => `<option value="${esc(p.id)}">${esc(p.text)}</option>`).join('');
+    sel.value = active.id;
+    document.getElementById('tasbeeh-dhikr-pills').innerHTML = list.map((p) => {
+      const c = getDhikrTodayCount(p.id, td), short = p.text.split(' ').slice(0, 2).join(' ');
+      return `<button type="button" class="dhikr-mini-pill ${p.id === active.id ? 'active' : ''}" data-pick-dhikr="${esc(p.id)}">${esc(short)} ${c}${p.target > 0 ? '/' + p.target : ''}</button>`;
+    }).join('');
+    const todayCount = getDhikrTodayCount(active.id, td);
+    const thisLifetime = (state.tasbeeh.totals && state.tasbeeh.totals[active.id]) || 0;
+    const allLifetime = Object.values(state.tasbeeh.totals || {}).reduce((s, v) => s + (Number(v) || 0), 0);
+    document.getElementById('tasbeeh-count').textContent = todayCount;
+    document.getElementById('tasbeeh-target-label').textContent = active.target > 0 ? `${t('target_lbl')} ${active.target}` : t('open_target');
+    document.getElementById('tasbeeh-dhikr-lifetime').textContent = thisLifetime;
+    document.getElementById('tasbeeh-total').textContent = allLifetime;
+  }
+
+  // ---------- Modular Sidebar Visibility ----------
+  function applyModuleVisibility() {
+    const mods = state.settings.modules || {};
+    document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
+      const v = btn.dataset.view; if (v === 'overview' || v === 'history') return;
+      btn.classList.toggle('hidden', mods[v] === false);
+    });
+  }
+  function renderModuleToggles() {
+    const keys = [['prayer', 'nav_prayer'], ['tasks', 'nav_tasks'], ['schedule', 'nav_schedule'], ['habits', 'nav_habits'], ['pomodoro', 'nav_pomodoro'], ['expenses', 'nav_expenses'], ['growth', 'nav_growth'], ['journal', 'nav_journal']];
+    const mods = state.settings.modules || {};
+    document.getElementById('modules-toggle-grid').innerHTML = keys.map(([k, lbl]) => `<label class="mod-toggle"><input type="checkbox" data-mod-toggle="${k}" ${mods[k] !== false ? 'checked' : ''} /><span>${t(lbl)}</span></label>`).join('');
+  }
+
+  // ---------- Day-by-Day Activity Archive View ----------
+  function renderHistoryView() {
+    const dt = historySelectedDate || toLocalISO();
+    document.getElementById('history-date-picker').value = dt;
+    const sc = computeDailyScore(dt);
+    const closedTag = state.closedDays && state.closedDays[dt] ? ` • ${isAr() ? 'مقفول ✓' : 'Closed ✓'}` : '';
+    document.getElementById('history-score-card').innerHTML = `
+      <div class="hist-score-banner">
+        <div class="hist-score-circle">${sc.total}</div>
+        <div style="flex:1;min-width:200px"><strong>${dt}${closedTag}</strong><div class="subtitle" style="margin:3px 0">${esc(sc.advice)}</div><small style="color:var(--teal);font-weight:700">${esc(sc.suggestedHabit)}</small></div>
+      </div>`;
+    const daySet = new Set(), today = toLocalISO();
+    for (let i = 0; i < 14; i++) daySet.add(addDays(today, -i));
+    [state.prayerLogs, state.waterLogs, state.quran.byDate, state.journal, state.tasbeeh.byDate].forEach((obj) => Object.keys(obj || {}).forEach((k) => daySet.add(k)));
+    state.expenses.forEach((e) => e.date && daySet.add(e.date));
+    const daysSorted = [...daySet].filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort((a, b) => b.localeCompare(a)).slice(0, 21);
+    document.getElementById('history-days-list').innerHTML = daysSorted.map((iso) => {
+      const ds = computeDailyScore(iso);
+      return `<button type="button" class="hist-day-row ${iso === dt ? 'active' : ''}" data-pick-hist-day="${iso}"><span><strong>${iso === today ? `${t('today_word')} (${iso})` : iso}</strong></span><span class="tag-emerald">${ds.total}/100</span></button>`;
+    }).join('');
+    document.getElementById('history-detail-title').textContent = isAr() ? `تفاصيل يوم ${dt}` : `Snapshot: ${dt}`;
+    const pLog = state.prayerLogs[dt] || {}, pList = PRAYER_KEYS.filter((k) => pLog[k]).map((k) => prayerLabel(k)).join('، ') || '—';
+    const dayTasks = state.tasks.filter((x) => x.due === dt);
+    const habitsDone = state.habits.filter((h) => h.logs && h.logs[dt]).map((h) => `${h.emoji || '⭐'} ${h.name}`).join('، ') || '—';
+    const qPages = (state.quran.byDate && state.quran.byDate[dt]) || 0;
+    const tObj = (state.tasbeeh.byDate && state.tasbeeh.byDate[dt]) || {};
+    const tLines = Object.entries(tObj).filter(([, v]) => v > 0).map(([id, v]) => { const p = (state.tasbeeh.phrases || []).find((x) => x.id === id); return `${p ? p.text : id}: ${v}`; }).join(' • ') || '—';
+    const dayExps = state.expenses.filter((e) => e.date === dt), dayExpTotal = dayExps.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const dayStudy = (state.studyLogs || []).filter((l) => l.date === dt).reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+    const j = state.journal[dt];
+    document.getElementById('history-day-details').innerHTML = `
+      <div class="hist-detail-block"><h4>🕌 ${t('nav_prayer')} (${sc.prayersDone}/5)</h4><div>${esc(pList)}</div></div>
+      <div class="hist-detail-block"><h4>📖 ${t('quran_title')} & 📿 ${t('tasbeeh_title')}</h4><div>${qPages} ${t('pages_today')} • ${esc(tLines)}</div></div>
+      <div class="hist-detail-block"><h4>✓ ${t('nav_tasks')} (${sc.tasksDone}/${sc.tasksTotal})</h4><div>${dayTasks.map((tk) => `${tk.done ? '✅' : '⬜'} ${esc(tk.title)}`).join('<br>') || '—'}</div></div>
+      <div class="hist-detail-block"><h4>✦ ${t('nav_habits')} (${sc.habitsDone}/${sc.habitsTotal})</h4><div>${esc(habitsDone)}</div></div>
+      <div class="hist-detail-block"><h4>💧 ${t('water_title')} & ⏱ ${t('nav_pomodoro')}</h4><div>${sc.waterDone}/${sc.waterTarget} ${t('cups')} • ${dayStudy} ${t('min_s')}</div></div>
+      <div class="hist-detail-block"><h4>💰 ${t('nav_expenses')} (${money(dayExpTotal)})</h4><div>${dayExps.map((e) => `${esc(getCategory(e.category).emoji)} ${money(e.amount)} ${e.note ? `— ${esc(e.note)}` : ''}`).join('<br>') || '—'}</div></div>
+      <div class="hist-detail-block"><h4>📝 ${t('journal_title')}</h4><div>${j ? `${esc(j.mood || '')} ${esc(j.win || '')} ${j.tomorrow ? `<br>→ ${esc(j.tomorrow)}` : ''}` : '—'}</div></div>`;
+  }
+
+  // ---------- End-of-Day Closeout Modal ----------
+  function openCloseoutModal() {
+    const td = toLocalISO(), sc = computeDailyScore(td);
+    const unfinished = state.tasks.filter((tk) => !tk.done && (!tk.due || tk.due <= td));
+    document.getElementById('closeout-body').innerHTML = `
+      <div class="hist-score-banner" style="margin-top:0">
+        <div class="hist-score-circle">${sc.total}</div>
+        <div style="flex:1"><strong>${isAr() ? `تقييم يومك: ${sc.total} / 100` : `Today’s Score: ${sc.total} / 100`}</strong><p class="subtitle" style="margin-top:4px">${esc(sc.advice)}</p><p style="font-size:0.84rem;color:var(--teal);font-weight:700;margin-top:4px">${esc(sc.suggestedHabit)}</p></div>
+      </div>
+      <div class="hist-detail-block"><div>🕌 ${sc.prayersDone}/5 • ✓ ${sc.tasksDone}/${sc.tasksTotal} • ✦ ${sc.habitsDone}/${sc.habitsTotal} • 💧 ${sc.waterDone}/${sc.waterTarget} • ⏱ ${sc.studyMin}${t('min_s')} • 💰 ${money(sc.dayExp)}</div></div>
+      ${unfinished.length ? `<button type="button" class="btn btn-soft btn-block" id="btn-rollover-tasks">${isAr() ? `نقل ${unfinished.length} مهمة غير منجزة إلى الغد` : `Move ${unfinished.length} unfinished tasks to tomorrow`}</button>` : ''}
+      <button type="button" class="btn btn-primary btn-block" id="btn-confirm-close-day">${isAr() ? '✅ اعتماد وقفل اليوم في السجل' : '✅ Confirm & Archive Today'}</button>`;
+    const rb = document.getElementById('btn-rollover-tasks');
+    if (rb) rb.onclick = () => { const tmr = addDays(td, 1); unfinished.forEach((tk) => { tk.due = tmr; }); saveState(); renderAll(); showToast('✓'); rb.disabled = true; };
+    document.getElementById('btn-confirm-close-day').onclick = () => { state.closedDays[td] = { score: sc.total, closedAt: Date.now() }; saveState(); closeModal('closeout-modal'); renderAll(); showToast(isAr() ? '🌙 تم حفظ يومك في السجل اليومي' : '🌙 Day archived!'); };
+    openModal('closeout-modal');
+  }
+
+  // ---------- 10-Question Personalization Wizard ----------
+  const wizState = { step: 1, answers: {} };
+  function openWizard() {
+    wizState.step = 1;
+    wizState.answers = {
+      name: state.settings.userName || (currentCloudUser ? currentCloudUser.displayName : (AUTH && AUTH.getCurrentUser() ? AUTH.getCurrentUser().displayName : '')),
+      goal: 'balance', role: 'both', usePrayer: state.settings.modules.prayer !== false,
+      countryCode: state.settings.countryCode || 'EG', govCity: state.settings.prayer.city || 'Alexandria',
+      useExpenses: state.settings.modules.expenses !== false, income: state.monthlyPlan.income || 0, savingsPct: state.monthlyPlan.savingsValue || 20,
+      pomoPreset: `${state.settings.pomo.focus}/${state.settings.pomo.short}`, habits: [0, 1, 2],
+      waterTarget: state.settings.waterTarget || 8, quranTarget: state.quran.targetDaily || 20,
+      lang: L(), theme: state.settings.theme || 'dark', bgMode: state.settings.bgMode || 'fireflies',
+    };
+    renderWizardStep(); openModal('wizard-overlay');
+  }
+  function renderWizardStep() {
+    const s = wizState.step, a = wizState.answers, ar = a.lang === 'ar';
+    document.getElementById('wiz-step-counter').textContent = `${s} / 10`;
+    document.getElementById('wiz-progress-bar').style.width = `${s * 10}%`;
+    document.getElementById('wiz-btn-prev').disabled = s === 1;
+    document.getElementById('wiz-btn-next').textContent = s === 10 ? t('wiz_finish') : t('wiz_next');
+    const body = document.getElementById('wiz-body');
+    if (s === 1) body.innerHTML = `<div class="wiz-question">${ar ? '1. تحب نناديك بإيه؟' : '1. What should we call you?'}</div><p class="wiz-hint">${ar ? 'هيظهر في التحية وبطاقة إنجازك.' : 'Shown in greeting & award card.'}</p><input type="text" id="wz-name" value="${esc(a.name)}" placeholder="${ar ? 'اسمك' : 'Your name'}" />`;
+    else if (s === 2) { const opts = [['study', '📚', ar ? 'مذاكرة وتفوّق' : 'Study'], ['work', '💼', ar ? 'إنتاجية الشغل' : 'Work'], ['worship', '🕌', ar ? 'التزام ديني' : 'Worship'], ['money', '💰', ar ? 'توفير وميزانية' : 'Savings'], ['balance', '⚖️', ar ? 'توازن شامل' : 'Full Balance']]; body.innerHTML = `<div class="wiz-question">${ar ? '2. إيه هدفك الأساسي حالياً؟' : '2. Main goal right now?'}</div><div class="wiz-grid">${opts.map(([v, ic, lb]) => `<button type="button" class="wiz-choice ${a.goal === v ? 'selected' : ''}" data-wz-goal="${v}"><span>${ic}</span><span>${lb}</span></button>`).join('')}</div>`; }
+    else if (s === 3) { const opts = [['student', '🎓', ar ? 'طالب' : 'Student'], ['employee', '🏢', ar ? 'موظف' : 'Employee'], ['freelancer', '💻', ar ? 'فريلانسر' : 'Freelancer'], ['both', '🔥', ar ? 'طالب وبشتغل' : 'Both']]; body.innerHTML = `<div class="wiz-question">${ar ? '3. طبيعة يومك إيه؟' : '3. Daily routine?'}</div><div class="wiz-grid">${opts.map(([v, ic, lb]) => `<button type="button" class="wiz-choice ${a.role === v ? 'selected' : ''}" data-wz-role="${v}"><span>${ic}</span><span>${lb}</span></button>`).join('')}</div>`; }
+    else if (s === 4) body.innerHTML = `<div class="wiz-question">${ar ? '4. عايز تفعّل قسم الصلاة والقرآن والأذكار؟' : '4. Enable Prayer, Quran & Adhkar?'}</div><div class="wiz-grid"><button type="button" class="wiz-choice ${a.usePrayer ? 'selected' : ''}" data-wz-prayer="1">🕌 ${ar ? 'أيوة، مهم ليّا' : 'Yes'}</button><button type="button" class="wiz-choice ${!a.usePrayer ? 'selected' : ''}" data-wz-prayer="0">🚫 ${ar ? 'لا، أخفيه' : 'Hide it'}</button></div>`;
+    else if (s === 5) { const cOpts = DATA.COUNTRIES.map((c) => `<option value="${c.code}" ${c.code === a.countryCode ? 'selected' : ''}>${ar ? c.ar : c.en} (${c.curCode})</option>`).join(''), gOpts = DATA.EGYPT_GOVS.map((g) => `<option value="${esc(g.city)}" ${g.city === a.govCity ? 'selected' : ''}>${ar ? g.ar : g.en}</option>`).join(''); body.innerHTML = `<div class="wiz-question">${ar ? '5. بلدك ومحافظتك؟' : '5. Country & city?'}</div><label class="field" style="margin-bottom:10px"><span>${ar ? 'الدولة' : 'Country'}</span><select id="wz-country">${cOpts}</select></label><label class="field" id="wz-gov-wrap" style="${a.countryCode === 'EG' ? '' : 'display:none'}"><span>${ar ? 'المحافظة' : 'Governorate'}</span><select id="wz-gov">${gOpts}</select></label>`; document.getElementById('wz-country').onchange = (e) => { a.countryCode = e.target.value; document.getElementById('wz-gov-wrap').style.display = a.countryCode === 'EG' ? '' : 'none'; }; document.getElementById('wz-gov').onchange = (e) => { a.govCity = e.target.value; }; }
+    else if (s === 6) body.innerHTML = `<div class="wiz-question">${ar ? '6. خطتك المالية الشهرية؟' : '6. Monthly budget?'}</div><label class="toggle-row" style="margin-bottom:10px"><input type="checkbox" id="wz-use-exp" ${a.useExpenses ? 'checked' : ''} /><span>${ar ? 'تفعيل قسم المصاريف والتوفير' : 'Enable Expenses & Savings'}</span></label><div class="form-row-2"><label class="field"><span>${ar ? 'الدخل الشهري' : 'Income'}</span><input type="number" id="wz-income" min="0" value="${a.income || ''}" /></label><label class="field"><span>${ar ? 'هدف التحويش (%)' : 'Savings (%)'}</span><input type="number" id="wz-save-pct" min="0" max="80" value="${a.savingsPct}" /></label></div>`;
+    else if (s === 7) { const opts = [['25/5', '⏱', '25 / 5 min'], ['50/10', '🔥', '50 / 10 min'], ['15/3', '⚡', '15 / 3 min'], ['45/15', '🎯', '45 / 15 min']]; body.innerHTML = `<div class="wiz-question">${ar ? '7. مدة التركيز المفضلة؟' : '7. Focus duration?'}</div><div class="wiz-grid">${opts.map(([v, ic, lb]) => `<button type="button" class="wiz-choice ${a.pomoPreset === v ? 'selected' : ''}" data-wz-pomo="${v}"><span>${ic}</span><span>${lb}</span></button>`).join('')}</div>`; }
+    else if (s === 8) body.innerHTML = `<div class="wiz-question">${ar ? '8. اختار العادات اللي تحب تبدأ بيها:' : '8. Pick starter habits:'}</div><div class="wiz-grid">${DATA.WIZARD_HABITS.map((h, i) => `<button type="button" class="wiz-choice ${a.habits.includes(i) ? 'selected' : ''}" data-wz-habit="${i}"><span>${h.emoji}</span><span>${ar ? h.ar : h.en}</span></button>`).join('')}</div>`;
+    else if (s === 9) body.innerHTML = `<div class="wiz-question">${ar ? '9. أهدافك اليومية في المية والقرآن؟' : '9. Daily water & Quran goals?'}</div><div class="form-row-2"><label class="field"><span>${ar ? 'كوبايات المية' : 'Water cups'}</span><input type="number" id="wz-water" min="1" max="20" value="${a.waterTarget}" /></label><label class="field"><span>${ar ? 'صفحات القرآن' : 'Quran pages'}</span><input type="number" id="wz-quran" min="1" max="100" value="${a.quranTarget}" /></label></div>`;
+    else if (s === 10) { body.innerHTML = `<div class="wiz-question">${ar ? '10. اختار اللغة والثيم والخلفية' : '10. Language, theme & background'}</div><div class="form-row-2" style="margin-bottom:10px"><label class="field"><span>Language</span><select id="wz-lang">${DATA.LANG_META.map((l) => `<option value="${l.code}" ${l.code === a.lang ? 'selected' : ''}>${l.label}</option>`).join('')}</select></label><label class="field"><span>${ar ? 'الخلفية' : 'Background'}</span><select id="wz-bg"><option value="fireflies" ${a.bgMode === 'fireflies' ? 'selected' : ''}>✨ Fireflies</option><option value="stars" ${a.bgMode === 'stars' ? 'selected' : ''}>🌌 Stars</option><option value="constellation" ${a.bgMode === 'constellation' ? 'selected' : ''}>🕸 Constellation</option><option value="bubbles" ${a.bgMode === 'bubbles' ? 'selected' : ''}>🫧 Bubbles</option><option value="rain" ${a.bgMode === 'rain' ? 'selected' : ''}>🌧 Rain</option><option value="none" ${a.bgMode === 'none' ? 'selected' : ''}>Off</option></select></label></div><div class="theme-picker-grid">${THEMES.map((th) => `<button type="button" class="theme-option ${a.theme === th.id ? 'active' : ''}" data-wz-theme="${th.id}"><div class="theme-swatch">${th.colors.map((c) => `<span style="background:${c}"></span>`).join('')}</div><span>${t('themes')[th.id]}</span></button>`).join('')}</div>`; document.getElementById('wz-lang').onchange = (e) => { a.lang = e.target.value; }; document.getElementById('wz-bg').onchange = (e) => { a.bgMode = e.target.value; }; }
+  }
+  function captureWizardInputs() {
+    const s = wizState.step, a = wizState.answers;
+    if (s === 1 && document.getElementById('wz-name')) a.name = document.getElementById('wz-name').value.trim();
+    if (s === 5 && document.getElementById('wz-country')) { a.countryCode = document.getElementById('wz-country').value; if (a.countryCode === 'EG' && document.getElementById('wz-gov')) a.govCity = document.getElementById('wz-gov').value; }
+    if (s === 6 && document.getElementById('wz-use-exp')) { a.useExpenses = document.getElementById('wz-use-exp').checked; a.income = Number(document.getElementById('wz-income').value) || 0; a.savingsPct = Number(document.getElementById('wz-save-pct').value) || 20; }
+    if (s === 9 && document.getElementById('wz-water')) { a.waterTarget = Math.min(20, Math.max(1, Number(document.getElementById('wz-water').value) || 8)); a.quranTarget = Math.min(100, Math.max(1, Number(document.getElementById('wz-quran').value) || 20)); }
+    if (s === 10 && document.getElementById('wz-lang')) { a.lang = document.getElementById('wz-lang').value; a.bgMode = document.getElementById('wz-bg').value; }
+  }
+  function finishWizard() {
+    captureWizardInputs(); const a = wizState.answers;
+    state.settings.userName = a.name || state.settings.userName;
+    state.settings.lang = a.lang || 'ar'; state.settings.theme = a.theme || 'dark'; state.settings.bgMode = a.bgMode || 'fireflies';
+    state.settings.waterTarget = a.waterTarget || 8; state.quran.targetDaily = a.quranTarget || 20;
+    state.settings.modules.prayer = Boolean(a.usePrayer); state.settings.modules.expenses = Boolean(a.useExpenses);
+    const [f, sh] = (a.pomoPreset || '25/5').split('/').map(Number); state.settings.pomo.focus = f || 25; state.settings.pomo.short = sh || 5; pomo.remainingSec = state.settings.pomo.focus * 60;
+    applyCountrySelection(a.countryCode || 'EG', false); if (a.countryCode === 'EG' && a.govCity) state.settings.prayer.city = a.govCity;
+    if (a.income > 0) { state.monthlyPlan.income = a.income; state.monthlyPlan.savingsMode = 'percent'; state.monthlyPlan.savingsValue = a.savingsPct; }
+    (a.habits || []).forEach((idx) => { const h = DATA.WIZARD_HABITS[idx]; if (!h) return; const nm = isAr() ? h.ar : h.en; if (!state.habits.some((x) => x.name === nm)) state.habits.push({ id: uid(), emoji: h.emoji, name: nm, logs: {} }); });
+    state.wizardCompleted = true; saveState(); setBgMode(state.settings.bgMode); closeModal('wizard-overlay'); fetchPrayerTimes(true); renderAll();
+    showToast(isAr() ? '✨ تم تخصيص حسابك بنجاح!' : '✨ Workspace personalized!');
+  }
+
+  // ---------- Brain Dump ----------
+  function renderBrainDump() {
+    document.getElementById('dump-list').innerHTML = (state.brainDump || []).map((item) => `<div class="task-row"><div class="task-body"><div class="task-title">💡 ${esc(item.text)}</div></div><button type="button" class="btn btn-soft btn-sm" data-dump-to-task="${esc(item.id)}">→ ✓</button><button type="button" class="row-del" data-del-dump="${esc(item.id)}">🗑</button></div>`).join('') || `<div class="empty-state" style="padding:8px">—</div>`;
+  }
+
   // ---------- Views Rendering ----------
   function applyTheme(id) { state.settings.theme = THEMES.some((x) => x.id === id) ? id : 'dark'; document.documentElement.setAttribute('data-theme', state.settings.theme); renderThemeSelectors(); }
   function renderThemeSelectors() {
@@ -810,6 +1083,8 @@
   }
   function renderHeader() {
     const now = new Date(), m = computeMetrics();
+    const u = currentCloudUser || (AUTH ? AUTH.getCurrentUser() : null);
+    document.getElementById('sidebar-user-label').textContent = u ? `👤 ${u.displayName || u.username}` : '👤 —';
     document.getElementById('dynamic-greeting').textContent = getDynamicGreeting();
     document.getElementById('page-title').textContent = viewTitle(currentView);
     document.getElementById('today-date').textContent = `${t('days')[now.getDay()]}${isAr() ? '، ' : ', '}${now.getDate()} ${t('months')[now.getMonth()]} ${now.getFullYear()}`;
@@ -819,6 +1094,7 @@
     document.getElementById('badge-prayer').textContent = `${PRAYER_KEYS.filter((k) => pl[k]).length}/5`;
     document.getElementById('badge-level').textContent = `L${m.level}`;
     document.getElementById('ov-level-chip').textContent = `${m.rankIcon} Level ${m.level} • ${m.xp} XP`;
+    applyModuleVisibility();
   }
   function renderQuote() {
     const q = DATA.QUOTES[quoteIndex % Math.max(1, DATA.QUOTES.length)];
@@ -849,7 +1125,15 @@
   }
   function renderOverview() {
     renderQuote(); renderPrayerCountdownTick();
-    const today = toLocalISO(), wt = Math.max(1, Number(state.settings.waterTarget) || 8), wc = state.waterLogs[today] || 0;
+    const today = toLocalISO();
+    const sc = computeDailyScore(today);
+    document.getElementById('ov-score-chip').textContent = `⭐ ${sc.total}/100`;
+    document.getElementById('ov-weekly-insight').textContent = getWeeklyInsightText();
+    document.getElementById('ov-advice-text').textContent = sc.advice;
+    document.getElementById('ov-advice-habit').textContent = sc.suggestedHabit;
+    lastSuggestedHabit = sc.suggestedHabitTitle;
+    renderBrainDump();
+    const wt = Math.max(1, Number(state.settings.waterTarget) || 8), wc = state.waterLogs[today] || 0;
     document.getElementById('ov-water-label').textContent = `${wc} / ${wt} ${t('cups')}`;
     document.getElementById('ov-water-cups').innerHTML = Array.from({ length: wt }, (_, i) => `<button class="water-cup ${i < wc ? 'filled' : ''}" data-set-water="${i + 1}">${i < wc ? '💧' : ''}</button>`).join('');
     const cs = document.getElementById('ov-countdowns-strip'), scd = [...state.countdowns].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
@@ -893,9 +1177,7 @@
     document.getElementById('quran-today-pages').textContent = qt; document.getElementById('quran-daily-target').textContent = qtg; document.getElementById('quran-target-input').value = qtg;
     document.getElementById('quran-today-bar').style.width = `${Math.min(100, (qt / qtg) * 100)}%`; document.getElementById('quran-total-pages').textContent = qtot;
     document.getElementById('quran-khatmah-badge').textContent = `${Math.min(100, Math.round((qtot / QURAN_TOTAL_PAGES) * 100))}% ${t('khatmah_pct')}`;
-    document.getElementById('tasbeeh-phrase').value = state.tasbeeh.phrase; document.getElementById('tasbeeh-count').textContent = state.tasbeeh.count;
-    document.getElementById('tasbeeh-target-label').textContent = state.tasbeeh.target > 0 ? `${t('target_lbl')} ${state.tasbeeh.target}` : t('open_target');
-    document.getElementById('tasbeeh-total').textContent = state.tasbeeh.total;
+    renderTasbeehUI();
     const al = state.adhkarLogs[today] || {};
     document.querySelectorAll('#adhkar-tabs .pill').forEach((b) => b.classList.toggle('active', b.dataset.adhkarTab === adhkarTab));
     document.getElementById('adhkar-list').innerHTML = ADHKAR_DATA[adhkarTab].map((it) => { const c = al[it.id] || 0, done = c >= it.target; return `<div class="dhikr-row ${done ? 'done' : ''}" data-tap-dhikr="${it.id}" data-target="${it.target}"><div class="dhikr-text">${esc(it.text)}</div><div class="dhikr-badge">${done ? '✓' : `${c}/${it.target}`}</div></div>`; }).join('');
@@ -1076,6 +1358,7 @@
     else if (currentView === 'expenses') renderExpenses();
     else if (currentView === 'growth') renderGrowthView();
     else if (currentView === 'journal') renderJournalView();
+    else if (currentView === 'history') renderHistoryView();
   }
 
   // ---------- Modals, Commands, PIN, Demo ----------
@@ -1093,6 +1376,8 @@
       { label: `💰 ${t('nav_expenses')}`, run: () => switchView('expenses') },
       { label: `🏆 ${t('nav_growth')}`, run: () => switchView('growth') },
       { label: `📝 ${t('nav_journal')}`, run: () => switchView('journal') },
+      { label: `📆 ${t('nav_history')}`, run: () => switchView('history') },
+      { label: `🌙 ${t('btn_close_day')}`, run: () => openCloseoutModal() },
       { label: `⚙️ ${t('settings_title')}`, run: () => openSettingsModal() },
     ];
   }
@@ -1105,7 +1390,7 @@
     document.getElementById('set-water-target').value = state.settings.waterTarget;
     document.getElementById('pin-status-text').textContent = state.settings.pinHash ? t('pin_on') : t('pin_off');
     document.querySelectorAll('#bg-mode-pills [data-bg-mode]').forEach((b) => b.classList.toggle('active', b.dataset.bgMode === (state.settings.bgMode || 'fireflies')));
-    populateCountries(); renderThemeSelectors(); openModal('settings-modal');
+    populateCountries(); renderThemeSelectors(); renderModuleToggles(); openModal('settings-modal');
   }
   function lockApp() { if (!state.settings.pinHash) { showToast('🔒'); return; } pinBuffer = ''; updatePinDots(); document.getElementById('pin-error').classList.add('hidden'); document.getElementById('pin-overlay').classList.remove('hidden'); }
   function updatePinDots() { document.querySelectorAll('#pin-dots span').forEach((d, i) => d.classList.toggle('filled', i < pinBuffer.length)); }
@@ -1115,27 +1400,53 @@
     updatePinDots();
     if (pinBuffer.length === 4) { if (simpleHash(pinBuffer) === state.settings.pinHash) { document.getElementById('pin-overlay').classList.add('hidden'); pinBuffer = ''; } else { document.getElementById('pin-error').classList.remove('hidden'); pinBuffer = ''; setTimeout(updatePinDots, 180); } }
   }
-  function loadDemoData() {
-    if ((state.tasks.length + state.expenses.length) > 0 && !confirm(isAr() ? 'استبدال البيانات الحالية ببيانات تجريبية؟' : 'Load demo data?')) return;
-    const td = toLocalISO(), y1 = addDays(td, -1), y2 = addDays(td, -2), y3 = addDays(td, -3);
-    state.settings.userName = state.settings.userName || (isAr() ? 'صديق Step to Grow' : 'Achiever');
-    state.monthlyPlan = { income: 12000, savingsMode: 'percent', savingsValue: 20 };
-    state.prayerLogs = { [td]: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true }, [y1]: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true }, [y2]: { Fajr: true, Dhuhr: true, Asr: true } };
-    state.quran.totalPages = 148; state.quran.byDate[td] = 20; state.waterLogs[td] = 6; state.tasbeeh.total = 133;
-    state.tasks = [{ id: uid(), title: isAr() ? 'مراجعة أهداف الأسبوع' : 'Review weekly goals', priority: 'high', due: td, tag: 'growth', done: true }, { id: uid(), title: isAr() ? 'جلسة مذاكرة مركّزة' : 'Deep study session', priority: 'high', due: td, tag: 'study', done: false }];
-    state.habits = [{ id: uid(), emoji: '💧', name: isAr() ? 'شرب 2 لتر ميه' : '2L Water', logs: { [td]: true, [y1]: true, [y2]: true, [y3]: true } }, { id: uid(), emoji: '📚', name: isAr() ? 'قراءة 20 دقيقة' : 'Read 20m', logs: { [td]: true, [y1]: true, [y3]: true } }];
-    state.studyLogs = [{ date: td, subjectId: 's_gen', minutes: 75 }, { date: y1, subjectId: 's_gen', minutes: 50 }];
-    state.forest = [{ date: td, emoji: '🌳', minutes: 25 }, { date: td, emoji: '🌲', minutes: 25 }, { date: y1, emoji: '🌴', minutes: 25 }, { date: y2, emoji: '🌸', minutes: 25 }];
-    state.expenses = [{ id: uid(), amount: 180, category: 'food', note: 'Lunch', date: td }, { id: uid(), amount: 90, category: 'transport', note: 'Commute', date: td }, { id: uid(), amount: 650, category: 'edu', note: 'Course', date: y1 }];
-    state.recurringBills = [{ id: uid(), name: isAr() ? 'إنترنت منزلي' : 'Internet', amount: 320, day: 1, category: 'bills', paidMonths: [] }, { id: uid(), name: isAr() ? 'جيم' : 'Gym', amount: 450, day: 25, category: 'health', paidMonths: [] }];
-    state.debts = [{ id: uid(), person: isAr() ? 'أحمد' : 'Ahmed', amount: 300, type: 'owed_to_me', due: addDays(td, 7), settled: false }];
-    state.savingsGoals = [{ id: uid(), emoji: '🛡️', name: isAr() ? 'صندوق طوارئ' : 'Emergency Fund', target: 25000, saved: 9000 }];
-    state.challenges = [{ id: uid(), title: isAr() ? 'تحدي 35 صلاة أسبوعياً' : '35 Prayers Challenge', type: 'prayers', goal: 35 }];
-    state.countdowns = [{ id: uid(), title: isAr() ? 'الامتحانات' : 'Exams', date: addDays(td, 16), emoji: '📚' }];
-    state.journal[td] = { mood: '🔥', win: isAr() ? 'يوم منجز بجد!' : 'Super productive day!', tomorrow: isAr() ? 'نكمّل بنفس الحماس' : 'Keep the streak!' };
-    saveState(); renderAll(); showToast('🎉 Demo Ready');
-  }
   function dl(content, name, type) { const b = new Blob([content], { type }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; a.click(); URL.revokeObjectURL(u); }
+
+  // ---------- Auth Overlay Controller ----------
+  function showAuthOverlay(tab = null) {
+    authTab = tab || (AUTH && AUTH.hasAnyUsers() ? 'login' : 'signup');
+    updateAuthTabsUI();
+    document.getElementById('auth-error').classList.add('hidden');
+    document.getElementById('auth-overlay').classList.remove('hidden');
+  }
+  function updateAuthTabsUI() {
+    document.querySelectorAll('#auth-tabs [data-auth-tab]').forEach((b) => b.classList.toggle('active', b.dataset.authTab === authTab));
+    document.getElementById('auth-name-wrap').classList.toggle('hidden', authTab !== 'signup');
+    document.getElementById('auth-submit-btn').textContent = authTab === 'signup' ? t('auth_signup') : t('auth_login');
+  }
+  async function enterAppForCurrentUser(isNewSignup = false, migrated = false) {
+    document.getElementById('auth-overlay').classList.add('hidden');
+    state = loadState();
+    // If cloud user, pull latest cloud state (or push existing local data if cloud row is empty!)
+    if (CLOUD && currentCloudUser) {
+      const pulled = await CLOUD.pullState(currentCloudUser.id);
+      if (pulled.ok && pulled.state && typeof pulled.state === 'object' && Object.keys(pulled.state).length > 0) {
+        localStorage.setItem(activeStorageKey(), JSON.stringify(pulled.state));
+        state = loadState();
+        migrated = true;
+      } else if (pulled.ok && !pulled.state) {
+        // Check if legacy local data exists to migrate straight to cloud!
+        const legacyRaw = localStorage.getItem('yawmi_dashboard_v2') || localStorage.getItem('yawmi_dashboard_v1');
+        if (legacyRaw && isNewSignup) {
+          try {
+            localStorage.setItem(activeStorageKey(), legacyRaw);
+            state = loadState();
+            migrated = true;
+          } catch {}
+        }
+        await CLOUD.pushStateNow(currentCloudUser.id, state);
+      }
+    }
+    pomo.remainingSec = getModeDurSec(pomo.mode);
+    selectedMonth = toMonthKey();
+    historySelectedDate = toLocalISO();
+    initBgParticles();
+    renderAll();
+    renderMusicHub(false);
+    fetchPrayerTimes(false);
+    if (isNewSignup && !migrated && !state.wizardCompleted) openWizard();
+    else if (state.settings.pinHash) lockApp();
+  }
 
   // ---------- Events ----------
   function bindEvents() {
@@ -1180,6 +1491,23 @@
       }
       const dcd = e.target.closest('[data-del-cd]'); if (dcd) { state.countdowns = state.countdowns.filter((x) => x.id !== dcd.dataset.delCd); saveState(); renderAll(); }
       const ci = e.target.closest('[data-cmd-idx]'); if (ci) { closeModal('cmd-modal'); cmdItems()[Number(ci.dataset.cmdIdx)].run(); }
+      const pdh = e.target.closest('[data-pick-dhikr]'); if (pdh) { state.tasbeeh.activeId = pdh.dataset.pickDhikr; saveState(); renderTasbeehUI(); }
+      const phd = e.target.closest('[data-pick-hist-day]'); if (phd) { historySelectedDate = phd.dataset.pickHistDay; renderHistoryView(); }
+      const d2t = e.target.closest('[data-dump-to-task]'); if (d2t) {
+        const it = state.brainDump.find((x) => x.id === d2t.dataset.dumpToTask);
+        if (it) { state.tasks.unshift({ id: uid(), title: it.text, priority: 'medium', due: toLocalISO(), tag: '', done: false }); state.brainDump = state.brainDump.filter((x) => x.id !== it.id); saveState(); renderAll(); showToast('→ ✓'); }
+      }
+      const ddmp = e.target.closest('[data-del-dump]'); if (ddmp) { state.brainDump = state.brainDump.filter((x) => x.id !== ddmp.dataset.delDump); saveState(); renderBrainDump(); }
+      const wzg = e.target.closest('[data-wz-goal]'); if (wzg) { wizState.answers.goal = wzg.dataset.wzGoal; renderWizardStep(); }
+      const wzr = e.target.closest('[data-wz-role]'); if (wzr) { wizState.answers.role = wzr.dataset.wzRole; renderWizardStep(); }
+      const wzp = e.target.closest('[data-wz-prayer]'); if (wzp) { wizState.answers.usePrayer = wzp.dataset.wzPrayer === '1'; renderWizardStep(); }
+      const wzpm = e.target.closest('[data-wz-pomo]'); if (wzpm) { wizState.answers.pomoPreset = wzpm.dataset.wzPomo; renderWizardStep(); }
+      const wzth = e.target.closest('[data-wz-theme]'); if (wzth) { wizState.answers.theme = wzth.dataset.wzTheme; applyTheme(wzth.dataset.wzTheme); renderWizardStep(); }
+      const wzh = e.target.closest('[data-wz-habit]'); if (wzh) {
+        const idx = Number(wzh.dataset.wzHabit), arr = wizState.answers.habits || [];
+        if (arr.includes(idx)) wizState.answers.habits = arr.filter((x) => x !== idx); else arr.push(idx);
+        renderWizardStep();
+      }
     });
 
     // Schedule inline autosave
@@ -1211,10 +1539,35 @@
     document.getElementById('btn-quran-plus20').addEventListener('click', () => addQ(20));
     document.getElementById('quran-target-input').addEventListener('change', (e) => { state.quran.targetDaily = Math.max(1, Number(e.target.value) || 20); saveState(); renderPrayerView(); });
     document.getElementById('btn-quran-reset-khatmah').addEventListener('click', () => { if (confirm('Reset?')) { state.quran.totalPages = 0; saveState(); renderPrayerView(); } });
-    document.getElementById('btn-tasbeeh-tap').addEventListener('click', (e) => { const b = e.currentTarget; b.classList.remove('tap-pop'); void b.offsetWidth; b.classList.add('tap-pop'); state.tasbeeh.count++; state.tasbeeh.total++; if (state.tasbeeh.target > 0 && state.tasbeeh.count === state.tasbeeh.target) { playChime(); showToast(`✓ ${state.tasbeeh.target}`); } saveState(); renderPrayerView(); });
-    document.getElementById('tasbeeh-phrase').addEventListener('change', (e) => { state.tasbeeh.phrase = e.target.value; saveState(); });
-    document.querySelectorAll('[data-tasbeeh-target]').forEach((b) => b.addEventListener('click', () => { state.tasbeeh.target = Number(b.dataset.tasbeehTarget); saveState(); renderPrayerView(); }));
-    document.getElementById('btn-tasbeeh-reset').addEventListener('click', () => { state.tasbeeh.count = 0; saveState(); renderPrayerView(); });
+    document.getElementById('btn-tasbeeh-tap').addEventListener('click', (e) => {
+      const b = e.currentTarget; b.classList.remove('tap-pop'); void b.offsetWidth; b.classList.add('tap-pop');
+      const td = toLocalISO(), act = getActiveDhikrObj();
+      state.tasbeeh.byDate[td] = state.tasbeeh.byDate[td] || {};
+      state.tasbeeh.totals = state.tasbeeh.totals || {};
+      state.tasbeeh.byDate[td][act.id] = (state.tasbeeh.byDate[td][act.id] || 0) + 1;
+      state.tasbeeh.totals[act.id] = (state.tasbeeh.totals[act.id] || 0) + 1;
+      if (act.target > 0 && state.tasbeeh.byDate[td][act.id] === act.target) { playChime(); showToast(`✓ ${act.text} (${act.target})`); }
+      saveState(); renderTasbeehUI();
+    });
+    document.getElementById('tasbeeh-phrase').addEventListener('change', (e) => { state.tasbeeh.activeId = e.target.value; saveState(); renderTasbeehUI(); });
+    document.querySelectorAll('[data-tasbeeh-target]').forEach((b) => b.addEventListener('click', () => {
+      const act = getActiveDhikrObj(); act.target = Number(b.dataset.tasbeehTarget); saveState(); renderTasbeehUI();
+    }));
+    document.getElementById('btn-tasbeeh-reset').addEventListener('click', () => {
+      const td = toLocalISO(), act = getActiveDhikrObj();
+      if (state.tasbeeh.byDate[td]) state.tasbeeh.byDate[td][act.id] = 0;
+      saveState(); renderTasbeehUI();
+    });
+    document.getElementById('custom-dhikr-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = document.getElementById('custom-dhikr-input').value.trim(); if (!text) return;
+      const target = Math.max(0, Number(document.getElementById('custom-dhikr-target').value) || 33);
+      const id = 't_' + uid();
+      state.tasbeeh.phrases.push({ id, text, target });
+      state.tasbeeh.activeId = id;
+      e.target.reset(); document.getElementById('custom-dhikr-target').value = 33;
+      saveState(); renderTasbeehUI(); showToast('📿 ✓');
+    });
     document.querySelectorAll('#adhkar-tabs .pill').forEach((b) => b.addEventListener('click', () => { adhkarTab = b.dataset.adhkarTab; renderPrayerView(); }));
     document.getElementById('btn-reset-adhkar').addEventListener('click', () => { state.adhkarLogs[toLocalISO()] = {}; saveState(); renderPrayerView(); });
 
@@ -1292,9 +1645,68 @@
     document.getElementById('btn-lock-now').addEventListener('click', lockApp);
     document.querySelectorAll('#pin-keypad button').forEach((b) => b.addEventListener('click', () => handlePinKey(b.dataset.key)));
     document.getElementById('btn-export-json').addEventListener('click', () => dl(JSON.stringify(state, null, 2), `step-to-grow-backup-${toLocalISO()}.json`, 'application/json'));
-    document.getElementById('input-import-json').addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(JSON.parse(String(r.result)))); state = loadState(); closeModal('settings-modal'); renderAll(); showToast('✓'); } catch { showToast('Invalid JSON'); } }; r.readAsText(f); });
-    document.getElementById('btn-reset-all').addEventListener('click', () => { if (confirm('Delete all data?')) { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LEGACY_KEY); state = defaultState(); closeModal('settings-modal'); renderAll(); } });
-    document.getElementById('btn-demo-data').addEventListener('click', loadDemoData);
+    // Auth, Wizard, Closeout, History, Brain Dump & Modules
+    document.querySelectorAll('#auth-tabs [data-auth-tab]').forEach((b) => b.addEventListener('click', () => { authTab = b.dataset.authTab; updateAuthTabsUI(); }));
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('auth-error'); errEl.classList.add('hidden');
+      const u = document.getElementById('auth-username').value, p = document.getElementById('auth-password').value, dn = document.getElementById('auth-display-name').value;
+      const btn = document.getElementById('auth-submit-btn'); btn.disabled = true;
+      let res = null;
+      if (CLOUD && CLOUD.isAvailable()) {
+        res = authTab === 'signup' ? await CLOUD.signUp(u, p, dn) : await CLOUD.login(u, p);
+        if (res.ok) { currentCloudUser = res.user; }
+        else if (!res.offline) { btn.disabled = false; errEl.textContent = isAr() ? res.errorAr : res.errorEn; errEl.classList.remove('hidden'); return; }
+      }
+      if (!res || res.offline) {
+        currentCloudUser = null;
+        res = authTab === 'signup' ? await AUTH.signUp(u, p, dn) : await AUTH.login(u, p);
+      }
+      btn.disabled = false;
+      if (!res.ok) { errEl.textContent = isAr() ? res.errorAr : res.errorEn; errEl.classList.remove('hidden'); return; }
+      e.target.reset();
+      await enterAppForCurrentUser(authTab === 'signup', Boolean(res.migrated));
+    });
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      if (CLOUD && currentCloudUser) await CLOUD.logout();
+      currentCloudUser = null;
+      AUTH.logout();
+      showAuthOverlay('login');
+    });
+    document.getElementById('btn-sync-now').addEventListener('click', async () => {
+      if (!CLOUD || !currentCloudUser) { showToast(isAr() ? 'محفوظ محلياً على جهازك' : 'Saved locally'); return; }
+      const pushed = await CLOUD.pushStateNow(currentCloudUser.id, state);
+      showToast(pushed.ok ? (isAr() ? '☁️ تمت المزامنة بنجاح!' : '☁️ Synced!') : (isAr() ? '⚠️ تعذّرت المزامنة — تأكد من جدول SQL' : '⚠️ Sync failed'));
+    });
+    document.getElementById('btn-close-wizard').addEventListener('click', () => { state.wizardCompleted = true; saveState(); closeModal('wizard-overlay'); });
+    document.getElementById('wiz-btn-prev').addEventListener('click', () => { captureWizardInputs(); if (wizState.step > 1) { wizState.step--; renderWizardStep(); } });
+    document.getElementById('wiz-btn-next').addEventListener('click', () => { captureWizardInputs(); if (wizState.step < 10) { wizState.step++; renderWizardStep(); } else finishWizard(); });
+    document.getElementById('btn-rerun-wizard').addEventListener('click', () => { closeModal('settings-modal'); openWizard(); });
+    document.getElementById('btn-close-day').addEventListener('click', openCloseoutModal);
+    document.getElementById('btn-close-closeout').addEventListener('click', () => closeModal('closeout-modal'));
+    document.getElementById('btn-add-suggested-habit').addEventListener('click', () => {
+      if (!lastSuggestedHabit) return;
+      if (!state.habits.some((h) => h.name === lastSuggestedHabit)) {
+        state.habits.push({ id: uid(), emoji: '⭐', name: lastSuggestedHabit, logs: {} });
+        saveState(); renderAll(); showToast('✓ ' + lastSuggestedHabit);
+      } else showToast(isAr() ? 'العادة موجودة بالفعل' : 'Already added');
+    });
+    document.getElementById('dump-form').addEventListener('submit', (e) => {
+      e.preventDefault(); const txt = document.getElementById('dump-input').value.trim(); if (!txt) return;
+      state.brainDump.unshift({ id: uid(), text: txt, createdAt: Date.now() });
+      document.getElementById('dump-input').value = ''; saveState(); renderBrainDump();
+    });
+    document.getElementById('history-date-picker').addEventListener('change', (e) => { historySelectedDate = e.target.value || toLocalISO(); renderHistoryView(); });
+    document.getElementById('btn-hist-prev').addEventListener('click', () => { historySelectedDate = addDays(historySelectedDate, -1); renderHistoryView(); });
+    document.getElementById('btn-hist-next').addEventListener('click', () => { historySelectedDate = addDays(historySelectedDate, 1); renderHistoryView(); });
+    document.getElementById('btn-hist-today').addEventListener('click', () => { historySelectedDate = toLocalISO(); renderHistoryView(); });
+    document.getElementById('modules-toggle-grid').addEventListener('change', (e) => {
+      const k = e.target.dataset.modToggle; if (!k) return;
+      state.settings.modules[k] = e.target.checked; saveState(); applyModuleVisibility(); renderOverview();
+    });
+
+    document.getElementById('input-import-json').addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { localStorage.setItem(activeStorageKey(), JSON.stringify(JSON.parse(String(r.result)))); state = loadState(); closeModal('settings-modal'); renderAll(); showToast('✓'); } catch { showToast('Invalid JSON'); } }; r.readAsText(f); });
+    document.getElementById('btn-reset-all').addEventListener('click', () => { if (confirm('Delete all data for this account?')) { localStorage.removeItem(activeStorageKey()); state = defaultState(); closeModal('settings-modal'); renderAll(); } });
     document.getElementById('btn-open-cmd').addEventListener('click', () => { renderCmdList(''); openModal('cmd-modal'); document.getElementById('cmd-input').focus(); });
     document.getElementById('btn-close-cmd').addEventListener('click', () => closeModal('cmd-modal'));
     document.getElementById('cmd-input').addEventListener('input', (e) => renderCmdList(e.target.value));
@@ -1316,26 +1728,41 @@
   }
 
   // ---------- Init ----------
+  document.getElementById('copyright-year').textContent = String(new Date().getFullYear());
   document.getElementById('task-due').value = toLocalISO();
   document.getElementById('exp-date').value = toLocalISO();
   document.getElementById('journal-date').value = toLocalISO();
   document.getElementById('schedule-date').value = toLocalISO();
+  document.getElementById('history-date-picker').value = toLocalISO();
   document.getElementById('cd-date').value = addDays(toLocalISO(), 7);
   bindEvents();
   importChallengeFromHash();
-  renderAll();
+  applyLanguage();
+  applyTheme(state.settings.theme);
   updateAmbientUI();
-  renderMusicHub(false);
-  fetchPrayerTimes(false);
   initBgParticles();
   tickBg();
+
+  (async () => {
+    if (CLOUD && CLOUD.isAvailable()) {
+      const cu = await CLOUD.getSessionUser();
+      if (cu) {
+        currentCloudUser = cu;
+        await enterAppForCurrentUser(false, true);
+        return;
+      }
+    }
+    if (AUTH && AUTH.getCurrentUser()) {
+      await enterAppForCurrentUser(false, true);
+    } else {
+      showAuthOverlay();
+    }
+  })();
 
   let lastDay = toLocalISO();
   setInterval(() => {
     const td = toLocalISO();
-    if (td !== lastDay) { lastDay = td; fetchPrayerTimes(false); renderAll(); }
+    if (td !== lastDay) { lastDay = td; historySelectedDate = td; fetchPrayerTimes(false); renderAll(); }
     else renderPrayerCountdownTick();
   }, 1000);
-
-  if (state.settings.pinHash) lockApp();
 })();

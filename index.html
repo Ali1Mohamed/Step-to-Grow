@@ -14,6 +14,65 @@
   <!-- Dynamic Animated Background Canvas -->
   <canvas id="bg-canvas" aria-hidden="true"></canvas>
 
+  <!-- Auth Overlay (Login / Sign Up) -->
+  <div class="auth-overlay hidden" id="auth-overlay" role="dialog" aria-modal="true" aria-label="Account login">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 18c3-5 6-8 13-12"></path><path d="M13 6h5v5"></path><circle cx="6" cy="17" r="1.4" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </div>
+        <div>
+          <h2>Step to Grow</h2>
+          <p class="subtitle">قَدَم • Qadam</p>
+        </div>
+      </div>
+
+      <div class="filter-pills auth-tabs" id="auth-tabs">
+        <button type="button" class="pill active" data-auth-tab="login" data-i18n="auth_login">تسجيل دخول</button>
+        <button type="button" class="pill" data-auth-tab="signup" data-i18n="auth_signup">حساب جديد</button>
+      </div>
+
+      <form id="auth-form" class="expense-form">
+        <label class="field hidden" id="auth-name-wrap">
+          <span data-i18n="lbl_username">اسمك / اللقب</span>
+          <input type="text" id="auth-display-name" placeholder="Ahmed / أحمد" />
+        </label>
+        <label class="field">
+          <span data-i18n="auth_username">اسم المستخدم (Username)</span>
+          <input type="text" id="auth-username" autocomplete="username" placeholder="ahmed_2026" required />
+        </label>
+        <label class="field">
+          <span data-i18n="auth_password">كلمة المرور (Password)</span>
+          <input type="password" id="auth-password" autocomplete="current-password" placeholder="••••" required />
+        </label>
+        <div class="pin-error hidden" id="auth-error"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="auth-submit-btn" data-i18n="auth_login">تسجيل دخول</button>
+      </form>
+      <p class="auth-note" id="auth-copyright" dir="ltr">© <span id="copyright-year">2026</span> <strong>Step to Grow</strong> • قَدَم. All rights reserved.</p>
+    </div>
+  </div>
+
+  <!-- 10-Question Personalization Wizard -->
+  <div class="modal-backdrop hidden" id="wizard-overlay">
+    <div class="modal wizard-modal" role="dialog" aria-modal="true" aria-label="Personalization Wizard">
+      <div class="modal-header">
+        <div>
+          <h3 data-i18n="wiz_title">✨ خصّص Step to Grow على مقاسك</h3>
+          <small class="subtitle" id="wiz-step-counter">1 / 10</small>
+        </div>
+        <button class="icon-btn" id="btn-close-wizard" title="Skip">✕</button>
+      </div>
+      <div class="progress-bar" style="margin:0 18px"><div class="progress-fill fill-indigo" id="wiz-progress-bar" style="width:10%"></div></div>
+      <div class="modal-body" id="wiz-body"></div>
+      <div class="wizard-footer">
+        <button type="button" class="btn btn-ghost" id="wiz-btn-prev" data-i18n="wiz_prev">السابق</button>
+        <button type="button" class="btn btn-primary" id="wiz-btn-next" data-i18n="wiz_next">التالي</button>
+      </div>
+    </div>
+  </div>
+
   <!-- PIN Lock Screen -->
   <div class="pin-overlay hidden" id="pin-overlay" role="dialog" aria-modal="true" aria-label="Lock screen">
     <div class="pin-card">
@@ -88,14 +147,22 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg>
           <span data-i18n="nav_journal">المفكرة والعدّادات</span>
         </button>
+        <button class="nav-item" data-view="history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+          <span data-i18n="nav_history">السجل اليومي</span>
+        </button>
       </nav>
 
       <div class="sidebar-footer">
-        <div class="theme-dots-row" id="sidebar-theme-dots"></div>
-        <div class="storage-pill">
-          <span class="dot-online"></span>
-          <span data-i18n="saved_local">محفوظ محلياً</span>
+        <div class="account-pill" id="sidebar-account-pill">
+          <span id="sidebar-user-label">👤 —</span>
+          <button type="button" class="link-btn" id="btn-logout" data-i18n="auth_logout">خروج</button>
         </div>
+        <div class="theme-dots-row" id="sidebar-theme-dots"></div>
+        <button type="button" class="storage-pill" id="btn-sync-now" style="border:1px solid var(--border);cursor:pointer;width:100%" title="مزامنة الآن / Sync now">
+          <span class="dot-online" id="sync-status-dot"></span>
+          <span id="sync-status-label" data-i18n="saved_local">محفوظ محلياً</span>
+        </button>
         <div class="sidebar-actions">
           <button class="icon-btn" id="btn-open-cmd" title="Ctrl+K" aria-label="Quick commands">⌘</button>
           <button class="icon-btn" id="btn-lock-now" aria-label="Lock">🔒</button>
@@ -116,9 +183,9 @@
         </div>
         <div class="topbar-actions">
           <button class="btn btn-ghost btn-sm" id="btn-install-pwa" style="display:none">📲 تثبيت</button>
+          <button class="btn btn-soft btn-sm" id="btn-close-day" data-i18n="btn_close_day">🌙 قفل اليوم</button>
           <button class="btn btn-ghost btn-sm lang-btn" id="btn-lang-toggle" title="Language">EN</button>
           <button class="btn btn-ghost btn-sm" id="btn-topbar-themes" data-i18n="btn_themes">🎨 الثيمات</button>
-          <button class="btn btn-soft btn-sm" id="btn-demo-data">بيانات تجريبية</button>
           <button class="btn btn-primary btn-sm" id="btn-quick-expense" data-i18n="btn_quick_expense">+ مصروف سريع</button>
         </div>
       </header>
@@ -129,16 +196,27 @@
 
       <!-- VIEW 1: OVERVIEW -->
       <section class="view active" id="view-overview">
-        <!-- Daily Quote & Dynamic Motivation Strip -->
+        <!-- Daily Quote, Score & Weekly Insight -->
         <div class="card quote-card">
           <div class="quote-body">
             <span class="pill-soft" data-i18n="daily_quote">✨ نصيحة واقتباس اليوم</span>
             <p class="quote-text" id="ov-quote-text">—</p>
+            <p class="insight-line" id="ov-weekly-insight"></p>
           </div>
           <div class="quote-actions">
-            <button class="level-chip" data-goto="growth" id="ov-level-chip">🏆 Level 1 • 0 XP</button>
+            <button class="score-chip" id="ov-score-chip" data-goto="history">⭐ 0/100</button>
+            <button class="level-chip" data-goto="growth" id="ov-level-chip">🏆 L1 • 0 XP</button>
             <button class="icon-btn" id="btn-next-quote" title="New quote">↻</button>
           </div>
+        </div>
+
+        <!-- Daily Smart Advice Banner -->
+        <div class="card advice-strip" id="ov-advice-strip">
+          <div>
+            <strong id="ov-advice-text">—</strong>
+            <div class="subtitle" id="ov-advice-habit"></div>
+          </div>
+          <button class="btn btn-soft btn-sm" id="btn-add-suggested-habit" data-i18n="add_habit_quick">+ أضف العادة</button>
         </div>
 
         <div class="hero-strip">
@@ -263,6 +341,18 @@
             <div id="ov-savings-goals"></div>
           </div>
         </div>
+
+        <!-- Quick Brain Dump -->
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="brain_dump_title">💡 صندوق الأفكار العابرة (Brain Dump)</h3>
+          </div>
+          <form class="inline-form" id="dump-form" style="grid-template-columns:1fr auto">
+            <input type="text" id="dump-input" data-i18n-ph="ph_dump" placeholder="ارمي أي فكرة بسرعة قبل ما تنساها..." required />
+            <button type="submit" class="btn btn-soft btn-sm" data-i18n="add">إضافة</button>
+          </form>
+          <div class="list-stack" id="dump-list"></div>
+        </div>
       </section>
 
       <!-- VIEW 2: PRAYER & ADHKAR -->
@@ -361,13 +451,10 @@
 
           <div class="card tasbeeh-card">
             <div class="card-header">
-              <h3 data-i18n="tasbeeh_title">📿 السبحة الإلكترونية</h3>
-              <select id="tasbeeh-phrase" style="width:auto;min-width:150px">
-                <option>سبحان الله</option><option>الحمد لله</option><option>لا إله إلا الله</option>
-                <option>الله أكبر</option><option>أستغفر الله العظيم</option>
-                <option>اللهم صل على محمد</option><option>لا حول ولا قوة إلا بالله</option>
-              </select>
+              <h3 data-i18n="tasbeeh_title">📿 السبحة الإلكترونية (عدّاد مستقل لكل ذكر)</h3>
+              <select id="tasbeeh-phrase" style="width:auto;min-width:165px"></select>
             </div>
+            <div class="tasbeeh-per-stats" id="tasbeeh-dhikr-pills"></div>
             <button class="tasbeeh-circle" id="btn-tasbeeh-tap" aria-label="Tasbeeh">
               <span class="tasbeeh-count" id="tasbeeh-count">0</span>
               <span class="tasbeeh-hint" id="tasbeeh-target-label">33</span>
@@ -376,9 +463,17 @@
               <button class="chip-btn" data-tasbeeh-target="33">33</button>
               <button class="chip-btn" data-tasbeeh-target="100">100</button>
               <button class="chip-btn" data-tasbeeh-target="0" data-i18n="open_target">مفتوح</button>
-              <button class="btn btn-ghost btn-sm" id="btn-tasbeeh-reset" data-i18n="reset">تصفير</button>
+              <button class="btn btn-ghost btn-sm" id="btn-tasbeeh-reset" data-i18n="reset">تصفير هذا الذكر</button>
             </div>
-            <p class="muted-text" style="margin:8px 0 0;text-align:center"><span data-i18n="tasbeeh_total_lbl">الإجمالي المحفوظ:</span> <strong id="tasbeeh-total">0</strong></p>
+            <p class="muted-text" style="margin:8px 0 6px;text-align:center">
+              <span data-i18n="tasbeeh_dhikr_total">إجمالي هذا الذكر:</span> <strong id="tasbeeh-dhikr-lifetime">0</strong>
+              • <span data-i18n="tasbeeh_total_lbl">الإجمالي الكلي:</span> <strong id="tasbeeh-total">0</strong>
+            </p>
+            <form class="inline-form" id="custom-dhikr-form" style="width:100%;grid-template-columns:1fr 78px auto;margin-bottom:0">
+              <input type="text" id="custom-dhikr-input" data-i18n-ph="ph_custom_dhikr" placeholder="أضف ذكراً مخصصاً..." />
+              <input type="number" id="custom-dhikr-target" min="0" value="33" title="Target" />
+              <button type="submit" class="btn btn-soft btn-sm">+</button>
+            </form>
           </div>
         </div>
 
@@ -891,6 +986,33 @@
           <div class="list-stack" id="journal-archive"></div>
         </div>
       </section>
+
+      <!-- VIEW 10: DAY-BY-DAY ACTIVITY ARCHIVE -->
+      <section class="view" id="view-history">
+        <div class="card">
+          <div class="card-header">
+            <h3 data-i18n="history_day_title">📆 السجل اليومي (يوم بيوم)</h3>
+            <div class="topbar-actions">
+              <button class="icon-btn" id="btn-hist-prev" title="Previous day">→</button>
+              <input type="date" id="history-date-picker" style="width:auto" />
+              <button class="icon-btn" id="btn-hist-next" title="Next day">←</button>
+              <button class="btn btn-soft btn-sm" id="btn-hist-today" data-i18n="today_word">اليوم</button>
+            </div>
+          </div>
+          <div id="history-score-card"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 data-i18n="history_recent_days">آخر الأيام المسجلة</h3>
+            <div class="list-stack" id="history-days-list"></div>
+          </div>
+          <div class="card">
+            <h3 id="history-detail-title">—</h3>
+            <div id="history-day-details"></div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- Bottom Nav (Mobile) -->
@@ -901,6 +1023,7 @@
       <button class="nav-item" data-view="pomodoro"><span>⏱</span><small data-i18n="mob_study">مذاكرة</small></button>
       <button class="nav-item" data-view="expenses"><span>💰</span><small data-i18n="mob_exp">مصاريف</small></button>
       <button class="nav-item" data-view="growth"><span>🏆</span><small data-i18n="mob_growth">إنجاز</small></button>
+      <button class="nav-item" data-view="history"><span>📆</span><small data-i18n="mob_history">السجل</small></button>
     </nav>
   </div>
 
@@ -940,6 +1063,11 @@
           <label class="field"><span data-i18n="lbl_water_target">هدف المية (كوبايات)</span><input type="number" id="set-water-target" min="1" max="20" value="8" /></label>
         </div>
         <button class="btn btn-primary btn-block" id="btn-save-settings" data-i18n="save_settings">حفظ الإعدادات</button>
+
+        <hr class="divider" />
+        <h4 data-i18n="modules_title">الأقسام الظاهرة في القائمة</h4>
+        <div class="modules-toggle-grid" id="modules-toggle-grid"></div>
+        <button class="btn btn-soft btn-block" id="btn-rerun-wizard" data-i18n="rerun_wizard">✨ إعادة معالج التخصيص (10 أسئلة)</button>
 
         <hr class="divider" />
         <h4 data-i18n="pin_settings_title">قفل الخصوصية (PIN)</h4>
@@ -1002,9 +1130,23 @@
     </div>
   </div>
 
+  <!-- End-of-Day Closeout Modal -->
+  <div class="modal-backdrop hidden" id="closeout-modal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 data-i18n="closeout_title">🌙 ملخص وقفل اليوم</h3>
+        <button class="icon-btn" id="btn-close-closeout">✕</button>
+      </div>
+      <div class="modal-body" id="closeout-body"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="data.js"></script>
+  <script src="auth.js"></script>
+  <script src="cloud.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

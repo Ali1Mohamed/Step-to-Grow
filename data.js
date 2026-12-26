@@ -268,5 +268,72 @@ window.STG_DATA = (() => {
     { id: 'challenge_hero', icon: '🤝', ar: 'روح التحدي', en: 'Challenger', descAr: 'بدء تحدي مع صحابك', descEn: 'Create or join a challenge', check: (m) => m.challengesCount >= 1 },
   ];
 
-  return { EGYPT_GOVS, COUNTRIES, QUOTES, LANG_META, EXTRA_LANGS, ACHIEVEMENTS };
+  const TASBEEH_DEFAULTS = [
+    { id: 't_subhan', text: 'سبحان الله', target: 33 },
+    { id: 't_hamd', text: 'الحمد لله', target: 33 },
+    { id: 't_akbar', text: 'الله أكبر', target: 34 },
+    { id: 't_tahlil', text: 'لا إله إلا الله', target: 100 },
+    { id: 't_istighfar', text: 'أستغفر الله العظيم', target: 100 },
+    { id: 't_salat', text: 'اللهم صل على محمد', target: 100 },
+    { id: 't_hawqala', text: 'لا حول ولا قوة إلا بالله', target: 33 },
+  ];
+
+  const WIZARD_HABITS = [
+    { emoji: '💧', ar: 'شرب 2 لتر ميه', en: 'Drink 2L water' },
+    { emoji: '📚', ar: 'قراءة 20 دقيقة', en: 'Read 20 minutes' },
+    { emoji: '🏃', ar: 'مشي أو رياضة 30 د', en: 'Walk/Workout 30m' },
+    { emoji: '😴', ar: 'نوم بدري قبل 12', en: 'Sleep before midnight' },
+    { emoji: '📵', ar: 'ساعة بدون سوشيال ميديا', en: '1h no social media' },
+    { emoji: '✍️', ar: 'كتابة خطة بكرة', en: 'Plan tomorrow' },
+    { emoji: '🥗', ar: 'أكل صحي بدون جانك', en: 'Eat healthy today' },
+    { emoji: '💻', ar: 'تعلم مهارة 30 دقيقة', en: 'Learn a skill 30m' },
+    { emoji: '🧘', ar: 'تنفس وهدوء 10 دقايق', en: 'Mindful breathing 10m' },
+  ];
+
+  const DAILY_ADVICE = {
+    prayerLow: {
+      ar: 'نصيحة: اربط مهامك بمواقيت الصلاة (مهمة قبل الظهر، ومذاكرة بعد العصر) — هترفع التزامك بالصلوات والإنتاجية مع بعض.',
+      en: 'Tip: Anchor tasks around prayer times (1 task before Dhuhr, study after Asr) to boost both focus and consistency.',
+      habitAr: 'عادة مقترحة: قيام ركعتين أو أذكار بعد كل صلاة',
+      habitEn: 'Suggested habit: 2-min adhkar right after each prayer',
+    },
+    studyLow: {
+      ar: 'نصيحة: استخدم قاعدة «5 دقايق فقط» — افتح الدرس وابدأ مؤقت 15 دقيقة، أصعب خطوة هي البداية.',
+      en: 'Tip: Try the 5-minute rule — start just one short 15-min timer; starting is the hardest step.',
+      habitAr: 'عادة مقترحة: جلسة تركيز واحدة يومياً في نفس المعاد',
+      habitEn: 'Suggested habit: 1 daily focus block at the same hour',
+    },
+    waterLow: {
+      ar: 'نصيحة: حط زجاجة ميه قدامك على المكتب؛ التركيز بيقل ملحوظ لما تشرب أقل من احتياجك.',
+      en: 'Tip: Keep a water bottle on your desk; even mild dehydration drops focus and energy.',
+      habitAr: 'عادة مقترحة: كوباية ميه أول ما تصحى وقبل كل وجبة',
+      habitEn: 'Suggested habit: 1 cup after waking up & before meals',
+    },
+    tasksLow: {
+      ar: 'تغيير مفيد: قلّل عدد مهام اليوم لـ 3 أولويات فقط بدل قايمة طويلة بتسبب إحباط وتسويف.',
+      en: 'Try changing this: Cap your daily list to 3 top priorities instead of an overwhelming backlog.',
+      habitAr: 'عادة مقترحة: تحديد أهم 3 مهام قبل النوم',
+      habitEn: 'Suggested habit: Pick your top 3 tasks every night',
+    },
+    habitsLow: {
+      ar: 'تغيير مفيد: اربط العادة الجديدة بعادة بتعملها فعلاً (بعد القهوة → قراءة 10 دقايق).',
+      en: 'Try changing this: Stack one small habit onto an existing routine (after coffee → 10m read).',
+      habitAr: 'عادة مقترحة: مراجعة جدول العادات الساعة 9 بالليل',
+      habitEn: 'Suggested habit: Check your habit tracker at 9 PM',
+    },
+    spendingHigh: {
+      ar: 'تغيير مفيد: جرّب «قاعدة الـ 24 ساعة» قبل أي شراء غير أساسي عشان توقف التسريب المالي.',
+      en: 'Try changing this: Use the 24-hour pause rule before any non-essential purchase.',
+      habitAr: 'عادة مقترحة: تحدي يومين بدون مصاريف في الأسبوع',
+      habitEn: 'Suggested habit: 2 no-spend days every week',
+    },
+    greatDay: {
+      ar: 'يوم رائع! حافظ على نفس الرتم وزوّد 5% فقط في أصعب عادة عندك — الثبات أهم من الكمال.',
+      en: 'Awesome day! Keep this rhythm and nudge your hardest habit up by just 5% — consistency beats perfection.',
+      habitAr: 'عادة مقترحة: شكر وتدوين 3 نعم كل ليلة قبل النوم',
+      habitEn: 'Suggested habit: Write 3 gratitudes before sleep',
+    },
+  };
+
+  return { EGYPT_GOVS, COUNTRIES, QUOTES, LANG_META, EXTRA_LANGS, ACHIEVEMENTS, TASBEEH_DEFAULTS, WIZARD_HABITS, DAILY_ADVICE };
 })();
