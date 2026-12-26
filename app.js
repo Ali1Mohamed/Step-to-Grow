@@ -387,10 +387,10 @@
     const lbl = document.getElementById('sync-status-label');
     const dot = document.getElementById('sync-status-dot');
     if (!lbl || !dot) return;
-    if (status === 'synced') { lbl.textContent = isAr() ? '☁️ متزامن سحابياً' : '☁️ Cloud Synced'; dot.style.background = 'var(--emerald)'; }
+    if (status === 'synced') { lbl.textContent = isAr() ? '☁️ متزامن تلقائياً' : '☁️ Auto-synced'; dot.style.background = 'var(--emerald)'; }
     else if (status === 'syncing') { lbl.textContent = isAr() ? '⏳ جاري المزامنة...' : '⏳ Syncing...'; dot.style.background = 'var(--amber)'; }
     else if (status === 'error') {
-      lbl.textContent = isAr() ? '⚠️ خطأ مزامنة (اضغط)' : '⚠️ Sync error (retry)';
+      lbl.textContent = isAr() ? '⚠️ خطأ مزامنة' : '⚠️ Sync error';
       dot.style.background = 'var(--rose)';
       const pill = document.getElementById('btn-sync-now');
       if (pill && text) pill.title = text;
@@ -1719,6 +1719,23 @@
     document.querySelectorAll('.modal-backdrop').forEach((bd) => bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.add('hidden'); }));
     document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); renderCmdList(''); openModal('cmd-modal'); document.getElementById('cmd-input').focus(); } else if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop').forEach((bd) => bd.classList.add('hidden')); });
     window.addEventListener('resize', initBgParticles);
+    // Automatic cloud sync on reconnect, tab focus, and page hide
+    window.addEventListener('online', () => {
+      if (CLOUD && currentCloudUser) CLOUD.pushStateNow(currentCloudUser.id, state);
+    });
+    window.addEventListener('pagehide', () => {
+      if (CLOUD && currentCloudUser) CLOUD.flushPending();
+    });
+    document.addEventListener('visibilitychange', async () => {
+      if (!document.hidden && CLOUD && currentCloudUser && !CLOUD.hasPending()) {
+        const pulled = await CLOUD.pullState(currentCloudUser.id);
+        if (pulled.ok && pulled.state && typeof pulled.state === 'object' && Object.keys(pulled.state).length > 0) {
+          localStorage.setItem(activeStorageKey(), JSON.stringify(pulled.state));
+          state = loadState();
+          renderAll();
+        }
+      }
+    });
   }
 
   // ---------- PWA Install Prompt ----------

@@ -11,11 +11,17 @@ window.STG_CLOUD = (() => {
 
   let client = null;
   let pushTimer = null;
+  let retryTimer = null;
+  let pendingGetState = null;
+  let pendingUserId = null;
+  let retryCount = 0;
   let statusCb = null;
+  let lastError = '';
 
   function setStatus(status, label) {
     if (typeof statusCb === 'function') statusCb(status, label);
   }
+  function getLastError() { return lastError; }
 
   function onStatus(cb) {
     statusCb = cb;
@@ -160,13 +166,18 @@ window.STG_CLOUD = (() => {
           { onConflict: 'user_id' }
         );
       if (error) {
+        lastError = error.message || 'Sync error';
         console.error('[STG Cloud] pushState error:', error);
-        setStatus('error', error.message || 'Sync error');
-        return { ok: false, error: error.message };
+        setStatus('error', lastError);
+        return { ok: false, error: lastError };
       }
+      lastError = '';
+      retryCount = 0;
+      clearTimeout(retryTimer);
       setStatus('synced', 'Synced');
       return { ok: true };
     } catch {
+      lastError = 'Offline';
       setStatus('offline', 'Offline');
       return { ok: false, offline: true };
     }
@@ -174,17 +185,45 @@ window.STG_CLOUD = (() => {
 
   function schedulePush(userId, getStateFn) {
     if (!userId || !isAvailable()) return;
+    pendingUserId = userId;
+    pendingGetState = getStateFn;
     clearTimeout(pushTimer);
+    clearTimeout(retryTimer);
     setStatus('syncing', 'Pending...');
-    pushTimer = setTimeout(() => {
-      pushStateNow(userId, getStateFn());
-    }, 1100);
+    pushTimer = setTimeout(async () => {
+      const res = await pushStateNow(userId, getStateFn());
+      if (res.ok) {
+        pendingUserId = null;
+        pendingGetState = null;
+      } else if (retryCount < 3) {
+        retryCount++;
+        const delay = retryCount * 4000;
+        retryTimer = setTimeout(() => {
+          if (pendingUserId && pendingGetState) schedulePush(pendingUserId, pendingGetState);
+        }, delay);
+      }
+    }, 900);
+  }
+
+  function flushPending() {
+    if (pendingUserId && pendingGetState) {
+      clearTimeout(pushTimer);
+      pushStateNow(pendingUserId, pendingGetState());
+      pendingUserId = null;
+      pendingGetState = null;
+    }
+  }
+
+  function hasPending() {
+    return Boolean(pendingUserId && pendingGetState);
   }
 
   return {
     SUPABASE_URL,
     isAvailable,
     onStatus,
+    getLastError,
+    hasPending,
     getSessionUser,
     signUp,
     login,
@@ -192,5 +231,6 @@ window.STG_CLOUD = (() => {
     pullState,
     pushStateNow,
     schedulePush,
+    flushPending,
   };
 })();
