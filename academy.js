@@ -10,9 +10,32 @@ window.STG_ACADEMY = (() => {
   'use strict';
 
   const CATALOG_CACHE_KEY = 'stg_academy_catalog_v1';
+  const DEFAULT_REMOTE_CATALOG = 'https://ali1mohamed.github.io/Step-to-Grow/courses-catalog.json';
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+  function builtinCatalog() {
+    const d = window.STG_CATALOG_DEFAULT;
+    if (d && Array.isArray(d.fields) && d.fields.length) return d;
+    return { version: 'local', updatedAt: '', fields: [], courses: [], platforms: [] };
+  }
+
+  function loadCachedCatalog() {
+    const base = builtinCatalog();
+    try {
+      const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.fields) && parsed.fields.length) {
+          const baseTs = Date.parse(base.updatedAt || 0) || 0;
+          const cacheTs = Date.parse(parsed.updatedAt || 0) || 0;
+          if (cacheTs >= baseTs) return parsed;
+        }
+      }
+    } catch {}
+    return base;
+  }
 
   let catalog = loadCachedCatalog();
   let activeTab = 'discover';
@@ -25,30 +48,6 @@ window.STG_ACADEMY = (() => {
   let liveStatus = '';
   let lastFetchInfo = '';
 
-  const DEFAULT_REMOTE_CATALOG = 'https://ali1mohamed.github.io/Step-to-Grow/courses-catalog.json';
-  const builtinCatalog = () => {
-    const d = window.STG_CATALOG_DEFAULT;
-    if (d && Array.isArray(d.fields) && d.fields.length) return d;
-    return { version: 'local', updatedAt: '', fields: [], courses: [], platforms: [] };
-  };
-
-  function loadCachedCatalog() {
-    const base = builtinCatalog();
-    try {
-      const raw = localStorage.getItem(CATALOG_CACHE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.fields) && parsed.fields.length) {
-          // Prefer whichever is newer between cached remote and embedded default
-          const baseTs = Date.parse(base.updatedAt || 0) || 0;
-          const cacheTs = Date.parse(parsed.updatedAt || 0) || 0;
-          if (cacheTs >= baseTs) return parsed;
-        }
-      }
-    } catch {}
-    return base;
-  }
-
   function ensureAcademyState(state) {
     state.academy = state.academy || {};
     const ac = state.academy;
@@ -57,6 +56,7 @@ window.STG_ACADEMY = (() => {
     if (!ac.stepNotes) ac.stepNotes = {}; // { stepId: 'note' }
     if (!Array.isArray(ac.savedCourses)) ac.savedCourses = []; // [{ id, title, platform, url, status, field }]
     if (!Array.isArray(ac.customFields)) ac.customFields = []; // user-built custom roadmaps
+    if (!ac.customSteps) ac.customSteps = {}; // { 'fieldId:lvIdx': [stepObj...] } survives auto-update & syncs!
     if (typeof ac.autoSync !== 'boolean') ac.autoSync = true;
     if (typeof ac.catalogUrl !== 'string') ac.catalogUrl = '';
     if (typeof ac.lastSyncAt !== 'number') ac.lastSyncAt = 0;
@@ -65,7 +65,14 @@ window.STG_ACADEMY = (() => {
 
   function allFields(state) {
     const ac = ensureAcademyState(state);
-    return [...(catalog.fields || []), ...(ac.customFields || [])];
+    const builtIn = (catalog.fields || []).map((f) => ({
+      ...f,
+      levels: (f.levels || []).map((lv, idx) => ({
+        ...lv,
+        steps: [...(lv.steps || []), ...((ac.customSteps && ac.customSteps[`${f.id}:${idx}`]) || [])],
+      })),
+    }));
+    return [...builtIn, ...(ac.customFields || [])];
   }
 
   // ---------- Live Auto-Update Engine ----------
@@ -192,10 +199,12 @@ window.STG_ACADEMY = (() => {
           </div>
           <button type="button" class="btn btn-soft btn-sm" id="ac-refresh-now">🔄 ${ar ? 'تحديث الآن' : 'Refresh'}</button>
         </div>
-        <div class="chip-grid">${fields.map((f) => `
+        <div class="chip-grid">
+          <button type="button" class="habit-chip ${selectedSet.size === 0 ? 'done' : ''}" id="ac-show-all-fields">✨ ${ar ? 'عرض الكل' : 'All'}</button>
+          ${fields.map((f) => `
           <button type="button" class="habit-chip ${selectedSet.has(f.id) ? 'done' : ''}" data-ac-interest="${esc(f.id)}">
             ${esc(f.emoji)} ${esc(ar ? f.titleAr : f.titleEn)}
-          </button>`).join('') || `<span class="subtitle">${ar ? 'افتح عبر GitHub Pages أو اضغط تحديث الآن لتحميل الكتالوج.' : 'Press Refresh to load catalog.'}</span>`}
+          </button>`).join('')}
         </div>
       </div>
 
@@ -434,6 +443,9 @@ window.STG_ACADEMY = (() => {
 
       const st = getState(), ac = ensureAcademyState(st);
 
+      if (e.target.closest('#ac-show-all-fields')) {
+        ac.interests = []; save(); rerender(); return;
+      }
       const intBtn = e.target.closest('[data-ac-interest]');
       if (intBtn) {
         const fid = intBtn.dataset.acInterest;
@@ -523,8 +535,9 @@ window.STG_ACADEMY = (() => {
           const stepObj = { id: 'cs_' + uid(), title: inp.value.trim(), hours: Math.max(1, Number(hrInp.value) || 5), url: urlInp ? urlInp.value.trim() : '' };
           if (targetInCustom) targetInCustom.levels[lvIdx].steps.push(stepObj);
           else {
-            fld.levels[lvIdx].steps.push(stepObj);
-            localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(catalog));
+            const key = `${fid}:${lvIdx}`;
+            ac.customSteps[key] = ac.customSteps[key] || [];
+            ac.customSteps[key].push(stepObj);
           }
           save(); rerender();
         }
@@ -568,7 +581,11 @@ window.STG_ACADEMY = (() => {
 
     document.addEventListener('input', (e) => {
       if (e.target && e.target.id === 'ac-search') {
-        searchQ = e.target.value; rerender();
+        const pos = e.target.selectionStart || 0;
+        searchQ = e.target.value;
+        rerender();
+        const inp = document.getElementById('ac-search');
+        if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch {} }
       }
     });
   }

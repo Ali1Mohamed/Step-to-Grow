@@ -235,18 +235,27 @@ window.STG_CLOUD = (() => {
     pendingGetState = getStateFn;
     clearTimeout(pushTimer);
     clearTimeout(retryTimer);
+    if (!navigator.onLine) {
+      setStatus('offline', 'Offline');
+      return;
+    }
     setStatus('syncing', 'Pending...');
     pushTimer = setTimeout(async () => {
       const res = await pushStateNow(userId, getStateFn());
       if (res.ok) {
         pendingUserId = null;
         pendingGetState = null;
+      } else if (res.offline) {
+        setStatus('offline', 'Offline');
       } else if (retryCount < 3) {
         retryCount++;
+        setStatus('error', res.error || 'Sync failed — retrying');
         const delay = retryCount * 4000;
         retryTimer = setTimeout(() => {
           if (pendingUserId && pendingGetState) schedulePush(pendingUserId, pendingGetState);
         }, delay);
+      } else {
+        setStatus('error', res.error || 'Sync failed');
       }
     }, 900);
   }

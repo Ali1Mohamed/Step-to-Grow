@@ -1,4 +1,4 @@
-const CACHE_NAME = 'step-to-grow-v16';
+const CACHE_NAME = 'step-to-grow-v17';
 const ASSETS = ['./', './index.html', './styles.css', './data.js', './auth.js', './cloud.js', './pro.js', './planner.js', './toolkit.js', './enhancements.js', './essentials.js', './skyrocket.js', './courses-data.js', './academy.js', './courses-catalog.json', './app.js', './icon.svg', './manifest.json'];
 
 self.addEventListener('install', (e) => {
