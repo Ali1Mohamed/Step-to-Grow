@@ -197,6 +197,16 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
           <span data-i18n="nav_toolkit">الأدوات المتقدمة (20)</span>
         </button>
+        <button class="nav-item" data-view="prohub" title="Skyrocket Hub">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path></svg>
+          <span data-i18n="nav_prohub">السوبر هب (Pro)</span>
+          <span class="nav-badge badge-amber">PRO</span>
+        </button>
+        <button class="nav-item" data-view="academy" title="Academy & Roadmaps">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
+          <span data-i18n="nav_academy">الأكاديمية والمسارات</span>
+          <span class="nav-badge badge-teal">NEW</span>
+        </button>
       </nav>
 
       <div class="sidebar-footer">
@@ -231,6 +241,7 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <button type="button" class="gold-chip topbar-gold" id="topbar-gold-pill" data-sky-jump="rpg" title="RPG Gold & Rewards Shop">🪙 <span id="topbar-gold-val">50</span></button>
           <button class="btn btn-ghost btn-sm" id="btn-install-pwa" style="display:none">📲 تثبيت</button>
           <button class="btn btn-ghost btn-sm" id="btn-copy-summary" title="نسخ ملخص اليوم لواتساب">📋 ملخص</button>
           <button class="btn btn-ghost btn-sm" id="btn-open-help" title="دليل الاستخدام السريع">❓ مساعدة</button>
@@ -250,6 +261,9 @@
 
       <!-- VIEW 1: OVERVIEW -->
       <section class="view active" id="view-overview">
+        <!-- Smart Morning Briefing Strip (RPG / Routine / Envelopes / Exam Pace) -->
+        <div id="ov-sky-briefing" class="ov-sky-briefing"></div>
+
         <!-- Tell me your day (Smart Voice / Natural Input) -->
         <div class="card tell-day-card">
           <div class="card-header" style="margin-bottom:8px">
@@ -1322,6 +1336,37 @@
         </div>
         <div id="toolkit-content"></div>
       </section>
+
+      <!-- VIEW 12: SKYROCKET PRO HUB (12 Competitor-Beating Flagship Features) -->
+      <section class="view" id="view-prohub">
+        <div class="card" style="padding:14px 16px">
+          <div class="filter-pills" id="prohub-tabs">
+            <button type="button" class="pill active" data-sky-tab="rpg">🪙 المتجر وRPG</button>
+            <button type="button" class="pill" data-sky-tab="routine">⏱️ الروتين الموجّه</button>
+            <button type="button" class="pill" data-sky-tab="budget">✉️ الميزانية الذكية</button>
+            <button type="button" class="pill" data-sky-tab="okr">🎯 OKR والامتحانات</button>
+            <button type="button" class="pill" data-sky-tab="brain">🧠 العقل الثاني</button>
+            <button type="button" class="pill" data-sky-tab="islam">🕌 إسلامي وصحة التطبيق</button>
+          </div>
+        </div>
+        <div id="prohub-content"></div>
+      </section>
+
+      <!-- VIEW 13: ACADEMY, COURSE RECOMMENDATIONS & A-Z ROADMAPS -->
+      <section class="view" id="view-academy">
+        <div class="card" style="padding:14px 16px">
+          <div class="card-header" style="margin-bottom:0;flex-wrap:wrap;gap:10px">
+            <div class="filter-pills" id="academy-tabs">
+              <button type="button" class="pill active" data-ac-tab="discover">🎯 ترشيح الكورسات</button>
+              <button type="button" class="pill" data-ac-tab="roadmap">🗺️ خارطة الطريق (Levels)</button>
+              <button type="button" class="pill" data-ac-tab="saved">★ كورساتي المحفوظة</button>
+              <button type="button" class="pill" data-ac-tab="live">🔄 التحديث التلقائي والمنصات</button>
+            </div>
+            <span class="tag-emerald" id="academy-sync-badge">Auto-Sync</span>
+          </div>
+        </div>
+        <div id="academy-content"></div>
+      </section>
     </main>
 
     <!-- Bottom Nav (Mobile) -->
@@ -1626,6 +1671,8 @@
   <script src="toolkit.js"></script>
   <script src="enhancements.js"></script>
   <script src="essentials.js"></script>
+  <script src="skyrocket.js"></script>
+  <script src="academy.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

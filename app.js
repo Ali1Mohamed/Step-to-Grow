@@ -9,6 +9,8 @@
   const TOOLKIT = window.STG_TOOLKIT;
   const ENH = window.STG_ENH;
   const ESS = window.STG_ESS;
+  const SKY = window.STG_SKY;
+  const ACADEMY = window.STG_ACADEMY;
   let editingItemCtx = null;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
@@ -30,7 +32,7 @@
       move_title: '🏃 الرياضة والحركة الأسبوعية', move_today_lbl: 'دقايق اليوم', steps_today_lbl: 'خطوات اليوم', move_streak_lbl: 'سلسلة أيام',
       sleep_title: '🌙 النوم والاستعداد للنوم', sleep_chk_bed: 'في السرير قبل ميعاد النوم', sleep_chk_phone: 'الموبايل بعيد 30 دقيقة قبل النوم', sleep_last7: 'آخر 7 ليالي',
       supps_title: '💊 المكملات والفيتامينات', life_wheel_title: '🎯 عجلة الحياة (توازنك من 10)',
-      nav_expenses: 'المصاريف والتوفير', nav_growth: 'الإنجازات والتحديات', nav_journal: 'المفكرة والعدّادات', nav_history: 'السجل اليومي', nav_toolkit: 'الأدوات المتقدمة (20)',
+      nav_expenses: 'المصاريف والتوفير', nav_growth: 'الإنجازات والتحديات', nav_journal: 'المفكرة والعدّادات', nav_history: 'السجل اليومي', nav_toolkit: 'الأدوات المتقدمة (20)', nav_prohub: 'السوبر هب (Pro)', nav_academy: 'الأكاديمية والمسارات',
       mob_home: 'الرئيسية', mob_prayer: 'الصلاة', mob_tasks: 'المهام', mob_study: 'مذاكرة', mob_exp: 'مصاريف', mob_growth: 'إنجاز', mob_history: 'السجل',
       auth_login: 'تسجيل دخول', auth_signup: 'حساب جديد', auth_username: 'اسم المستخدم أو البريد', auth_password: 'كلمة المرور (6 أحرف+)',
       auth_logout: 'خروج', auth_local_note: '© Step to Grow • قَدَم',
@@ -130,7 +132,7 @@
       move_title: '🏃 Sport & Move (Weekly)', move_today_lbl: 'Min today', steps_today_lbl: 'Steps today', move_streak_lbl: 'Streak',
       sleep_title: '🌙 Sleep & Wind-down', sleep_chk_bed: 'In bed by bedtime', sleep_chk_phone: 'Phone away 30m before bed', sleep_last7: 'Last 7 nights',
       supps_title: '💊 Supplements & Vitamins', life_wheel_title: '🎯 Life Wheel (1–10)',
-      nav_expenses: 'Budget & Savings', nav_growth: 'Growth & Badges', nav_journal: 'Journal & Timers', nav_history: 'Daily Archive', nav_toolkit: 'Pro Toolkit (20)',
+      nav_expenses: 'Budget & Savings', nav_growth: 'Growth & Badges', nav_journal: 'Journal & Timers', nav_history: 'Daily Archive', nav_toolkit: 'Pro Toolkit (20)', nav_prohub: 'Skyrocket Hub (Pro)', nav_academy: 'Academy & Roadmaps',
       mob_home: 'Home', mob_prayer: 'Prayer', mob_tasks: 'Tasks', mob_study: 'Study', mob_exp: 'Budget', mob_growth: 'Growth', mob_history: 'Archive',
       auth_login: 'Log In', auth_signup: 'Sign Up', auth_username: 'Username or Email', auth_password: 'Password (6+ chars)',
       auth_logout: 'Log out', auth_local_note: '© Step to Grow • Qadam',
@@ -277,7 +279,7 @@
   }
   function getCategory(id) { const c = allCategories().find((x) => x.id === id) || CATEGORIES[7]; return { ...c, label: catLabel(c.id) }; }
   function viewTitle(v) {
-    const map = { overview: 'nav_overview', prayer: 'nav_prayer', tasks: 'nav_tasks', schedule: 'nav_schedule', habits: 'nav_habits', wellness: 'nav_wellness', pomodoro: 'nav_pomodoro', expenses: 'nav_expenses', growth: 'nav_growth', journal: 'nav_journal', history: 'nav_history', toolkit: 'nav_toolkit' };
+    const map = { overview: 'nav_overview', prayer: 'nav_prayer', tasks: 'nav_tasks', schedule: 'nav_schedule', habits: 'nav_habits', wellness: 'nav_wellness', pomodoro: 'nav_pomodoro', expenses: 'nav_expenses', growth: 'nav_growth', journal: 'nav_journal', history: 'nav_history', toolkit: 'nav_toolkit', prohub: 'nav_prohub', academy: 'nav_academy' };
     return t(map[v] || 'nav_overview');
   }
 
@@ -1441,6 +1443,7 @@
     document.getElementById('badge-prayer').textContent = `${PRAYER_KEYS.filter((k) => pl[k]).length}/5`;
     document.getElementById('badge-level').textContent = `L${m.level}`;
     document.getElementById('ov-level-chip').textContent = `${m.rankIcon} Level ${m.level} • ${m.xp} XP`;
+    if (SKY) SKY.updateTopbarGold(state);
     applyModuleVisibility();
   }
   function renderQuote() {
@@ -1487,6 +1490,7 @@
   }
   function renderOverview() {
     renderQuote(); renderPrayerCountdownTick();
+    if (SKY) SKY.renderOverviewBriefing({ state, money, allCats: allCategories(), ar: isAr() });
     const today = toLocalISO();
     const sc = computeDailyScore(today);
     document.getElementById('ov-score-chip').textContent = `⭐ ${sc.total}/100`;
@@ -1671,6 +1675,7 @@
       state.pomoStats.byDate[td].sessions++; state.pomoStats.byDate[td].minutes += mins; state.pomoStats.totalSessions++;
       state.studyLogs.push({ date: td, subjectId: document.getElementById('pomo-subject-select').value || 's_gen', minutes: mins, hour: new Date().getHours() });
       state.forest.push({ date: td, emoji: TREE_EMOJIS[Math.floor(Math.random() * TREE_EMOJIS.length)], minutes: mins, withered: false });
+      if (SKY) SKY.awardGold(state, 20, 'pomo');
       saveState(); checkLevelUp();
       if (TOOLKIT) TOOLKIT.sendNotification('Step to Grow 🌳', isAr() ? `انتهت جلسة التركيز (+${mins} د)` : `Focus session done (+${mins}m)`);
       triggerCelebration('🌳', isAr() ? `عاش! زرعت شجرة جديدة (+${mins} د)` : `Tree planted! (+${mins}m focus)`, isAr() ? 'خطوة جديدة نحو هدفك في Step to Grow' : 'Another step forward in Step to Grow');
@@ -1897,6 +1902,10 @@
         onAddExpense: (amount, category, note) => { state.expenses.push({ id: uid(), amount, category, note, date: toLocalISO(), createdAt: Date.now() }); saveState(); },
         onOpenWrapped: () => TOOLKIT.openWrappedSlides(state, computeMetrics(), isAr()),
       });
+    } else if (currentView === 'prohub' && SKY) {
+      SKY.renderHub({ state, money, allCats: allCategories(), ar: isAr() });
+    } else if (currentView === 'academy' && ACADEMY) {
+      ACADEMY.renderView({ state, ar: isAr() });
     }
   }
 
@@ -1929,6 +1938,8 @@
       { label: `🏆 ${t('nav_growth')}`, run: () => switchView('growth') },
       { label: `📝 ${t('nav_journal')}`, run: () => switchView('journal') },
       { label: `📆 ${t('nav_history')}`, run: () => switchView('history') },
+      { label: `🚀 ${t('nav_prohub')}`, run: () => switchView('prohub') },
+      { label: `🎓 ${t('nav_academy')}`, run: () => switchView('academy') },
       { label: `🌙 ${t('btn_close_day')}`, run: () => openCloseoutModal() },
       { label: `⚙️ ${t('settings_title')}`, run: () => openSettingsModal() },
     ];
@@ -2131,20 +2142,21 @@
         if (state.prayerLogs[dt][k]) delete state.prayerLogs[dt][k];
         else {
           state.prayerLogs[dt][k] = true;
+          if (SKY) SKY.awardGold(state, 15, 'prayer');
           const all5 = PRAYER_KEYS.every((pk) => state.prayerLogs[dt][pk]);
           if (all5 && dt === toLocalISO()) triggerCelebration('🕌', isAr() ? 'تقبّل الله! أتممت الـ 5 صلوات اليوم' : 'All 5 prayers completed today!', isAr() ? 'ربنا يثبتك ويجعلها في ميزان حسناتك' : 'May Allah accept your prayers');
         }
         saveState(); checkLevelUp(); renderAll();
       }
       const dh = e.target.closest('[data-tap-dhikr]'); if (dh) { const td = toLocalISO(), id = dh.dataset.tapDhikr, tg = Number(dh.dataset.target); state.adhkarLogs[td] = state.adhkarLogs[td] || {}; state.adhkarLogs[td][id] = (state.adhkarLogs[td][id] || 0) < tg ? (state.adhkarLogs[td][id] || 0) + 1 : 0; saveState(); renderPrayerView(); }
-      const tt = e.target.closest('[data-toggle-task]'); if (tt) { const x = state.tasks.find((a) => a.id === tt.dataset.toggleTask); if (x) { x.done = !x.done; saveState(); renderAll(); } }
+      const tt = e.target.closest('[data-toggle-task]'); if (tt) { const x = state.tasks.find((a) => a.id === tt.dataset.toggleTask); if (x) { x.done = !x.done; if (x.done && SKY) SKY.awardGold(state, 10, 'task'); saveState(); renderAll(); } }
       const dt2 = e.target.closest('[data-del-task]'); if (dt2) {
         const removed = state.tasks.find((x) => x.id === dt2.dataset.delTask);
         state.tasks = state.tasks.filter((x) => x.id !== dt2.dataset.delTask); saveState(); renderAll();
         if (removed && ENH) ENH.showUndoToast(isAr() ? 'تم حذف المهمة' : 'Task deleted', () => { state.tasks.unshift(removed); saveState(); renderAll(); }, isAr());
       }
       const chH = e.target.closest('[data-clear-hour]'); if (chH) { const d = document.getElementById('schedule-date').value; if (state.schedule[d]) { delete state.schedule[d][chH.dataset.clearHour]; saveState(); renderSchedule(); } }
-      const thb = e.target.closest('[data-toggle-habit]'); if (thb) { const h = state.habits.find((x) => x.id === thb.dataset.toggleHabit), d = thb.dataset.date; if (h) { h.logs = h.logs || {}; if (h.logs[d]) delete h.logs[d]; else h.logs[d] = true; saveState(); renderAll(); } }
+      const thb = e.target.closest('[data-toggle-habit]'); if (thb) { const h = state.habits.find((x) => x.id === thb.dataset.toggleHabit), d = thb.dataset.date; if (h) { h.logs = h.logs || {}; if (h.logs[d]) delete h.logs[d]; else { h.logs[d] = true; if (SKY) SKY.awardGold(state, 10, 'habit'); } saveState(); renderAll(); } }
       const dhb = e.target.closest('[data-del-habit]'); if (dhb) {
         const removed = state.habits.find((x) => x.id === dhb.dataset.delHabit);
         state.habits = state.habits.filter((x) => x.id !== dhb.dataset.delHabit); saveState(); renderAll();
@@ -2789,6 +2801,32 @@
   document.getElementById('cd-date').value = addDays(toLocalISO(), 7);
   bindEvents();
   if (ESS) ESS.setupOfflineBanner(isAr);
+  if (SKY) SKY.bindEvents({
+    getState: () => state,
+    save: saveState,
+    renderAll,
+    toast: showToast,
+    ar: isAr,
+    getMoney: () => money,
+    getAllCats: () => allCategories(),
+    onJumpView: (v) => switchView(v),
+  });
+  if (ACADEMY) {
+    ACADEMY.bindEvents({
+      getState: () => state,
+      save: saveState,
+      toast: showToast,
+      ar: isAr,
+      onAddTask: (title) => {
+        state.tasks.unshift({ id: uid(), title: `📚 ${title}`, priority: 'medium', due: toLocalISO(), tag: 'learning', done: false, status: 'todo' });
+        saveState(); renderHeader();
+      },
+      onAwardGold: (amt) => { if (SKY) SKY.awardGold(state, amt, 'academy'); },
+    });
+    ACADEMY.syncCatalog(state, false, showToast, isAr()).then((updated) => {
+      if (updated && currentView === 'academy') ACADEMY.renderView({ state, ar: isAr() });
+    });
+  }
   importChallengeFromHash();
   applyLanguage();
   applyTheme(state.settings.theme);

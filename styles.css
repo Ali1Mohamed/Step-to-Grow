@@ -2683,3 +2683,279 @@ body.minimal-mode #ov-coach-card {
   .exp-range-bar input[type="date"] { flex: 1; min-width: 120px; }
   #task-search { width: 100% !important; }
 }
+
+/* ============ V14 SKYROCKET: RPG, ROUTINE PLAYER, ENVELOPES, OKR, SECOND BRAIN ============ */
+.gold-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(217, 119, 6, 0.14));
+  border: 1px solid rgba(245, 158, 11, 0.48);
+  color: #f59e0b;
+  font-weight: 800;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.gold-chip.sm { padding: 3px 9px; font-size: 0.78rem; cursor: default; }
+.topbar-gold:hover { transform: translateY(-1px) scale(1.04); box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28); }
+@keyframes goldPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+.gold-pop { animation: goldPop 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Overview Morning Briefing Strip */
+.ov-sky-briefing { margin-bottom: 14px; }
+.sky-brief-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.sky-brief-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--primary-soft) 55%, var(--surface)));
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.sky-brief-pill:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+  box-shadow: 0 8px 22px rgba(79, 70, 229, 0.14);
+}
+.sky-bp-ico {
+  font-size: 1.55rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.sky-brief-pill strong { display: block; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+.sky-brief-pill small { display: block; font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; }
+
+/* RPG Rewards Shop */
+.rpg-hero-card {
+  background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--amber-soft) 55%, var(--surface)));
+  border-color: rgba(245, 158, 11, 0.35);
+}
+.sky-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+.sky-reward-card {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 0.18s ease, border-color 0.2s ease;
+}
+.sky-reward-card:hover { transform: translateY(-2px); border-color: #f59e0b; }
+.sky-reward-card.locked { opacity: 0.68; }
+.sky-rw-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.sky-rw-ico { font-size: 2rem; line-height: 1; }
+.sky-rw-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; }
+
+/* Guided Routine Player */
+.routine-player-card {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--teal-soft) 65%, var(--surface)), color-mix(in srgb, var(--primary-soft) 55%, var(--surface)));
+  border: 1.5px solid var(--teal);
+  margin-bottom: 14px;
+}
+.rp-center { text-align: center; padding: 10px 0 6px; }
+.rp-step-title { font-size: 1.35rem; font-weight: 800; margin-bottom: 8px; }
+
+/* YNAB Envelopes */
+.env-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.env-card {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.env-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0;
+}
+.env-controls input[type="number"] { width: 105px; padding: 5px 8px; font-size: 0.85rem; }
+.env-roll-lbl { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; color: var(--text-muted); cursor: pointer; }
+.txt-rose { color: var(--rose); }
+.txt-emerald { color: var(--emerald); }
+
+/* OKR & Exam Cards */
+.okr-card {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+/* 30-Day Habit Matrix */
+.hm30-row {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.hm30-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.hm30-freq { width: auto; padding: 3px 6px; font-size: 0.78rem; }
+.hm30-dots {
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  gap: 3px;
+}
+.hm30-d {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--border);
+  opacity: 0.55;
+}
+.hm30-d.ok { background: var(--emerald); opacity: 1; }
+.hm30-d.skip { background: var(--amber); opacity: 0.9; }
+
+/* Second Brain Vault (Obsidian-style) */
+.brain-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 10px;
+}
+.brain-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.brain-item {
+  text-align: start;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.brain-item.active { border-color: var(--primary); background: var(--primary-soft); }
+.brain-item small { color: var(--text-muted); font-size: 0.74rem; }
+.brain-editor textarea { width: 100%; resize: vertical; font-family: inherit; }
+.backlinks-box {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px dashed var(--primary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 900px) {
+  .sky-brief-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .brain-layout { grid-template-columns: 1fr; }
+  .hm30-dots { grid-template-columns: repeat(15, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .sky-brief-grid { grid-template-columns: 1fr; }
+}
+
+/* ============ V15 ACADEMY: COURSE RECOMMENDATIONS & A-Z ROADMAPS ============ */
+.ac-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.ac-filter-bar input[type="search"] { flex: 1; min-width: 180px; }
+.ac-filter-bar select { width: auto; min-width: 120px; }
+
+.ac-course-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  gap: 12px;
+}
+.ac-course-card {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ac-course-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.12);
+}
+.ac-cc-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.ac-cc-title { font-size: 0.94rem; line-height: 1.45; }
+.ac-cc-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-muted); }
+.ac-cc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+
+.ac-live-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.ac-rm-hero {
+  background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--teal-soft) 50%, var(--surface)));
+  border-color: rgba(20, 184, 166, 0.35);
+}
+.ac-levels-stack { display: flex; flex-direction: column; gap: 12px; }
+.ac-level-card { border-inline-start: 4px solid var(--primary); }
+.ac-step-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.ac-step-row.done { opacity: 0.78; background: color-mix(in srgb, var(--emerald-soft) 45%, var(--surface)); }
+.ac-step-note {
+  margin-top: 6px;
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 0.8rem;
+  border-radius: 8px;
+  background: var(--surface);
+}
+.ac-plat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+@media (max-width: 640px) {
+  .ac-add-step-form { grid-template-columns: 1fr !important; }
+}
