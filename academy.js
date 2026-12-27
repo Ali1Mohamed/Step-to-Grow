@@ -104,6 +104,15 @@ window.STG_ACADEMY = (() => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (!data || !Array.isArray(data.fields) || !data.fields.length) throw new Error('Invalid catalog');
+      const curTs = Date.parse(catalog.updatedAt || 0) || 0;
+      const remTs = Date.parse(data.updatedAt || 0) || 0;
+      if (catalog.fields.length && remTs > 0 && curTs > 0 && remTs < curTs) {
+        // Remote file is older than our built-in catalog — keep newer built-in catalog!
+        ac.lastSyncAt = now;
+        lastFetchInfo = ar ? `✅ أحدث نسخة مفعّلة (v${catalog.version})` : `✅ Latest catalog active (v${catalog.version})`;
+        if (toastFn && force) toastFn(lastFetchInfo);
+        return false;
+      }
       catalog = data;
       localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(data));
       ac.lastSyncAt = now;
@@ -322,6 +331,10 @@ window.STG_ACADEMY = (() => {
           </div>
         </div>
         <div class="progress-bar" style="height:12px"><div class="progress-fill fill-emerald" style="width:${st.pct}%"></div></div>
+        <div class="ac-rm-eta" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px">
+          <small class="subtitle">⏳ ${ar ? `على وتيرة 1.5 ساعة/يوم: تخلص خلال ~${Math.max(1, Math.ceil(st.remHours / 1.5))} يوم (${new Date(Date.now() + Math.max(1, Math.ceil(st.remHours / 1.5)) * 86400000).toLocaleDateString('ar-EG')})` : `At 1.5h/day: finish in ~${Math.max(1, Math.ceil(st.remHours / 1.5))} days`}</small>
+          <button type="button" class="btn btn-soft btn-sm" data-ng-cert="${esc(ar ? fld.titleAr : fld.titleEn)}|${st.pct}|${st.doneHours}">📜 ${ar ? 'شهادة الإنجاز PNG' : 'Certificate PNG'}</button>
+        </div>
       </div>
 
       <div class="ac-levels-stack">${(fld.levels || []).map((lv, idx) => {

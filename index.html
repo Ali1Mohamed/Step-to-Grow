@@ -611,6 +611,7 @@
         </div>
 
         <div id="ess-prayer-extras"></div>
+        <div id="faithplus-panel"></div>
       </section>
 
       <!-- VIEW 3: TASKS -->
@@ -674,6 +675,7 @@
           <div class="card-header">
             <h3 data-i18n="schedule_title">📅 تقسيم ساعات اليوم (Time Blocking)</h3>
             <div class="topbar-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-auto-plan-day">🪄 خطّط يومي تلقائياً</button>
               <input type="date" id="schedule-date" style="width:auto" />
               <button class="btn btn-ghost btn-sm" id="btn-clear-schedule" data-i18n="clear_day">مسح اليوم</button>
             </div>
@@ -877,6 +879,17 @@
                 <button class="pill" data-ambient="wind" data-i18n="amb_wind">🍃 هواء</button>
               </div>
               <label class="field" style="margin-top:10px"><span data-i18n="volume">مستوى الصوت</span><input type="range" id="ambient-volume" min="0" max="1" step="0.05" value="0.35" /></label>
+              <hr class="divider" />
+              <div class="card-header" style="margin-bottom:6px">
+                <h4 style="margin:0">🎚️ ميكسر صوتيات محيطية (دمج متعدد)</h4>
+                <button type="button" class="btn btn-ghost btn-sm" id="ng-mix-stop">إيقاف الكل</button>
+              </div>
+              <div class="ng-mixer-grid">
+                <label class="field"><span>🌧 مطر</span><input type="range" data-ng-mix="rain" min="0" max="1" step="0.05" value="0" /></label>
+                <label class="field"><span>🌊 دافئة (Brown)</span><input type="range" data-ng-mix="brown" min="0" max="1" step="0.05" value="0" /></label>
+                <label class="field"><span>🍃 هواء</span><input type="range" data-ng-mix="wind" min="0" max="1" step="0.05" value="0" /></label>
+                <label class="field"><span>📻 White Noise</span><input type="range" data-ng-mix="white" min="0" max="1" step="0.05" value="0" /></label>
+              </div>
             </div>
           </div>
         </div>
@@ -1107,6 +1120,8 @@
           </div>
           <div id="ess-income-networth"></div>
         </div>
+
+        <div id="finpro-panel"></div>
 
         <div class="card">
           <div class="card-header">
@@ -1393,6 +1408,7 @@
           <button type="button" data-goto="academy" data-i18n="ft_academy">الأكاديمية</button>
           <button type="button" data-goto="prohub" data-i18n="ft_prohub">السوبر هب</button>
           <button type="button" data-legal="data" data-i18n="ft_data">إدارة بياناتي</button>
+          <button type="button" id="btn-open-changelog">🆕 v27</button>
           <a href="https://github.com/Ali1Mohamed/Step-to-Grow" target="_blank" rel="noopener">GitHub</a>
         </nav>
       </footer>
@@ -1479,6 +1495,10 @@
         <label class="field"><span>درجة شفافية/ضبابية الزجاج (Glass Blur)</span><input type="range" id="set-glass-blur" min="6" max="36" value="20" /></label>
         <div class="filter-pills" id="tb-glass-presets" style="margin-bottom:6px"></div>
         <label class="toggle-row"><input type="checkbox" id="set-eye-break" checked /><span>👀 تذكير استراحة العين (20-20-20) أثناء التركيز</span></label>
+        <label class="field"><span>🔠 الخط العربي المخصص (Font Picker)</span><select id="ng-font-select"></select></label>
+        <hr class="divider" />
+        <h4>🗂️ كروت الصفحة الرئيسية الظاهرة</h4>
+        <div class="modules-toggle-grid" id="ng-ov-toggles"></div>
         <label class="toggle-row"><input type="checkbox" id="set-minimal-mode" /><span>✨ وضع البساطة (Minimal Focus Mode للرئيسية)</span></label>
         <label class="toggle-row"><input type="checkbox" id="set-lb-public" checked /><span>🏆 إظهار اسمي في الليدربورد العام</span></label>
         <div class="form-row-2">
@@ -1767,6 +1787,17 @@
     <button type="button" class="stg-fab-btn" id="stg-fab-btn" aria-label="Quick capture" title="إضافة سريعة">+</button>
   </div>
 
+  <!-- Changelog / What's New Modal -->
+  <div class="modal-backdrop hidden" id="changelog-modal" style="z-index:885">
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>🆕 إيه الجديد في Step to Grow؟</h3>
+        <button class="icon-btn" id="btn-close-changelog">✕</button>
+      </div>
+      <div class="modal-body" id="ng-changelog-body"></div>
+    </div>
+  </div>
+
   <!-- Footer Legal / Privacy / Security / Status / About Modal -->
   <div class="modal-backdrop hidden" id="legal-modal" style="z-index:880">
     <div class="modal modal-sm" role="dialog" aria-modal="true">
@@ -1794,6 +1825,9 @@
   <script src="academy.js"></script>
   <script src="emoji-lib.js"></script>
   <script src="turbo.js"></script>
+  <script src="nextgen.js"></script>
+  <script src="finance-pro.js"></script>
+  <script src="faith-plus.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

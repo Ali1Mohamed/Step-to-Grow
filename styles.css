@@ -3357,3 +3357,73 @@ body.liquid-glass .stg-footer {
   .stg-footer { margin-top: 24px; padding: 16px 8px 18px; gap: 10px 14px; }
   .stg-footer-links { gap: 6px 12px; }
 }
+
+/* ============ V25 NEXTGEN: SUBTASKS, AUDIO MIXER, CHANGELOG ============ */
+.ng-mixer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+.task-row.has-subpanel { flex-wrap: wrap; }
+.ng-sub-toggle { font-size: 0.74rem; padding: 3px 7px; }
+.ng-sub-panel {
+  flex-basis: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface-2) 75%, transparent);
+  border: 1px dashed var(--border);
+}
+.ng-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px;
+  font-size: 0.83rem;
+}
+.ng-sub-row.done span { text-decoration: line-through; opacity: 0.65; }
+.ng-sub-row span { flex: 1; }
+.task-check.sm { width: 18px; height: 18px; font-size: 0.68rem; }
+.ng-cl-block {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  margin-bottom: 10px;
+}
+@media (max-width: 480px) {
+  .ng-mixer-grid { grid-template-columns: 1fr; }
+}
+
+/* ============ V26/V27: FINANCE PRO & FAITH PLUS ============ */
+.fp-transfer-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px dashed var(--primary);
+}
+.juz-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.juz-tile {
+  aspect-ratio: 1.2;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 800;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.juz-tile:hover { transform: translateY(-2px); border-color: var(--emerald); }
+.juz-tile.done {
+  background: linear-gradient(135deg, var(--emerald), var(--teal));
+  border-color: var(--emerald);
+  color: #fff;
+}
+@media (max-width: 480px) {
+  .juz-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

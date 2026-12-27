@@ -13,6 +13,9 @@
   const ACADEMY = window.STG_ACADEMY;
   const EMOJI = window.STG_EMOJI;
   const TURBO = window.STG_TURBO;
+  const NEXT = window.STG_NEXT;
+  const FINPRO = window.STG_FINPRO;
+  const FAITH = window.STG_FAITH;
   let editingItemCtx = null;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
@@ -1493,11 +1496,12 @@
     const td = toLocalISO();
     const isOverdue = !tk.done && tk.due && tk.due < td;
     const pk = tk.priority === 'high' ? 'prio_high' : tk.priority === 'low' ? 'prio_low' : 'prio_medium';
-    return `<div class="task-row ${tk.done ? 'done' : ''} ${isOverdue ? 'task-overdue' : ''}"><button class="task-check ${tk.done ? 'checked' : ''}" data-toggle-task="${esc(tk.id)}">${tk.done ? '✓' : ''}</button>
-      <div class="task-body"><div class="task-title">${esc(tk.title)}</div><div class="task-meta"><span class="priority-badge ${PRIORITY_CLS[tk.priority] || 'prio-medium'}">${t(pk)}</span>${tk.tag ? `<span>#${esc(tk.tag)}</span>` : ''}${tk.due ? `<span>${isOverdue ? '⚠️' : '📅'} ${esc(tk.due)}</span>` : ''}</div></div>
+    const sub = NEXT ? NEXT.renderSubtaskArea(tk, isAr()) : { badge: '', panel: '' };
+    return `<div class="task-row ${tk.done ? 'done' : ''} ${isOverdue ? 'task-overdue' : ''} ${sub.panel ? 'has-subpanel' : ''}"><button class="task-check ${tk.done ? 'checked' : ''}" data-toggle-task="${esc(tk.id)}">${tk.done ? '✓' : ''}</button>
+      <div class="task-body"><div class="task-title">${esc(tk.title)}</div><div class="task-meta"><span class="priority-badge ${PRIORITY_CLS[tk.priority] || 'prio-medium'}">${t(pk)}</span>${tk.tag ? `<span>#${esc(tk.tag)}</span>` : ''}${tk.due ? `<span>${isOverdue ? '⚠️' : '📅'} ${esc(tk.due)}</span>` : ''}${sub.badge}</div></div>
       ${isOverdue ? `<button type="button" class="row-postpone" data-postpone-task="${esc(tk.id)}" title="${isAr() ? 'تأجيل لبكرة' : 'Move to tomorrow'}">⏭</button>` : ''}
       <button type="button" class="row-edit" data-edit-task="${esc(tk.id)}" title="${isAr() ? 'تعديل' : 'Edit'}">✏️</button>
-      <button class="row-del" data-del-task="${esc(tk.id)}">🗑</button></div>`;
+      <button class="row-del" data-del-task="${esc(tk.id)}">🗑</button>${sub.panel}</div>`;
   }
   function renderOverview() {
     renderQuote(); renderPrayerCountdownTick();
@@ -1581,6 +1585,7 @@
       ESS.renderCustomAdhkar(state, isAr());
       ESS.renderPrayerEss(state, prayerLabel, isAr());
     }
+    if (FAITH) FAITH.renderPanel({ state, ar: isAr() });
     renderPrayerCountdownTick();
   }
   function renderTasks() {
@@ -1767,6 +1772,7 @@
       const rtot = document.getElementById('exp-range-total');
       if (rtot) rtot.textContent = (rf || rt) ? money(ESS.calcRangeTotal(state.expenses, rf, rt)) : '—';
     }
+    if (FINPRO) FINPRO.renderPanel({ state, money, ar: isAr() });
   }
   function renderJournalView() {
     const di = document.getElementById('journal-date'), d = di.value || toLocalISO(); di.value = d;
@@ -1900,6 +1906,7 @@
   }
   function renderAll() {
     applyLanguage(); applyTheme(state.settings.theme); applyWallpaper(); applyLiquidGlass();
+    if (NEXT) { NEXT.applyFont(state); NEXT.applyOverviewCardVisibility(state); }
     if (ESS) ESS.applyFontScale((state.ess && state.ess.fontScale) || 1);
     if (ENH && state.settings.customTheme && state.settings.customTheme.enabled) ENH.applyCustomTheme(state.settings.customTheme);
     document.body.classList.toggle('minimal-mode', Boolean(state.settings.minimalMode));
@@ -2002,6 +2009,7 @@
     if (ct.primary) document.getElementById('set-ct-primary').value = ct.primary;
     if (ct.teal) document.getElementById('set-ct-teal').value = ct.teal;
     renderCustomCatsList();
+    if (NEXT) NEXT.renderSettingsControls(state, isAr());
     document.getElementById('pin-status-text').textContent = state.settings.pinHash ? t('pin_on') : t('pin_off');
     document.querySelectorAll('#bg-mode-pills [data-bg-mode]').forEach((b) => b.classList.toggle('active', b.dataset.bgMode === (state.settings.bgMode || 'fireflies')));
     populateCountries(); renderThemeSelectors(); renderWallpaperPresets(); renderModuleToggles(); openModal('settings-modal');
@@ -2973,6 +2981,38 @@
       getMonthKey: () => selectedMonth,
     });
     TURBO.startEyeBreakWatcher(() => state, () => pomo.running, showToast, isAr);
+  }
+  if (NEXT) {
+    NEXT.bindEvents({
+      getState: () => state,
+      save: saveState,
+      renderAll,
+      toast: showToast,
+      ar: isAr,
+      getTimings: getAdjustedTimings,
+      getScheduleDate: () => document.getElementById('schedule-date').value || toLocalISO(),
+      renderSchedule,
+    });
+  }
+  if (FINPRO) {
+    FINPRO.bindEvents({
+      getState: () => state,
+      save: saveState,
+      renderExpenses,
+      toast: showToast,
+      ar: isAr,
+      getMoney: () => money,
+      onAwardGold: (amt) => { if (SKY) SKY.awardGold(state, amt, 'finpro'); },
+    });
+  }
+  if (FAITH) {
+    FAITH.bindEvents({
+      getState: () => state,
+      save: saveState,
+      toast: showToast,
+      ar: isAr,
+      onAwardGold: (amt) => { if (SKY) SKY.awardGold(state, amt, 'faith'); },
+    });
   }
   if (ESS) ESS.setupOfflineBanner(isAr);
   if (SKY) SKY.bindEvents({
