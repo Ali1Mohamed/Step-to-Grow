@@ -1,5 +1,5 @@
-const CACHE_NAME = 'step-to-grow-v15';
-const ASSETS = ['./', './index.html', './styles.css', './data.js', './auth.js', './cloud.js', './pro.js', './planner.js', './toolkit.js', './enhancements.js', './essentials.js', './skyrocket.js', './academy.js', './courses-catalog.json', './app.js', './icon.svg', './manifest.json'];
+const CACHE_NAME = 'step-to-grow-v16';
+const ASSETS = ['./', './index.html', './styles.css', './data.js', './auth.js', './cloud.js', './pro.js', './planner.js', './toolkit.js', './enhancements.js', './essentials.js', './skyrocket.js', './courses-data.js', './academy.js', './courses-catalog.json', './app.js', './icon.svg', './manifest.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).catch(() => {}));

@@ -25,15 +25,28 @@ window.STG_ACADEMY = (() => {
   let liveStatus = '';
   let lastFetchInfo = '';
 
+  const DEFAULT_REMOTE_CATALOG = 'https://ali1mohamed.github.io/Step-to-Grow/courses-catalog.json';
+  const builtinCatalog = () => {
+    const d = window.STG_CATALOG_DEFAULT;
+    if (d && Array.isArray(d.fields) && d.fields.length) return d;
+    return { version: 'local', updatedAt: '', fields: [], courses: [], platforms: [] };
+  };
+
   function loadCachedCatalog() {
+    const base = builtinCatalog();
     try {
       const raw = localStorage.getItem(CATALOG_CACHE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.fields) && parsed.fields.length) return parsed;
+        if (parsed && Array.isArray(parsed.fields) && parsed.fields.length) {
+          // Prefer whichever is newer between cached remote and embedded default
+          const baseTs = Date.parse(base.updatedAt || 0) || 0;
+          const cacheTs = Date.parse(parsed.updatedAt || 0) || 0;
+          if (cacheTs >= baseTs) return parsed;
+        }
       }
     } catch {}
-    return { version: 'local', updatedAt: '', fields: [], courses: [], platforms: [] };
+    return base;
   }
 
   function ensureAcademyState(state) {
@@ -58,13 +71,16 @@ window.STG_ACADEMY = (() => {
   // ---------- Live Auto-Update Engine ----------
   async function syncCatalog(state, force = false, toastFn = null, ar = true) {
     const ac = ensureAcademyState(state);
+    // Always make sure built-in catalog is populated if empty
+    if (!catalog.fields.length) catalog = builtinCatalog();
     if (!force && !ac.autoSync && catalog.fields.length) return false;
     const now = Date.now();
     // Auto-check every 6 hours unless forced
     if (!force && catalog.fields.length && now - ac.lastSyncAt < 6 * 3600 * 1000) return false;
+    const isFileProto = location.protocol === 'file:';
     const url = (ac.catalogUrl && ac.catalogUrl.trim())
       ? ac.catalogUrl.trim()
-      : `./courses-catalog.json`;
+      : (isFileProto ? DEFAULT_REMOTE_CATALOG : './courses-catalog.json');
     const sep = url.includes('?') ? '&' : '?';
     try {
       const res = await fetch(`${url}${sep}v=${Math.floor(now / 60000)}`, { cache: 'no-store' });
@@ -74,13 +90,16 @@ window.STG_ACADEMY = (() => {
       catalog = data;
       localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(data));
       ac.lastSyncAt = now;
-      lastFetchInfo = `${ar ? 'تم التحديث' : 'Synced'} • v${data.version || 'latest'}`;
+      lastFetchInfo = `${ar ? '✅ تم التحديث من السحابة' : '✅ Synced live'} • v${data.version || 'latest'}`;
       if (toastFn && force) toastFn(ar ? `🔄 تم تحديث الكورسات والمسارات (v${data.version})` : `🔄 Catalog updated (v${data.version})`);
       return true;
-    } catch (e) {
-      lastFetchInfo = catalog.fields.length
-        ? (ar ? 'يعمل من النسخة المحفوظة محلياً' : 'Using cached catalog')
-        : (ar ? 'تعذّر التحميل — افتح عبر HTTP/GitHub Pages' : 'Offline — open via HTTP/GitHub Pages');
+    } catch {
+      // Gracefully keep embedded built-in catalog instead of showing an empty screen
+      if (!catalog.fields.length) catalog = builtinCatalog();
+      ac.lastSyncAt = now;
+      lastFetchInfo = ar
+        ? `✅ الكتالوج المدمج جاهز ويعمل بالكامل (v${catalog.version || '2026'})`
+        : `✅ Built-in catalog ready (v${catalog.version || '2026'})`;
       if (toastFn && force) toastFn(lastFetchInfo);
       return false;
     }
