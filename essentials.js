@@ -245,6 +245,14 @@ window.STG_ESS = (() => {
       prayerLogs: { ...(localState.prayerLogs || {}), ...(imported.prayerLogs || {}) },
       waterLogs: { ...(localState.waterLogs || {}), ...(imported.waterLogs || {}) },
       journal: { ...(localState.journal || {}), ...(imported.journal || {}) },
+      ess: { ...(localState.ess || {}), ...(imported.ess || {}) },
+      sky: { ...(localState.sky || {}), ...(imported.sky || {}) },
+      academy: {
+        ...(localState.academy || {}),
+        ...(imported.academy || {}),
+        completedSteps: { ...((localState.academy && localState.academy.completedSteps) || {}), ...((imported.academy && imported.academy.completedSteps) || {}) },
+      },
+      turbo: { ...(localState.turbo || {}), ...(imported.turbo || {}) },
     };
   }
 

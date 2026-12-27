@@ -1,4 +1,4 @@
-const CACHE_NAME = 'step-to-grow-v20';
+const CACHE_NAME = 'step-to-grow-v21';
 const ASSETS = ['./', './index.html', './styles.css', './data.js', './auth.js', './cloud.js', './pro.js', './planner.js', './toolkit.js', './enhancements.js', './essentials.js', './skyrocket.js', './courses-data.js', './academy.js', './courses-catalog.json', './emoji-lib.js', './turbo.js', './app.js', './icon.svg', './manifest.json'];
 
 self.addEventListener('install', (e) => {
@@ -13,6 +13,20 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
+  const isDoc = e.request.mode === 'navigate' || e.request.url.endsWith('.html') || e.request.url.endsWith('courses-catalog.json');
+  if (isDoc) {
+    // Network-first for HTML & live catalog so users get updates immediately
+    e.respondWith(
+      fetch(e.request).then((res) => {
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
+        }
+        return res;
+      }).catch(() => caches.match(e.request))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then((cached) => {
       const net = fetch(e.request).then((res) => {

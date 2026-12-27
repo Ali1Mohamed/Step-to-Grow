@@ -474,7 +474,11 @@
 
   function saveState() {
     state._updatedAt = new Date().toISOString();
-    localStorage.setItem(activeStorageKey(), JSON.stringify(state));
+    try {
+      localStorage.setItem(activeStorageKey(), JSON.stringify(state));
+    } catch {
+      showToast(isAr() ? '⚠️ مساحة التخزين ممتلئة — احذف الخلفية الكبيرة أو صدّر نسخة احتياطية JSON' : '⚠️ Storage full — clear large wallpaper or export JSON backup');
+    }
     if (CLOUD && currentCloudUser) CLOUD.schedulePush(currentCloudUser.id, () => state);
   }
   function money(v) { const n = Number(v) || 0; return `${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: Number.isInteger(n) ? 0 : 2 })} ${state.settings.currency}`; }
@@ -2613,9 +2617,13 @@
       await enterAppForCurrentUser(authTab === 'signup', Boolean(res.migrated));
     });
     document.getElementById('btn-logout').addEventListener('click', async () => {
-      if (CLOUD && currentCloudUser) await CLOUD.logout();
+      if (CLOUD && currentCloudUser) {
+        if (CLOUD.flushPending) CLOUD.flushPending();
+        if (CLOUD.unsubscribeRealtime) CLOUD.unsubscribeRealtime();
+        await CLOUD.logout();
+      }
       currentCloudUser = null;
-      AUTH.logout();
+      if (AUTH) AUTH.logout();
       showAuthOverlay('login');
     });
     document.getElementById('btn-google-login').addEventListener('click', async () => {
@@ -2838,9 +2846,13 @@
       if (!document.hidden && CLOUD && currentCloudUser && !CLOUD.hasPending()) {
         const pulled = await CLOUD.pullState(currentCloudUser.id);
         if (pulled.ok && pulled.state && typeof pulled.state === 'object' && Object.keys(pulled.state).length > 0) {
-          localStorage.setItem(activeStorageKey(), JSON.stringify(pulled.state));
-          state = loadState();
-          renderAll();
+          const localTime = Date.parse(state._updatedAt || 0) || 0;
+          const cloudTime = Date.parse(pulled.updatedAt || pulled.state._updatedAt || 0) || 0;
+          if (cloudTime > localTime) {
+            try { localStorage.setItem(activeStorageKey(), JSON.stringify(pulled.state)); } catch {}
+            state = loadState();
+            renderAll();
+          }
         }
       }
     });

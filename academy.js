@@ -69,10 +69,20 @@ window.STG_ACADEMY = (() => {
       ...f,
       levels: (f.levels || []).map((lv, idx) => ({
         ...lv,
-        steps: [...(lv.steps || []), ...((ac.customSteps && ac.customSteps[`${f.id}:${idx}`]) || [])],
+        steps: [
+          ...(lv.steps || []),
+          ...(((ac.customSteps && ac.customSteps[`${f.id}:${idx}`]) || []).map((s) => ({ ...s, _custom: true, _key: `${f.id}:${idx}` }))),
+        ],
       })),
     }));
-    return [...builtIn, ...(ac.customFields || [])];
+    const customF = (ac.customFields || []).map((f) => ({
+      ...f,
+      levels: (f.levels || []).map((lv, idx) => ({
+        ...lv,
+        steps: (lv.steps || []).map((s) => ({ ...s, _custom: true, _cfId: f.id, _lvIdx: idx })),
+      })),
+    }));
+    return [...builtIn, ...customF];
   }
 
   // ---------- Live Auto-Update Engine ----------
@@ -342,6 +352,7 @@ window.STG_ACADEMY = (() => {
                 <input type="text" class="ac-step-note" data-ac-note="${esc(step.id)}" value="${esc(note)}" placeholder="${ar ? 'ملاحظتك أو رابط درسك هنا...' : 'Add note or lesson link...'}" />
               </div>
               <button type="button" class="btn btn-ghost btn-sm" data-ac-totask="${esc(step.title)}" title="${ar ? 'أضف لمهام اليوم' : 'Add to Tasks'}">+✓</button>
+              ${step._custom ? `<button type="button" class="row-del" data-ac-del-step="${esc(step.id)}" title="${ar ? 'حذف الخطوة' : 'Delete step'}">🗑</button>` : ''}
             </div>`;
           }).join('')}</div>
           <form class="inline-form ac-add-step-form" data-field-id="${esc(fld.id)}" data-lv-idx="${idx}" style="grid-template-columns:1.4fr 1fr 70px auto;margin-top:10px;margin-bottom:0">
@@ -484,6 +495,19 @@ window.STG_ACADEMY = (() => {
           save(); rerender();
         }
         return;
+      }
+      const delStep = e.target.closest('[data-ac-del-step]');
+      if (delStep) {
+        const sid = delStep.dataset.acDelStep;
+        Object.keys(ac.customSteps || {}).forEach((k) => {
+          ac.customSteps[k] = (ac.customSteps[k] || []).filter((x) => x.id !== sid);
+        });
+        (ac.customFields || []).forEach((cf) => {
+          (cf.levels || []).forEach((lv) => { lv.steps = (lv.steps || []).filter((x) => x.id !== sid); });
+        });
+        delete ac.completedSteps[sid];
+        delete ac.stepNotes[sid];
+        save(); rerender(); return;
       }
       const delSaved = e.target.closest('[data-ac-del-saved]');
       if (delSaved) { ac.savedCourses = ac.savedCourses.filter((x) => x.id !== delSaved.dataset.acDelSaved); save(); rerender(); return; }
