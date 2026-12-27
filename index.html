@@ -64,8 +64,8 @@
           <input type="text" id="auth-display-name" placeholder="Ahmed / أحمد" />
         </label>
         <label class="field">
-          <span data-i18n="auth_username">اسم المستخدم (Username)</span>
-          <input type="text" id="auth-username" autocomplete="username" placeholder="ahmed_2026" required />
+          <span data-i18n="auth_username">البريد الإلكتروني أو اسم المستخدم</span>
+          <input type="text" id="auth-username" autocomplete="username" placeholder="ahmed@gmail.com / ahmed_2026" required />
         </label>
         <label class="field">
           <span data-i18n="auth_password">كلمة المرور (Password)</span>
@@ -242,6 +242,8 @@
         </div>
         <div class="topbar-actions">
           <button type="button" class="gold-chip topbar-gold" id="topbar-gold-pill" data-sky-jump="rpg" title="RPG Gold & Rewards Shop">🪙 <span id="topbar-gold-val">50</span></button>
+          <button type="button" class="btn btn-ghost btn-sm glass-toggle-btn" id="btn-toggle-glass" title="تفعيل/إيقاف Liquid Glass">🧊 Glass</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-open-emoji-lib" title="مكتبة الإيموجيز (276+)">😀</button>
           <button class="btn btn-ghost btn-sm" id="btn-install-pwa" style="display:none">📲 تثبيت</button>
           <button class="btn btn-ghost btn-sm" id="btn-copy-summary" title="نسخ ملخص اليوم لواتساب">📋 ملخص</button>
           <button class="btn btn-ghost btn-sm" id="btn-open-help" title="دليل الاستخدام السريع">❓ مساعدة</button>
@@ -682,11 +684,14 @@
       <section class="view" id="view-habits">
         <div class="card">
           <form class="habit-create-form" id="habit-form">
-            <select id="habit-emoji">
-              <option>💧</option><option>📚</option><option>🏃</option><option>🧘</option>
-              <option>🕌</option><option>💪</option><option>🥗</option><option>💻</option>
-              <option>😴</option><option>✍️</option><option>🚫</option><option>🎯</option>
-            </select>
+            <span class="emoji-field-wrap">
+              <select id="habit-emoji">
+                <option>💧</option><option>📚</option><option>🏃</option><option>🧘</option>
+                <option>🕌</option><option>💪</option><option>🥗</option><option>💻</option>
+                <option>😴</option><option>✍️</option><option>🚫</option><option>🎯</option>
+              </select>
+              <button type="button" class="emoji-trg-btn" data-emoji-for="habit-emoji" title="مكتبة الإيموجيز">😀</button>
+            </span>
             <input type="text" id="habit-name" data-i18n-ph="ph_habit" placeholder="اسم العادة اليومية" required />
             <button type="submit" class="btn btn-primary" data-i18n="add_habit">+ إضافة عادة</button>
           </form>
@@ -1040,7 +1045,7 @@
               </div>
               <div class="form-row-2">
                 <label class="field"><span data-i18n="goal_saved">محوّش حالياً</span><input type="number" id="goal-saved" min="0" step="any" value="0" /></label>
-                <label class="field"><span data-i18n="icon">أيقونة</span><select id="goal-emoji"><option>🛡️</option><option>✈️</option><option>💻</option><option>📱</option><option>🚗</option><option>🏠</option><option>🎓</option><option>💍</option><option>💰</option></select></label>
+                <label class="field"><span data-i18n="icon">أيقونة</span><span class="emoji-field-wrap"><select id="goal-emoji" style="flex:1"><option>🛡️</option><option>✈️</option><option>💻</option><option>📱</option><option>🚗</option><option>🏠</option><option>🎓</option><option>💍</option><option>💰</option></select><button type="button" class="emoji-trg-btn" data-emoji-for="goal-emoji" title="مكتبة الإيموجيز">😀</button></span></label>
               </div>
               <div class="form-actions"><button type="submit" class="btn btn-primary btn-sm" data-i18n="save">حفظ</button><button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-goal" data-i18n="cancel">إلغاء</button></div>
             </form>
@@ -1178,7 +1183,7 @@
             <h3>🖼️ لوحة رؤية وأهداف 2027 (Vision Board)</h3>
           </div>
           <form id="vision-form" class="inline-form" style="grid-template-columns:64px 1.5fr 130px auto">
-            <select id="vis-emoji"><option>🎯</option><option>🏆</option><option>💼</option><option>🎓</option><option>💰</option><option>✈️</option><option>🏠</option><option>❤️</option></select>
+            <span class="emoji-field-wrap"><select id="vis-emoji"><option>🎯</option><option>🏆</option><option>💼</option><option>🎓</option><option>💰</option><option>✈️</option><option>🏠</option><option>❤️</option></select><button type="button" class="emoji-trg-btn" data-emoji-for="vis-emoji" title="مكتبة الإيموجيز">😀</button></span>
             <input type="text" id="vis-title" placeholder="هدف كبير في 2027..." required />
             <input type="date" id="vis-date" />
             <button type="submit" class="btn btn-primary btn-sm">+</button>
@@ -1267,7 +1272,7 @@
                 <label class="field"><span data-i18n="date">التاريخ</span><input type="date" id="cd-date" required /></label>
               </div>
               <div class="form-row-2">
-                <label class="field"><span data-i18n="icon">أيقونة</span><select id="cd-emoji"><option>🎯</option><option>📚</option><option>💼</option><option>💰</option><option>✈️</option><option>🎉</option><option>🌙</option><option>⏰</option></select></label>
+                <label class="field"><span data-i18n="icon">أيقونة</span><span class="emoji-field-wrap"><select id="cd-emoji" style="flex:1"><option>🎯</option><option>📚</option><option>💼</option><option>💰</option><option>✈️</option><option>🎉</option><option>🌙</option><option>⏰</option></select><button type="button" class="emoji-trg-btn" data-emoji-for="cd-emoji" title="مكتبة الإيموجيز">😀</button></span></label>
                 <div class="form-actions" style="align-items:flex-end"><button type="submit" class="btn btn-primary btn-sm btn-block" data-i18n="add_cd">+ عدّاد</button></div>
               </div>
             </form>
@@ -1446,6 +1451,8 @@
           <label class="field"><span>هدف الحركة (د/أسبوع)</span><input type="number" id="set-move-goal" min="15" max="1000" step="15" value="150" /></label>
         </div>
         <label class="toggle-row"><input type="checkbox" id="set-confetti-enabled" checked /><span>🎉 تشغيل احتفالات Confetti عند الإنجازات</span></label>
+        <label class="toggle-row"><input type="checkbox" id="set-liquid-glass" checked /><span>🧊 وضع Liquid Glass (زجاج سائل شفاف بأسلوب Apple)</span></label>
+        <label class="field"><span>درجة شفافية/ضبابية الزجاج (Glass Blur)</span><input type="range" id="set-glass-blur" min="6" max="36" value="20" /></label>
         <label class="toggle-row"><input type="checkbox" id="set-minimal-mode" /><span>✨ وضع البساطة (Minimal Focus Mode للرئيسية)</span></label>
         <label class="toggle-row"><input type="checkbox" id="set-lb-public" checked /><span>🏆 إظهار اسمي في الليدربورد العام</span></label>
         <div class="form-row-2">
@@ -1481,7 +1488,7 @@
 
         <h4>🏷️ فئات مصاريف مخصصة</h4>
         <form id="custom-cat-form" class="inline-form" style="grid-template-columns:64px 1fr 56px auto;margin-bottom:6px">
-          <input type="text" id="cc-emoji" value="☕" maxlength="4" />
+          <span class="emoji-field-wrap"><input type="text" id="cc-emoji" value="☕" maxlength="4" style="width:46px" /><button type="button" class="emoji-trg-btn" data-emoji-for="cc-emoji" title="مكتبة الإيموجيز">😀</button></span>
           <input type="text" id="cc-label" placeholder="اسم الفئة الجديدة" />
           <input type="color" id="cc-color" value="#14b8a6" />
           <button type="submit" class="btn btn-soft btn-sm">+</button>
@@ -1660,6 +1667,66 @@
     </div>
   </div>
 
+  <!-- Emoji Library & Interactive Picker Modal -->
+  <div class="modal-backdrop hidden" id="emoji-picker-modal">
+    <div class="modal emoji-modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:8px">
+          <h3 id="emoji-picker-title">😀 مكتبة الإيموجيز</h3>
+          <span class="tag-emerald" id="emoji-picker-count">260+</span>
+        </div>
+        <button class="icon-btn" id="btn-close-emoji-picker">✕</button>
+      </div>
+      <div class="modal-body" style="padding-top:10px">
+        <input type="search" id="emoji-picker-search" placeholder="ابحث بالعربي أو الإنجليزي (مثلاً: هدف، قلب، fire، mosque)..." />
+        <div class="emoji-picker-tabs" id="emoji-picker-tabs"></div>
+        <div class="emoji-picker-grid" id="emoji-picker-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forgot Password Modal (sends real reset email via Supabase) -->
+  <div class="modal-backdrop hidden" id="forgot-pw-modal" style="z-index:900">
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>📧 استعادة كلمة المرور</h3>
+        <button class="icon-btn" id="btn-close-forgot-pw">✕</button>
+      </div>
+      <form class="modal-body" id="forgot-pw-form">
+        <p class="subtitle" style="line-height:1.6">اكتب <strong>البريد الإلكتروني الحقيقي</strong> المسجّل بيه حسابك (مثلاً Gmail)، وهنبعتلك فوراً رابط لتعيين كلمة مرور جديدة.</p>
+        <label class="field">
+          <span>البريد الإلكتروني (Email)</span>
+          <input type="email" id="forgot-email-input" placeholder="you@gmail.com" autocomplete="email" required />
+        </label>
+        <div class="hidden" id="forgot-status-msg" style="padding:10px 12px;border-radius:10px;font-size:0.84rem;line-height:1.5"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="btn-send-reset-email">إرسال رابط الاستعادة 📧</button>
+        <small class="subtitle" style="text-align:center;line-height:1.5">ملاحظة: لو مسجّل بـ Google استخدم زر "متابعة بحساب Google"، وتأكد من فحص مجلد Spam / Junk.</small>
+      </form>
+    </div>
+  </div>
+
+  <!-- Password Recovery Modal (opens automatically when clicking email reset link) -->
+  <div class="modal-backdrop hidden" id="recovery-pw-modal" style="z-index:920">
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>🔐 تعيين كلمة مرور جديدة</h3>
+        <button class="icon-btn" id="btn-close-recovery-pw">✕</button>
+      </div>
+      <form class="modal-body" id="recovery-pw-form">
+        <label class="field">
+          <span>كلمة المرور الجديدة (6 أحرف+)</span>
+          <input type="password" id="recovery-new-pw" minlength="6" placeholder="••••••" required />
+        </label>
+        <label class="field">
+          <span>تأكيد كلمة المرور</span>
+          <input type="password" id="recovery-confirm-pw" minlength="6" placeholder="••••••" required />
+        </label>
+        <div class="pin-error hidden" id="recovery-status-msg"></div>
+        <button type="submit" class="btn btn-primary btn-block">حفظ كلمة المرور الجديدة ✓</button>
+      </form>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1674,6 +1741,7 @@
   <script src="skyrocket.js"></script>
   <script src="courses-data.js"></script>
   <script src="academy.js"></script>
+  <script src="emoji-lib.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

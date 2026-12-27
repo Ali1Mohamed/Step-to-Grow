@@ -306,13 +306,20 @@ window.STG_CLOUD = (() => {
     } catch { return { ok: false, offline: true }; }
   }
 
+  function getRedirectUrl() {
+    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+      return window.location.origin + window.location.pathname;
+    }
+    return 'https://ali1mohamed.github.io/Step-to-Grow/';
+  }
+
   async function signInWithGoogle() {
     const sb = getClient();
     if (!sb) return { ok: false, offline: true };
     try {
       const { error } = await sb.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.origin + window.location.pathname },
+        options: { redirectTo: getRedirectUrl() },
       });
       if (error) return { ok: false, error: error.message };
       return { ok: true };
@@ -320,16 +327,45 @@ window.STG_CLOUD = (() => {
   }
 
   async function resetPassword(emailOrUser) {
+    const raw = String(emailOrUser || '').trim().toLowerCase();
+    const isRealEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw) && !raw.endsWith('@steptogrow.app');
+    if (!isRealEmail) {
+      return {
+        ok: false,
+        errorAr: 'لازم تكتب بريد إلكتروني حقيقي (مثل Gmail) مش اسم مستخدم فقط، عشان يوصل عليه رابط الاستعادة.',
+        errorEn: 'Please enter a real email address (e.g. Gmail) so we can send the reset link.',
+      };
+    }
     const sb = getClient();
-    if (!sb) return { ok: false, offline: true };
-    const email = toAuthEmail(emailOrUser);
+    if (!sb) return { ok: false, offline: true, errorAr: 'لا يوجد اتصال بـ Supabase حالياً — تأكد من الإنترنت.', errorEn: 'Cloud unavailable — check your internet connection.' };
     try {
-      const { error } = await sb.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + window.location.pathname,
+      const { error } = await sb.auth.resetPasswordForEmail(raw, {
+        redirectTo: getRedirectUrl(),
       });
-      if (error) return { ok: false, error: error.message };
+      if (error) {
+        const msg = String(error.message || '');
+        const ar = /rate limit/i.test(msg)
+          ? 'تم إرسال طلبات كثيرة — انتظر دقيقة وجرّب تاني.'
+          : (msg || 'تعذّر إرسال الرابط — تأكد من الإيميل وإعدادات البريد في Supabase.');
+        return { ok: false, error: msg, errorAr: ar, errorEn: msg };
+      }
       return { ok: true };
-    } catch { return { ok: false, offline: true }; }
+    } catch {
+      return { ok: false, offline: true, errorAr: 'تعذّر الاتصال بالسحابة — تأكد من الإنترنت.', errorEn: 'Could not reach Supabase.' };
+    }
+  }
+
+  function onPasswordRecovery(cb) {
+    const sb = getClient();
+    if (!sb || typeof cb !== 'function') return;
+    try {
+      sb.auth.onAuthStateChange((event) => {
+        if (event === 'PASSWORD_RECOVERY') cb();
+      });
+    } catch {}
+    if (/type=recovery/i.test(window.location.hash || '')) {
+      setTimeout(() => cb(), 300);
+    }
   }
 
   async function updateUserPassword(newPassword) {
@@ -353,6 +389,7 @@ window.STG_CLOUD = (() => {
     login,
     signInWithGoogle,
     resetPassword,
+    onPasswordRecovery,
     updateUserPassword,
     logout,
     pullState,

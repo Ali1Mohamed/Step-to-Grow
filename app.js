@@ -11,6 +11,7 @@
   const ESS = window.STG_ESS;
   const SKY = window.STG_SKY;
   const ACADEMY = window.STG_ACADEMY;
+  const EMOJI = window.STG_EMOJI;
   let editingItemCtx = null;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
@@ -317,6 +318,8 @@
         wordOfYear: 'Grow',
         sleepPlan: { bedtime: '22:00', wakeup: '07:00' },
         celebrations: true,
+        liquidGlass: true,
+        glassBlur: 20,
         minimalMode: false,
         lbPublic: true,
         chimeTone: 'soft',
@@ -1877,8 +1880,16 @@
     showToast(fb.textContent);
   }
 
+  function applyLiquidGlass() {
+    const on = state.settings.liquidGlass !== false;
+    const blur = Math.max(6, Math.min(36, Number(state.settings.glassBlur) || 20));
+    document.body.classList.toggle('liquid-glass', on);
+    document.documentElement.style.setProperty('--lg-blur', `${blur}px`);
+    const btn = document.getElementById('btn-toggle-glass');
+    if (btn) btn.classList.toggle('active', on);
+  }
   function renderAll() {
-    applyLanguage(); applyTheme(state.settings.theme); applyWallpaper();
+    applyLanguage(); applyTheme(state.settings.theme); applyWallpaper(); applyLiquidGlass();
     if (ESS) ESS.applyFontScale((state.ess && state.ess.fontScale) || 1);
     if (ENH && state.settings.customTheme && state.settings.customTheme.enabled) ENH.applyCustomTheme(state.settings.customTheme);
     document.body.classList.toggle('minimal-mode', Boolean(state.settings.minimalMode));
@@ -1969,6 +1980,8 @@
     document.getElementById('set-glass-ml').value = state.settings.glassMl || 250;
     document.getElementById('set-move-goal').value = state.settings.moveGoalMin || 150;
     document.getElementById('set-confetti-enabled').checked = state.settings.celebrations !== false;
+    document.getElementById('set-liquid-glass').checked = state.settings.liquidGlass !== false;
+    document.getElementById('set-glass-blur').value = String(state.settings.glassBlur || 20);
     document.getElementById('set-minimal-mode').checked = Boolean(state.settings.minimalMode);
     document.getElementById('set-lb-public').checked = state.settings.lbPublic !== false;
     document.getElementById('set-chime-tone').value = state.settings.chimeTone || 'soft';
@@ -2431,6 +2444,8 @@
       state.settings.glassMl = Math.min(1000, Math.max(100, Number(document.getElementById('set-glass-ml').value) || 250));
       state.settings.moveGoalMin = Math.min(1000, Math.max(15, Number(document.getElementById('set-move-goal').value) || 150));
       state.settings.celebrations = document.getElementById('set-confetti-enabled').checked;
+      state.settings.liquidGlass = document.getElementById('set-liquid-glass').checked;
+      state.settings.glassBlur = Math.max(6, Math.min(36, Number(document.getElementById('set-glass-blur').value) || 20));
       state.settings.minimalMode = document.getElementById('set-minimal-mode').checked;
       state.settings.lbPublic = document.getElementById('set-lb-public').checked;
       state.settings.chimeTone = document.getElementById('set-chime-tone').value;
@@ -2686,12 +2701,60 @@
     document.getElementById('btn-font-dec').addEventListener('click', () => setFontScale(((state.ess && state.ess.fontScale) || 1) - 0.06));
     document.getElementById('btn-font-reset').addEventListener('click', () => setFontScale(1));
     document.getElementById('btn-font-inc').addEventListener('click', () => setFontScale(((state.ess && state.ess.fontScale) || 1) + 0.06));
-    document.getElementById('btn-forgot-password').addEventListener('click', async () => {
-      const u = document.getElementById('auth-username').value.trim();
-      if (!u) { showToast(isAr() ? 'اكتب اسم المستخدم أو الإيميل أولاً' : 'Enter username or email first'); return; }
-      if (!CLOUD || !CLOUD.resetPassword) { showToast(isAr() ? 'ميزة الاستعادة متاحة لحسابات السحابة فقط' : 'Cloud accounts only'); return; }
-      const r = await CLOUD.resetPassword(u);
-      showToast(r.ok ? (isAr() ? '📧 تم إرسال رابط استعادة كلمة المرور!' : '📧 Password reset email sent!') : (r.error || 'Error'));
+    document.getElementById('btn-forgot-password').addEventListener('click', () => {
+      const pre = document.getElementById('auth-username').value.trim();
+      const emailInp = document.getElementById('forgot-email-input');
+      const statusEl = document.getElementById('forgot-status-msg');
+      if (statusEl) { statusEl.classList.add('hidden'); statusEl.textContent = ''; }
+      if (emailInp) emailInp.value = pre.includes('@') ? pre : '';
+      openModal('forgot-pw-modal');
+      setTimeout(() => emailInp?.focus(), 60);
+    });
+    document.getElementById('btn-close-forgot-pw').addEventListener('click', () => closeModal('forgot-pw-modal'));
+    document.getElementById('btn-close-recovery-pw').addEventListener('click', () => closeModal('recovery-pw-modal'));
+    document.getElementById('forgot-pw-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('forgot-email-input').value.trim();
+      const statusEl = document.getElementById('forgot-status-msg');
+      const btn = document.getElementById('btn-send-reset-email');
+      if (!CLOUD || !CLOUD.resetPassword) {
+        statusEl.textContent = isAr() ? 'ميزة الاستعادة متاحة لحسابات السحابة فقط.' : 'Cloud accounts only.';
+        statusEl.style.background = 'var(--rose-soft)'; statusEl.style.color = 'var(--rose)';
+        statusEl.classList.remove('hidden'); return;
+      }
+      btn.disabled = true;
+      btn.textContent = isAr() ? '⏳ جاري الإرسال...' : '⏳ Sending...';
+      const r = await CLOUD.resetPassword(email);
+      btn.disabled = false;
+      btn.textContent = isAr() ? 'إرسال رابط الاستعادة 📧' : 'Send Reset Link 📧';
+      if (r.ok) {
+        statusEl.textContent = isAr()
+          ? `✅ تم إرسال رابط استعادة كلمة المرور إلى ${email}. افتح الإيميل (أو مجلد Spam) واضغط الرابط لتعيين كلمة مرور جديدة.`
+          : `✅ Password reset link sent to ${email}. Check your inbox (or Spam folder).`;
+        statusEl.style.background = 'var(--emerald-soft)'; statusEl.style.color = 'var(--emerald)';
+      } else {
+        statusEl.textContent = `⚠️ ${isAr() ? (r.errorAr || r.error || 'تعذّر الإرسال') : (r.errorEn || r.error || 'Failed to send')}`;
+        statusEl.style.background = 'var(--rose-soft)'; statusEl.style.color = 'var(--rose)';
+      }
+      statusEl.classList.remove('hidden');
+    });
+    document.getElementById('recovery-pw-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const p1 = document.getElementById('recovery-new-pw').value;
+      const p2 = document.getElementById('recovery-confirm-pw').value;
+      const msg = document.getElementById('recovery-status-msg');
+      if (p1.length < 6) { msg.textContent = isAr() ? 'كلمة المرور 6 أحرف على الأقل' : 'Min 6 characters'; msg.classList.remove('hidden'); return; }
+      if (p1 !== p2) { msg.textContent = isAr() ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match'; msg.classList.remove('hidden'); return; }
+      const r = CLOUD && CLOUD.updateUserPassword ? await CLOUD.updateUserPassword(p1) : { ok: false, error: 'Cloud unavailable' };
+      if (r.ok) {
+        closeModal('recovery-pw-modal');
+        document.getElementById('recovery-pw-form').reset();
+        msg.classList.add('hidden');
+        showToast(isAr() ? '🔐 تم تعيين كلمة المرور الجديدة بنجاح!' : '🔐 Password updated!');
+      } else {
+        msg.textContent = r.error || 'Error';
+        msg.classList.remove('hidden');
+      }
     });
     document.getElementById('btn-change-password').addEventListener('click', async () => {
       const np = document.getElementById('set-new-password').value;
@@ -2800,6 +2863,18 @@
   document.getElementById('history-date-picker').value = toLocalISO();
   document.getElementById('cd-date').value = addDays(toLocalISO(), 7);
   bindEvents();
+  document.getElementById('btn-toggle-glass')?.addEventListener('click', () => {
+    state.settings.liquidGlass = state.settings.liquidGlass === false ? true : false;
+    applyLiquidGlass(); saveState();
+    showToast(state.settings.liquidGlass ? (isAr() ? '🧊 تم تفعيل Liquid Glass!' : '🧊 Liquid Glass ON') : (isAr() ? 'تم إيقاف Liquid Glass' : 'Liquid Glass OFF'));
+  });
+  document.getElementById('set-liquid-glass')?.addEventListener('change', (e) => {
+    state.settings.liquidGlass = e.target.checked; applyLiquidGlass(); saveState();
+  });
+  document.getElementById('set-glass-blur')?.addEventListener('input', (e) => {
+    state.settings.glassBlur = Number(e.target.value) || 20; applyLiquidGlass();
+  });
+  if (EMOJI) EMOJI.bindEvents({ ar: isAr, toast: showToast });
   if (ESS) ESS.setupOfflineBanner(isAr);
   if (SKY) SKY.bindEvents({
     getState: () => state,
@@ -2836,6 +2911,12 @@
 
   (async () => {
     if (CLOUD && CLOUD.isAvailable()) {
+      if (CLOUD.onPasswordRecovery) {
+        CLOUD.onPasswordRecovery(() => {
+          document.getElementById('recovery-status-msg')?.classList.add('hidden');
+          openModal('recovery-pw-modal');
+        });
+      }
       const cu = await CLOUD.getSessionUser();
       if (cu) {
         currentCloudUser = cu;
