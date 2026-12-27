@@ -7,6 +7,9 @@
   const PRO = window.STG_PRO;
   const PLANNER = window.STG_PLANNER;
   const TOOLKIT = window.STG_TOOLKIT;
+  const ENH = window.STG_ENH;
+  const ESS = window.STG_ESS;
+  let editingItemCtx = null;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
   const RING_CIRCUMFERENCE = 2 * Math.PI * 106;
@@ -266,8 +269,13 @@
   const PRIORITY_CLS = { high: 'prio-high', medium: 'prio-medium', low: 'prio-low' };
 
   function prayerLabel(k) { return t('prayers')[k] || k; }
-  function catLabel(id) { return t('cats')[id] || id; }
-  function getCategory(id) { const c = CATEGORIES.find((x) => x.id === id) || CATEGORIES[7]; return { ...c, label: catLabel(c.id) }; }
+  function allCategories() { return [...CATEGORIES, ...((state && state.settings && state.settings.customCategories) || [])]; }
+  function catLabel(id) {
+    const custom = ((state && state.settings && state.settings.customCategories) || []).find((x) => x.id === id);
+    if (custom) return custom.label;
+    return t('cats')[id] || id;
+  }
+  function getCategory(id) { const c = allCategories().find((x) => x.id === id) || CATEGORIES[7]; return { ...c, label: catLabel(c.id) }; }
   function viewTitle(v) {
     const map = { overview: 'nav_overview', prayer: 'nav_prayer', tasks: 'nav_tasks', schedule: 'nav_schedule', habits: 'nav_habits', wellness: 'nav_wellness', pomodoro: 'nav_pomodoro', expenses: 'nav_expenses', growth: 'nav_growth', journal: 'nav_journal', history: 'nav_history', toolkit: 'nav_toolkit' };
     return t(map[v] || 'nav_overview');
@@ -307,6 +315,13 @@
         wordOfYear: 'Grow',
         sleepPlan: { bedtime: '22:00', wakeup: '07:00' },
         celebrations: true,
+        minimalMode: false,
+        lbPublic: true,
+        chimeTone: 'soft',
+        autoLockMin: 0,
+        lastBackupAt: 0,
+        customTheme: { enabled: false, bg: '#0b1120', primary: '#6366f1', teal: '#2dd4bf' },
+        customCategories: [],
         pinHash: null,
         modules: { prayer: true, tasks: true, schedule: true, habits: true, wellness: true, pomodoro: true, expenses: true, growth: true, journal: true, history: true },
         pomo: { focus: 25, short: 5, long: 15, sound: true, strictForest: true },
@@ -334,10 +349,12 @@
       expenses: [], recurringBills: [], debts: [],
       monthlyPlan: { income: 0, savingsMode: 'percent', savingsValue: 20 },
       savingsGoals: [], countdowns: [], journal: {}, challenges: [],
+      stickyNotes: [], visionBoard: [],
       moveLogs: {}, sleepLogs: {}, supplements: [],
       lifeWheel: { faith: 7, health: 6, study: 7, work: 6, money: 6, balance: 6 },
       streakFreeze: { usedDates: [] }, lastKnownLevel: 1,
       pomoStats: { totalSessions: 0, byDate: {} },
+      ess: { incomes: [], qada: { Fajr: 0, Dhuhr: 0, Asr: 0, Maghrib: 0, Isha: 0 }, quranBookmark: { surah: 'الفاتحة', ayah: 1, juz: 1 }, customAdhkar: [], fontScale: 1 },
     };
   }
 
@@ -380,7 +397,18 @@
         moveLogs: { ...(parsed.moveLogs || {}) },
         sleepLogs: { ...(parsed.sleepLogs || {}) },
         supplements: Array.isArray(parsed.supplements) ? parsed.supplements : [],
+        stickyNotes: Array.isArray(parsed.stickyNotes) ? parsed.stickyNotes : [],
+        visionBoard: Array.isArray(parsed.visionBoard) ? parsed.visionBoard : [],
         lifeWheel: { ...base.lifeWheel, ...(parsed.lifeWheel || {}) },
+        ess: {
+          ...base.ess,
+          ...(parsed.ess || {}),
+          incomes: (parsed.ess && Array.isArray(parsed.ess.incomes)) ? parsed.ess.incomes : [],
+          qada: { ...base.ess.qada, ...((parsed.ess && parsed.ess.qada) || {}) },
+          quranBookmark: { ...base.ess.quranBookmark, ...((parsed.ess && parsed.ess.quranBookmark) || {}) },
+          customAdhkar: (parsed.ess && Array.isArray(parsed.ess.customAdhkar)) ? parsed.ess.customAdhkar : [],
+          fontScale: (parsed.ess && typeof parsed.ess.fontScale === 'number') ? parsed.ess.fontScale : 1,
+        },
       };
       // Migrate legacy single tasbeeh counter cleanly
       if (parsed.tasbeeh && typeof parsed.tasbeeh.total === 'number' && !parsed.tasbeeh.totals) {
@@ -439,6 +467,7 @@
   if (CLOUD) CLOUD.onStatus(updateSyncPill);
 
   function saveState() {
+    state._updatedAt = new Date().toISOString();
     localStorage.setItem(activeStorageKey(), JSON.stringify(state));
     if (CLOUD && currentCloudUser) CLOUD.schedulePush(currentCloudUser.id, () => state);
   }
@@ -595,20 +624,9 @@
     if (iframe && iframe.contentWindow) try { iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: cmd, args: [] }), '*'); } catch {}
   }
 
-  // ---------- Audio: Chime & Offline Ambient ----------
+  // ---------- Audio: Chime (selectable tone via ENH) & Offline Ambient ----------
   function playChime() {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      const ctx = new AC();
-      [523.25, 659.25, 783.99].forEach((f, i) => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine'; o.frequency.value = f;
-        g.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.16);
-        g.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + i * 0.16 + 0.03);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.42);
-        o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + i * 0.16); o.stop(ctx.currentTime + i * 0.16 + 0.45);
-      });
-    } catch {}
+    if (ENH) { ENH.playTone(state.settings.chimeTone || 'soft'); return; }
   }
   const ambient = { ctx: null, src: null, gain: null, mode: 'off', lfo: null };
   function stopAmbient() { if (ambient.src) { try { ambient.src.stop(); } catch {} ambient.src = null; } if (ambient.lfo) { try { ambient.lfo.stop(); } catch {} ambient.lfo = null; } ambient.mode = 'off'; updateAmbientUI(); }
@@ -826,6 +844,19 @@
 
     // Live Leaderboard (Supabase)
     renderLeaderboard();
+
+    // Vision Board 2027
+    const vbEl = document.getElementById('vision-board-grid');
+    if (vbEl) {
+      vbEl.innerHTML = (state.visionBoard || []).map((v) => `
+        <div class="vision-card">
+          <div class="vision-head"><span class="vision-emoji">${esc(v.emoji || '🎯')}</span><button type="button" class="row-del" data-del-vision="${esc(v.id)}">🗑</button></div>
+          <strong>${esc(v.title)}</strong>
+          ${v.date ? `<small class="muted-text">📅 ${esc(v.date)}</small>` : ''}
+          <label class="lw-slider-row"><span class="lw-slider-head"><span>${isAr() ? 'التقدّم' : 'Progress'}</span><strong>${v.progress || 0}%</strong></span><input type="range" min="0" max="100" step="5" value="${v.progress || 0}" data-vision-prog="${esc(v.id)}" /></label>
+        </div>
+      `).join('') || `<div class="empty-state" style="grid-column:1/-1;padding:12px">${isAr() ? 'أضف أهم أهدافك الكبيرة لسنة 2027.' : 'Add your big 2027 goals here.'}</div>`;
+    }
 
     // Friend Challenges
     const chEl = document.getElementById('challenges-list');
@@ -1162,6 +1193,10 @@
     }
     const m = computeMetrics();
     const streak = PRO ? PRO.computeProtectedStreak(m.dayScores, state.streakFreeze.usedDates) : m.activeDays;
+    if (state.settings.lbPublic === false) {
+      el.innerHTML = `<div class="empty-state" style="padding:12px">${isAr() ? 'اسمك مخفي من الليدربورد (يمكنك تفعيله من الإعدادات).' : 'Hidden from Leaderboard (enable in Settings).'}</div>`;
+      return;
+    }
     if (forcePublish || !renderLeaderboard._pubAt || Date.now() - renderLeaderboard._pubAt > 30000) {
       renderLeaderboard._pubAt = Date.now();
       await CLOUD.publishLeaderboard(currentCloudUser.id, {
@@ -1247,6 +1282,31 @@
     if (PRO) {
       const steps = PRO.buildCoachSteps(state, getBudgetStats(toMonthKey()), t('prayers'), isAr());
       document.getElementById('ov-coach-list').innerHTML = steps.map((s) => `<li>${esc(s)}</li>`).join('');
+    }
+    if (ENH) {
+      document.getElementById('peak-hour-line').textContent = ENH.computePeakHour(state.studyLogs, isAr());
+      ENH.renderTwoWeekComparison(state, money, isAr());
+    }
+    // Pinned Sticky Notes strip on Overview
+    const pinWrap = document.getElementById('ov-pinned-notes');
+    const pinned = (state.stickyNotes || []).filter((n) => n.pinned);
+    if (pinWrap) {
+      if (!pinned.length) pinWrap.classList.add('hidden');
+      else {
+        pinWrap.classList.remove('hidden');
+        pinWrap.innerHTML = pinned.map((n) => `<div class="sticky-note sticky-${esc(n.color || 'amber')}" style="min-height:auto;padding:8px 12px"><span>📌 ${esc(n.text)}</span></div>`).join('');
+      }
+    }
+    // Backup Guard Reminder (>7 days since last JSON export)
+    const brEl = document.getElementById('backup-reminder-banner');
+    if (brEl) {
+      const daysSince = state.settings.lastBackupAt ? (Date.now() - state.settings.lastBackupAt) / 86400000 : 999;
+      if (daysSince >= 7 && (state.tasks.length + state.expenses.length) >= 5 && currentView === 'overview') {
+        brEl.innerHTML = `<span>💾 ${isAr() ? 'مرّ أكثر من 7 أيام بدون نسخة احتياطية JSON.' : '7+ days since your last JSON backup.'}</span><button type="button" class="link-btn" id="btn-quick-backup">${isAr() ? 'حفظ نسخة الآن' : 'Backup now'}</button>`;
+        brEl.classList.remove('hidden');
+        const qb = document.getElementById('btn-quick-backup');
+        if (qb) qb.onclick = () => { state.settings.lastBackupAt = Date.now(); saveState(); dl(JSON.stringify(state, null, 2), `step-to-grow-backup-${toLocalISO()}.json`, 'application/json'); brEl.classList.add('hidden'); showToast('💾 ✓'); };
+      } else brEl.classList.add('hidden');
     }
   }
 
@@ -1416,9 +1476,13 @@
     }
   }
   function taskRowHTML(tk) {
+    const td = toLocalISO();
+    const isOverdue = !tk.done && tk.due && tk.due < td;
     const pk = tk.priority === 'high' ? 'prio_high' : tk.priority === 'low' ? 'prio_low' : 'prio_medium';
-    return `<div class="task-row ${tk.done ? 'done' : ''}"><button class="task-check ${tk.done ? 'checked' : ''}" data-toggle-task="${esc(tk.id)}">${tk.done ? '✓' : ''}</button>
-      <div class="task-body"><div class="task-title">${esc(tk.title)}</div><div class="task-meta"><span class="priority-badge ${PRIORITY_CLS[tk.priority] || 'prio-medium'}">${t(pk)}</span>${tk.tag ? `<span>#${esc(tk.tag)}</span>` : ''}${tk.due ? `<span>📅 ${esc(tk.due)}</span>` : ''}</div></div>
+    return `<div class="task-row ${tk.done ? 'done' : ''} ${isOverdue ? 'task-overdue' : ''}"><button class="task-check ${tk.done ? 'checked' : ''}" data-toggle-task="${esc(tk.id)}">${tk.done ? '✓' : ''}</button>
+      <div class="task-body"><div class="task-title">${esc(tk.title)}</div><div class="task-meta"><span class="priority-badge ${PRIORITY_CLS[tk.priority] || 'prio-medium'}">${t(pk)}</span>${tk.tag ? `<span>#${esc(tk.tag)}</span>` : ''}${tk.due ? `<span>${isOverdue ? '⚠️' : '📅'} ${esc(tk.due)}</span>` : ''}</div></div>
+      ${isOverdue ? `<button type="button" class="row-postpone" data-postpone-task="${esc(tk.id)}" title="${isAr() ? 'تأجيل لبكرة' : 'Move to tomorrow'}">⏭</button>` : ''}
+      <button type="button" class="row-edit" data-edit-task="${esc(tk.id)}" title="${isAr() ? 'تعديل' : 'Edit'}">✏️</button>
       <button class="row-del" data-del-task="${esc(tk.id)}">🗑</button></div>`;
   }
   function renderOverview() {
@@ -1494,15 +1558,29 @@
     if (TOOLKIT) TOOLKIT.renderPrayerExtras(state, isAr());
     const al = state.adhkarLogs[today] || {};
     document.querySelectorAll('#adhkar-tabs .pill').forEach((b) => b.classList.toggle('active', b.dataset.adhkarTab === adhkarTab));
-    document.getElementById('adhkar-list').innerHTML = ADHKAR_DATA[adhkarTab].map((it) => { const c = al[it.id] || 0, done = c >= it.target; return `<div class="dhikr-row ${done ? 'done' : ''}" data-tap-dhikr="${it.id}" data-target="${it.target}"><div class="dhikr-text">${esc(it.text)}</div><div class="dhikr-badge">${done ? '✓' : `${c}/${it.target}`}</div></div>`; }).join('');
+    const customAd = (state.ess && Array.isArray(state.ess.customAdhkar)) ? state.ess.customAdhkar : [];
+    const allAdhkar = [...ADHKAR_DATA[adhkarTab], ...customAd];
+    document.getElementById('adhkar-list').innerHTML = allAdhkar.map((it) => { const c = al[it.id] || 0, done = c >= it.target; return `<div class="dhikr-row ${done ? 'done' : ''}" data-tap-dhikr="${esc(it.id)}" data-target="${it.target}"><div class="dhikr-text">${esc(it.text)}</div><div class="dhikr-badge">${done ? '✓' : `${c}/${it.target}`}</div></div>`; }).join('');
+    if (ESS) {
+      ESS.renderCustomAdhkar(state, isAr());
+      ESS.renderPrayerEss(state, prayerLabel, isAr());
+    }
     renderPrayerCountdownTick();
   }
   function renderTasks() {
-    const td = toLocalISO(); let list = [...state.tasks];
+    const td = toLocalISO();
+    const overdueCount = state.tasks.filter((x) => !x.done && x.due && x.due < td).length;
+    const ob = document.getElementById('overdue-count-badge');
+    if (ob) ob.textContent = String(overdueCount);
+    const searchEl = document.getElementById('task-search');
+    const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+    let list = [...state.tasks];
     if (taskFilter === 'today') list = list.filter((x) => !x.due || x.due === td);
     else if (taskFilter === 'active') list = list.filter((x) => !x.done);
     else if (taskFilter === 'done') list = list.filter((x) => x.done);
     else if (taskFilter === 'high') list = list.filter((x) => x.priority === 'high');
+    else if (taskFilter === 'overdue') list = list.filter((x) => !x.done && x.due && x.due < td);
+    if (q) list = list.filter((x) => (x.title || '').toLowerCase().includes(q) || (x.tag || '').toLowerCase().includes(q));
     list.sort((a, b) => Number(a.done) - Number(b.done) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
     document.getElementById('tasks-list').innerHTML = list.map(taskRowHTML).join('') || `<div class="empty-state">—</div>`;
     renderKanbanBoard();
@@ -1525,7 +1603,7 @@
     const wk = Math.round((state.habits.reduce((s, h) => s + l7.filter((d) => h.logs && h.logs[d]).length, 0) / (state.habits.length * 7)) * 100);
     document.getElementById('habits-summary').innerHTML = `<span>${t('today_word')}: <strong>${state.habits.filter((h) => h.logs && h.logs[td]).length}/${state.habits.length}</strong></span><span>${t('week_commit')} <strong>${wk}%</strong></span>`;
     document.getElementById('habits-thead').innerHTML = `<tr><th></th>${l7.map((iso) => { const d = parseISODate(iso); return `<th class="center">${iso === td ? t('today_word') : t('days')[d.getDay()]}<br><small>${d.getDate()}/${d.getMonth() + 1}</small></th>`; }).join('')}<th class="center">🔥</th><th></th></tr>`;
-    document.getElementById('habits-tbody').innerHTML = state.habits.map((h) => `<tr><td><strong>${esc(h.emoji || '⭐')} ${esc(h.name)}</strong></td>${l7.map((iso) => `<td class="center"><button class="habit-day-btn ${h.logs && h.logs[iso] ? 'done' : ''}" data-toggle-habit="${esc(h.id)}" data-date="${iso}">✓</button></td>`).join('')}<td class="center"><span class="streak-badge">🔥 ${computeHabitStreak(h)}</span></td><td class="center"><button class="row-del" data-del-habit="${esc(h.id)}">🗑</button></td></tr>`).join('');
+    document.getElementById('habits-tbody').innerHTML = state.habits.map((h) => `<tr><td><strong>${esc(h.emoji || '⭐')} ${esc(h.name)}</strong></td>${l7.map((iso) => `<td class="center"><button class="habit-day-btn ${h.logs && h.logs[iso] ? 'done' : ''}" data-toggle-habit="${esc(h.id)}" data-date="${iso}">✓</button></td>`).join('')}<td class="center"><span class="streak-badge">🔥 ${computeHabitStreak(h)}</span></td><td class="center"><button type="button" class="row-edit" data-edit-habit="${esc(h.id)}">✏️</button><button class="row-del" data-del-habit="${esc(h.id)}">🗑</button></td></tr>`).join('');
   }
   function formatTime(sec) { const s = Math.max(0, Math.round(sec)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
   function getModeDurSec(m) { const d = state.settings.pomo; return Math.max(1, Number(d[m === 'short' ? 'short' : m === 'long' ? 'long' : 'focus']) || 25) * 60; }
@@ -1535,6 +1613,7 @@
     const ml = pomo.mode === 'focus' ? t('mode_focus') : pomo.mode === 'short' ? t('mode_short') : t('mode_long');
     const str = formatTime(pomo.remainingSec);
     document.getElementById('pomo-display').textContent = str; document.getElementById('ov-pomo-time').textContent = str;
+    document.title = pomo.running ? `(${str}) ${t('doc_title')}` : t('doc_title');
     document.getElementById('zen-clock').textContent = str;
     document.getElementById('fd-timer').textContent = str;
     document.getElementById('fd-toggle-timer').textContent = pomo.running ? '⏸' : '▶';
@@ -1573,6 +1652,7 @@
     document.getElementById('subjects-list').innerHTML = state.subjects.map((s) => `<div class="task-row"><div class="task-body"><div class="task-title">📘 ${esc(s.name)}</div></div>${s.id !== 's_gen' ? `<button class="row-del" data-del-subject="${esc(s.id)}">🗑</button>` : ''}</div>`).join('');
     const tSel = document.getElementById('pomo-task-select'), pt = tSel.value, und = state.tasks.filter((x) => !x.done);
     tSel.innerHTML = `<option value="">${t('no_linked_task')}</option>` + und.map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join(''); if (und.some((x) => x.id === pt)) tSel.value = pt;
+    if (ESS) ESS.renderStudyExtras(state, isAr());
   }
   function startPausePomo() {
     if (pomo.running) { pomo.running = false; pomo.remainingSec = Math.max(0, Math.round((pomo.endAt - Date.now()) / 1000)); clearInterval(pomo.timerId); pomo.timerId = null; if (state.settings.music.autoPlay) ytCommand('pauseVideo'); renderPomoUI(); return; }
@@ -1589,9 +1669,10 @@
       const td = toLocalISO(), mins = Math.max(1, Number(state.settings.pomo.focus) || 25);
       if (!state.pomoStats.byDate[td]) state.pomoStats.byDate[td] = { sessions: 0, minutes: 0 };
       state.pomoStats.byDate[td].sessions++; state.pomoStats.byDate[td].minutes += mins; state.pomoStats.totalSessions++;
-      state.studyLogs.push({ date: td, subjectId: document.getElementById('pomo-subject-select').value || 's_gen', minutes: mins });
+      state.studyLogs.push({ date: td, subjectId: document.getElementById('pomo-subject-select').value || 's_gen', minutes: mins, hour: new Date().getHours() });
       state.forest.push({ date: td, emoji: TREE_EMOJIS[Math.floor(Math.random() * TREE_EMOJIS.length)], minutes: mins, withered: false });
       saveState(); checkLevelUp();
+      if (TOOLKIT) TOOLKIT.sendNotification('Step to Grow 🌳', isAr() ? `انتهت جلسة التركيز (+${mins} د)` : `Focus session done (+${mins}m)`);
       triggerCelebration('🌳', isAr() ? `عاش! زرعت شجرة جديدة (+${mins} د)` : `Tree planted! (+${mins}m focus)`, isAr() ? 'خطوة جديدة نحو هدفك في Step to Grow' : 'Another step forward in Step to Grow');
     } else if (allowWilt && wasFocusRunning && state.settings.pomo.strictForest) {
       state.forest.push({ date: toLocalISO(), emoji: '🥀', minutes: 0, withered: true });
@@ -1601,7 +1682,7 @@
   }
 
   function populateCategorySelects() {
-    const opts = CATEGORIES.map((c) => `<option value="${c.id}">${c.emoji} ${catLabel(c.id)}</option>`).join('');
+    const opts = allCategories().map((c) => `<option value="${esc(c.id)}">${esc(c.emoji)} ${esc(catLabel(c.id))}</option>`).join('');
     ['exp-category', 'qexp-category', 'bill-category'].forEach((id) => { const el = document.getElementById(id), p = el.value; el.innerHTML = opts; if (p) el.value = p; });
     const f = document.getElementById('exp-filter-cat'), pf = f.value; f.innerHTML = `<option value="all">${t('all_cats')}</option>` + opts; if (pf) f.value = pf;
   }
@@ -1640,7 +1721,7 @@
     }
     document.getElementById('goals-list').innerHTML = state.savingsGoals.map((g) => {
       const p = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
-      return `<div class="goal-card"><div class="goal-head"><span class="goal-title">${esc(g.emoji || '💰')} ${esc(g.name)}</span><button class="row-del" data-del-goal="${esc(g.id)}">🗑</button></div><div class="progress-bar"><div class="progress-fill fill-emerald" style="width:${p}%"></div></div><div class="goal-nums"><span><strong>${money(g.saved)}</strong> ${t('of')} ${money(g.target)} (${p}%)</span></div><div class="goal-actions"><button class="btn btn-soft btn-sm" data-deposit-goal="${esc(g.id)}" data-mode="add">${t('deposit_btn')}</button><button class="btn btn-ghost btn-sm" data-deposit-goal="${esc(g.id)}" data-mode="sub">${t('withdraw_btn')}</button></div></div>`;
+      return `<div class="goal-card"><div class="goal-head"><span class="goal-title">${esc(g.emoji || '💰')} ${esc(g.name)}</span><span><button type="button" class="row-edit" data-edit-goal="${esc(g.id)}">✏️</button><button class="row-del" data-del-goal="${esc(g.id)}">🗑</button></span></div><div class="progress-bar"><div class="progress-fill fill-emerald" style="width:${p}%"></div></div><div class="goal-nums"><span><strong>${money(g.saved)}</strong> ${t('of')} ${money(g.target)} (${p}%)</span></div><div class="goal-actions"><button class="btn btn-soft btn-sm" data-deposit-goal="${esc(g.id)}" data-mode="add">${t('deposit_btn')}</button><button class="btn btn-ghost btn-sm" data-deposit-goal="${esc(g.id)}" data-mode="sub">${t('withdraw_btn')}</button></div></div>`;
     }).join('') || `<div class="empty-state" style="padding:10px">—</div>`;
     const cb = document.getElementById('close-month-box');
     if (st.plan.income > 0 && st.projectedSavings > 0 && state.savingsGoals.length) { cb.classList.remove('hidden'); cb.innerHTML = `<span>💡 <strong>${money(st.projectedSavings)}</strong></span><button class="btn btn-primary btn-sm" id="btn-transfer-surplus">${t('transfer_btn')}</button>`; document.getElementById('btn-transfer-surplus').onclick = () => openDepositModal(state.savingsGoals[0].id, 'add', Math.round(st.projectedSavings)); } else cb.classList.add('hidden');
@@ -1650,7 +1731,7 @@
     document.getElementById('bills-leak-summary').innerHTML = `<span>${isAr() ? 'شهرياً:' : 'Monthly:'} <strong>${money(billMonthly)}</strong></span><span>${isAr() ? 'سنوياً:' : 'Yearly:'} <strong style="color:var(--rose)">${money(billMonthly * 12)}</strong></span>${st.plan.income > 0 ? `<span>(${pctInc}%)</span>` : ''}`;
     document.getElementById('bills-list').innerHTML = state.recurringBills.map((b) => {
       const paid = (b.paidMonths || []).includes(selectedMonth);
-      return `<div class="bill-row ${paid ? 'paid' : ''}"><div><strong>${esc(getCategory(b.category).emoji)} ${esc(b.name)}</strong><div class="subtitle" style="font-size:0.78rem">${money(b.amount)} • ${isAr() ? `يوم ${b.day}` : `Day ${b.day}`}</div></div><div style="display:flex;gap:6px">${paid ? `<span class="tag-emerald">${t('paid_word')}</span>` : `<button class="btn btn-primary btn-sm" data-pay-bill="${esc(b.id)}">${t('pay_bill_btn')}</button>`}<button class="row-del" data-del-bill="${esc(b.id)}">🗑</button></div></div>`;
+      return `<div class="bill-row ${paid ? 'paid' : ''}"><div><strong>${esc(getCategory(b.category).emoji)} ${esc(b.name)}</strong><div class="subtitle" style="font-size:0.78rem">${money(b.amount)} • ${isAr() ? `يوم ${b.day}` : `Day ${b.day}`}</div></div><div style="display:flex;gap:6px;align-items:center">${paid ? `<span class="tag-emerald">${t('paid_word')}</span>` : `<button class="btn btn-primary btn-sm" data-pay-bill="${esc(b.id)}">${t('pay_bill_btn')}</button>`}<button type="button" class="row-edit" data-edit-bill="${esc(b.id)}">✏️</button><button class="row-del" data-del-bill="${esc(b.id)}">🗑</button></div></div>`;
     }).join('') || `<div class="empty-state" style="padding:8px">—</div>`;
     // Debts
     const owedMe = state.debts.filter((d) => !d.settled && d.type === 'owed_to_me').reduce((s, d) => s + Number(d.amount), 0);
@@ -1662,6 +1743,13 @@
     const filt = st.monthExpenses.filter((e) => cf === 'all' || e.category === cf).filter((e) => !q || (e.note || '').toLowerCase().includes(q) || String(e.amount).includes(q)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const tb = document.getElementById('expenses-tbody'), em = document.getElementById('expenses-empty');
     if (!filt.length) { tb.innerHTML = ''; em.classList.remove('hidden'); } else { em.classList.add('hidden'); tb.innerHTML = filt.map((e) => { const c = getCategory(e.category); return `<tr><td>${esc(e.date)}</td><td><span class="cat-pill">${esc(c.emoji)} ${esc(c.label)}</span></td><td>${esc(e.note || '—')}</td><td class="amount-cell">${money(e.amount)}</td><td><button class="row-edit" data-edit-exp="${esc(e.id)}">✏️</button><button class="row-del" data-del-exp="${esc(e.id)}">🗑</button></td></tr>`; }).join(''); }
+    if (ESS) {
+      ESS.renderIncomeAndNetWorth(state, selectedMonth, money, isAr());
+      const rf = document.getElementById('exp-range-from')?.value || '';
+      const rt = document.getElementById('exp-range-to')?.value || '';
+      const rtot = document.getElementById('exp-range-total');
+      if (rtot) rtot.textContent = (rf || rt) ? money(ESS.calcRangeTotal(state.expenses, rf, rt)) : '—';
+    }
   }
   function renderJournalView() {
     const di = document.getElementById('journal-date'), d = di.value || toLocalISO(); di.value = d;
@@ -1669,6 +1757,18 @@
     document.querySelectorAll('#mood-picker .mood-btn').forEach((b) => b.classList.toggle('active', b.dataset.mood === currentJournalMood));
     document.getElementById('journal-win').value = en.win || ''; document.getElementById('journal-tomorrow').value = en.tomorrow || '';
     document.getElementById('journal-archive').innerHTML = Object.entries(state.journal).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12).map(([dt, j]) => `<div class="journal-entry-card"><div class="journal-entry-head"><span>📅 ${esc(dt)}</span><span>${esc(j.mood || '🙂')}</span></div>${j.win ? `<p>${esc(j.win)}</p>` : ''}${j.tomorrow ? `<p>→ ${esc(j.tomorrow)}</p>` : ''}</div>`).join('') || `<div class="empty-state">—</div>`;
+    const sg = document.getElementById('sticky-grid');
+    if (sg) {
+      sg.innerHTML = (state.stickyNotes || []).map((n) => `
+        <div class="sticky-note sticky-${esc(n.color || 'amber')}">
+          <div>${n.pinned ? '📌 ' : ''}${esc(n.text)}</div>
+          <div class="sticky-actions">
+            <button type="button" class="chip-btn" data-pin-sticky="${esc(n.id)}" title="Pin">${n.pinned ? '📌' : '📍'}</button>
+            <button type="button" class="row-del" data-del-sticky="${esc(n.id)}">🗑</button>
+          </div>
+        </div>
+      `).join('') || `<div class="empty-state" style="grid-column:1/-1;padding:10px">—</div>`;
+    }
     document.getElementById('countdowns-list').innerHTML = [...state.countdowns].sort((a, b) => a.date.localeCompare(b.date)).map((c) => { const days = diffDaysFromToday(c.date); return `<div class="task-row"><div class="task-body"><div class="task-title">${esc(c.emoji || '🎯')} ${esc(c.title)}</div><div class="task-meta"><span>📅 ${esc(c.date)}</span><span class="priority-badge prio-low">${days === 0 ? `${t('today_word')}!` : days > 0 ? `${days} ${t('day_s')}` : `${Math.abs(days)} ago`}</span></div></div><button class="row-del" data-del-cd="${esc(c.id)}">🗑</button></div>`; }).join('') || `<div class="empty-state">—</div>`;
   }
   // ---------- Wellness View (Move, Sleep, Supplements, Life Wheel) ----------
@@ -1731,6 +1831,7 @@
         <input type="range" min="1" max="10" value="${lw[k] || 5}" data-lw-key="${k}" />
       </label>
     `).join('');
+    if (ESS) ESS.renderHealthSummary(state, isAr());
   }
 
   function applyNaturalSentence(text) {
@@ -1772,7 +1873,11 @@
   }
 
   function renderAll() {
-    applyLanguage(); applyTheme(state.settings.theme); applyWallpaper(); applySidebarCollapsed(); renderHeader(); renderBudgetAndBillsAlerts();
+    applyLanguage(); applyTheme(state.settings.theme); applyWallpaper();
+    if (ESS) ESS.applyFontScale((state.ess && state.ess.fontScale) || 1);
+    if (ENH && state.settings.customTheme && state.settings.customTheme.enabled) ENH.applyCustomTheme(state.settings.customTheme);
+    document.body.classList.toggle('minimal-mode', Boolean(state.settings.minimalMode));
+    applySidebarCollapsed(); renderHeader(); renderBudgetAndBillsAlerts();
     if (currentView === 'overview') renderOverview();
     else if (currentView === 'prayer') renderPrayerView();
     else if (currentView === 'tasks') renderTasks();
@@ -1799,6 +1904,18 @@
   function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
   function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
   function openDepositModal(gid, mode = 'add', pre = '') { const g = state.savingsGoals.find((x) => x.id === gid); if (!g) return; document.getElementById('deposit-goal-id').value = gid; document.getElementById('deposit-mode').value = mode; document.getElementById('deposit-modal-title').textContent = g.name; document.getElementById('deposit-label').textContent = t('amount'); document.getElementById('deposit-amount').value = pre; openModal('deposit-modal'); }
+  function openEditItemModal(type, id, name, ex1, ex2, title, lbl1, lbl2) {
+    editingItemCtx = { type, id };
+    document.getElementById('edit-item-title').textContent = title;
+    document.getElementById('edit-item-name').value = name || '';
+    const w1 = document.getElementById('edit-item-extra-wrap');
+    const w2 = document.getElementById('edit-item-extra2-wrap');
+    if (lbl1) { w1.classList.remove('hidden'); document.getElementById('edit-item-extra-lbl').textContent = lbl1; document.getElementById('edit-item-extra').value = ex1 || ''; }
+    else w1.classList.add('hidden');
+    if (lbl2) { w2.classList.remove('hidden'); document.getElementById('edit-item-extra2-lbl').textContent = lbl2; document.getElementById('edit-item-extra2').value = ex2 || ''; }
+    else w2.classList.add('hidden');
+    openModal('edit-item-modal');
+  }
   function cmdItems() {
     return [
       { label: `🏠 ${t('nav_overview')}`, run: () => switchView('overview') },
@@ -1824,6 +1941,13 @@
       : `<button class="cmd-item" data-goto="${r.view}" data-close-cmd="1"><span>${esc(r.label)}</span><span>→</span></button>`
     ).join('');
   }
+  function renderCustomCatsList() {
+    const el = document.getElementById('custom-cats-list'); if (!el) return;
+    el.innerHTML = (state.settings.customCategories || []).map((c) => `
+      <span class="cat-pill">${esc(c.emoji)} ${esc(c.label)} <button type="button" class="row-del" style="padding:0 4px" data-del-cc="${esc(c.id)}">✕</button></span>
+    `).join('');
+  }
+
   function openSettingsModal() {
     document.getElementById('set-username').value = state.settings.userName || '';
     document.getElementById('set-lang').value = L();
@@ -1834,6 +1958,15 @@
     document.getElementById('set-glass-ml').value = state.settings.glassMl || 250;
     document.getElementById('set-move-goal').value = state.settings.moveGoalMin || 150;
     document.getElementById('set-confetti-enabled').checked = state.settings.celebrations !== false;
+    document.getElementById('set-minimal-mode').checked = Boolean(state.settings.minimalMode);
+    document.getElementById('set-lb-public').checked = state.settings.lbPublic !== false;
+    document.getElementById('set-chime-tone').value = state.settings.chimeTone || 'soft';
+    document.getElementById('set-autolock-min').value = String(state.settings.autoLockMin || 0);
+    const ct = state.settings.customTheme || {};
+    if (ct.bg) document.getElementById('set-ct-bg').value = ct.bg;
+    if (ct.primary) document.getElementById('set-ct-primary').value = ct.primary;
+    if (ct.teal) document.getElementById('set-ct-teal').value = ct.teal;
+    renderCustomCatsList();
     document.getElementById('pin-status-text').textContent = state.settings.pinHash ? t('pin_on') : t('pin_off');
     document.querySelectorAll('#bg-mode-pills [data-bg-mode]').forEach((b) => b.classList.toggle('active', b.dataset.bgMode === (state.settings.bgMode || 'fireflies')));
     populateCountries(); renderThemeSelectors(); renderWallpaperPresets(); renderModuleToggles(); openModal('settings-modal');
@@ -1865,11 +1998,18 @@
     state = loadState();
     // If cloud user, pull latest cloud state (or push existing local data if cloud row is empty!)
     if (CLOUD && currentCloudUser) {
+      showToast(isAr() ? '☁️ جاري مزامنة بياناتك...' : '☁️ Syncing your data...');
       const pulled = await CLOUD.pullState(currentCloudUser.id);
       if (pulled.ok && pulled.state && typeof pulled.state === 'object' && Object.keys(pulled.state).length > 0) {
-        localStorage.setItem(activeStorageKey(), JSON.stringify(pulled.state));
-        state = loadState();
-        migrated = true;
+        const localTime = Date.parse(state._updatedAt || 0) || 0;
+        const cloudTime = Date.parse(pulled.updatedAt || pulled.state._updatedAt || 0) || 0;
+        if (cloudTime >= localTime || localTime === 0) {
+          localStorage.setItem(activeStorageKey(), JSON.stringify(pulled.state));
+          state = loadState();
+          migrated = true;
+        } else {
+          await CLOUD.pushStateNow(currentCloudUser.id, state);
+        }
       } else if (pulled.ok && !pulled.state) {
         // Check if legacy local data exists to migrate straight to cloud!
         const legacyRaw = localStorage.getItem('yawmi_dashboard_v2') || localStorage.getItem('yawmi_dashboard_v1');
@@ -1886,10 +2026,29 @@
     pomo.remainingSec = getModeDurSec(pomo.mode);
     selectedMonth = toMonthKey();
     historySelectedDate = toLocalISO();
+    if (ENH) ENH.ensureRecurringTasksForToday(state);
+    if (CLOUD && currentCloudUser) {
+      CLOUD.subscribeRealtime(currentCloudUser.id, (remoteData, updatedAt) => {
+        const lt = Date.parse(state._updatedAt || 0) || 0;
+        const rt = Date.parse(updatedAt || remoteData._updatedAt || 0) || 0;
+        if (rt > lt) {
+          localStorage.setItem(activeStorageKey(), JSON.stringify(remoteData));
+          state = loadState();
+          renderAll();
+        }
+      });
+    }
     initBgParticles();
     renderAll();
     renderMusicHub(false);
     fetchPrayerTimes(false);
+    // Quick Launch URL actions (?quick=expense|task|prayer|zen)
+    const qp = new URLSearchParams(window.location.search).get('quick');
+    if (qp === 'expense') openModal('quick-expense-modal');
+    else if (qp === 'task') switchView('tasks');
+    else if (qp === 'prayer') switchView('prayer');
+    else if (qp === 'zen') { renderPomoUI(); openModal('zen-overlay'); }
+    if (ENH) ENH.setupAutoLock(() => state.settings.autoLockMin, () => { if (state.settings.pinHash) lockApp(); });
     if (isNewSignup && !migrated && !state.wizardCompleted) openWizard();
     else if (state.settings.pinHash) lockApp();
   }
@@ -1979,14 +2138,26 @@
       }
       const dh = e.target.closest('[data-tap-dhikr]'); if (dh) { const td = toLocalISO(), id = dh.dataset.tapDhikr, tg = Number(dh.dataset.target); state.adhkarLogs[td] = state.adhkarLogs[td] || {}; state.adhkarLogs[td][id] = (state.adhkarLogs[td][id] || 0) < tg ? (state.adhkarLogs[td][id] || 0) + 1 : 0; saveState(); renderPrayerView(); }
       const tt = e.target.closest('[data-toggle-task]'); if (tt) { const x = state.tasks.find((a) => a.id === tt.dataset.toggleTask); if (x) { x.done = !x.done; saveState(); renderAll(); } }
-      const dt2 = e.target.closest('[data-del-task]'); if (dt2) { state.tasks = state.tasks.filter((x) => x.id !== dt2.dataset.delTask); saveState(); renderAll(); }
+      const dt2 = e.target.closest('[data-del-task]'); if (dt2) {
+        const removed = state.tasks.find((x) => x.id === dt2.dataset.delTask);
+        state.tasks = state.tasks.filter((x) => x.id !== dt2.dataset.delTask); saveState(); renderAll();
+        if (removed && ENH) ENH.showUndoToast(isAr() ? 'تم حذف المهمة' : 'Task deleted', () => { state.tasks.unshift(removed); saveState(); renderAll(); }, isAr());
+      }
       const chH = e.target.closest('[data-clear-hour]'); if (chH) { const d = document.getElementById('schedule-date').value; if (state.schedule[d]) { delete state.schedule[d][chH.dataset.clearHour]; saveState(); renderSchedule(); } }
       const thb = e.target.closest('[data-toggle-habit]'); if (thb) { const h = state.habits.find((x) => x.id === thb.dataset.toggleHabit), d = thb.dataset.date; if (h) { h.logs = h.logs || {}; if (h.logs[d]) delete h.logs[d]; else h.logs[d] = true; saveState(); renderAll(); } }
-      const dhb = e.target.closest('[data-del-habit]'); if (dhb) { state.habits = state.habits.filter((x) => x.id !== dhb.dataset.delHabit); saveState(); renderAll(); }
+      const dhb = e.target.closest('[data-del-habit]'); if (dhb) {
+        const removed = state.habits.find((x) => x.id === dhb.dataset.delHabit);
+        state.habits = state.habits.filter((x) => x.id !== dhb.dataset.delHabit); saveState(); renderAll();
+        if (removed && ENH) ENH.showUndoToast(isAr() ? 'تم حذف العادة' : 'Habit deleted', () => { state.habits.push(removed); saveState(); renderAll(); }, isAr());
+      }
       const mp = e.target.closest('[data-music-plat]'); if (mp) { state.settings.music.platform = mp.dataset.musicPlat; saveState(); renderMusicHub(false); }
       const lp = e.target.closest('[data-load-playlist]'); if (lp) { const p = state.settings.music.saved[Number(lp.dataset.loadPlaylist)]; if (p) { state.settings.music.platform = p.platform; state.settings.music.url = p.url; saveState(); renderMusicHub(false); } }
       const ds = e.target.closest('[data-del-subject]'); if (ds) { state.subjects = state.subjects.filter((s) => s.id !== ds.dataset.delSubject); saveState(); renderPomoUI(); }
-      const de = e.target.closest('[data-del-exp]'); if (de) { state.expenses = state.expenses.filter((x) => x.id !== de.dataset.delExp); saveState(); renderAll(); }
+      const de = e.target.closest('[data-del-exp]'); if (de) {
+        const removed = state.expenses.find((x) => x.id === de.dataset.delExp);
+        state.expenses = state.expenses.filter((x) => x.id !== de.dataset.delExp); saveState(); renderAll();
+        if (removed && ENH) ENH.showUndoToast(isAr() ? 'تم حذف المصروف' : 'Expense deleted', () => { state.expenses.push(removed); saveState(); renderAll(); }, isAr());
+      }
       const ee = e.target.closest('[data-edit-exp]'); if (ee) { const x = state.expenses.find((a) => a.id === ee.dataset.editExp); if (x) { editingExpenseId = x.id; document.getElementById('exp-amount').value = x.amount; document.getElementById('exp-category').value = x.category; document.getElementById('exp-note').value = x.note || ''; document.getElementById('exp-date').value = x.date; document.getElementById('exp-submit-btn').textContent = t('save_edit'); document.getElementById('exp-cancel-edit').classList.remove('hidden'); } }
       const dg = e.target.closest('[data-del-goal]'); if (dg) { state.savingsGoals = state.savingsGoals.filter((g) => g.id !== dg.dataset.delGoal); saveState(); renderAll(); }
       const dpg = e.target.closest('[data-deposit-goal]'); if (dpg) openDepositModal(dpg.dataset.depositGoal, dpg.dataset.mode);
@@ -2011,6 +2182,69 @@
         const it = state.brainDump.find((x) => x.id === d2t.dataset.dumpToTask);
         if (it) { state.tasks.unshift({ id: uid(), title: it.text, priority: 'medium', due: toLocalISO(), tag: '', done: false }); state.brainDump = state.brainDump.filter((x) => x.id !== it.id); saveState(); renderAll(); showToast('→ ✓'); }
       }
+      // ---- V13 ESSENTIALS DELEGATED CLICKS ----
+      const ppTk = e.target.closest('[data-postpone-task]'); if (ppTk) {
+        const tk = state.tasks.find((x) => x.id === ppTk.dataset.postponeTask);
+        if (tk) { tk.due = addDays(toLocalISO(), 1); saveState(); renderAll(); showToast(isAr() ? '⏭ تم تأجيل المهمة لبكرة' : '⏭ Moved to tomorrow'); }
+      }
+      const edTk = e.target.closest('[data-edit-task]'); if (edTk) {
+        const tk = state.tasks.find((x) => x.id === edTk.dataset.editTask);
+        if (tk) openEditItemModal('task', tk.id, tk.title, tk.due || '', tk.tag || '', isAr() ? '✏️ تعديل المهمة' : '✏️ Edit Task', isAr() ? 'التاريخ (YYYY-MM-DD)' : 'Due Date', isAr() ? 'التصنيف (Tag)' : 'Tag');
+      }
+      const edHb = e.target.closest('[data-edit-habit]'); if (edHb) {
+        const h = state.habits.find((x) => x.id === edHb.dataset.editHabit);
+        if (h) openEditItemModal('habit', h.id, h.name, h.emoji || '⭐', '', isAr() ? '✏️ تعديل العادة' : '✏️ Edit Habit', isAr() ? 'الأيقونة (Emoji)' : 'Emoji', '');
+      }
+      const edGl = e.target.closest('[data-edit-goal]'); if (edGl) {
+        const g = state.savingsGoals.find((x) => x.id === edGl.dataset.editGoal);
+        if (g) openEditItemModal('goal', g.id, g.name, String(g.target), String(g.saved || 0), isAr() ? '✏️ تعديل هدف التوفير' : '✏️ Edit Savings Goal', isAr() ? 'المبلغ المستهدف' : 'Target Amount', isAr() ? 'المحوّش حالياً' : 'Current Saved');
+      }
+      const edBl = e.target.closest('[data-edit-bill]'); if (edBl) {
+        const b = state.recurringBills.find((x) => x.id === edBl.dataset.editBill);
+        if (b) openEditItemModal('bill', b.id, b.name, String(b.amount), String(b.day || 1), isAr() ? '✏️ تعديل الفاتورة' : '✏️ Edit Bill', isAr() ? 'المبلغ' : 'Amount', isAr() ? 'يوم الاستحقاق (1-28)' : 'Due Day (1-28)');
+      }
+      const delInc = e.target.closest('[data-ess-del-inc]'); if (delInc && ESS) {
+        const es = ESS.ensureEssState(state);
+        es.incomes = es.incomes.filter((x) => x.id !== delInc.dataset.essDelInc);
+        saveState(); renderExpenses();
+      }
+      const delAd = e.target.closest('[data-ess-del-ad]'); if (delAd && ESS) {
+        const es = ESS.ensureEssState(state);
+        es.customAdhkar = es.customAdhkar.filter((x) => x.id !== delAd.dataset.essDelAd);
+        saveState(); renderPrayerView();
+      }
+      const qAdj = e.target.closest('[data-qada-adj]'); if (qAdj && ESS) {
+        const es = ESS.ensureEssState(state);
+        const k = qAdj.dataset.qadaAdj, d = Number(qAdj.dataset.d) || 0;
+        es.qada[k] = Math.max(0, (Number(es.qada[k]) || 0) + d);
+        saveState(); renderPrayerView();
+      }
+      if (e.target.closest('#btn-ess-save-bm') && ESS) {
+        const es = ESS.ensureEssState(state);
+        es.quranBookmark = {
+          surah: document.getElementById('ess-bm-surah')?.value.trim() || 'الفاتحة',
+          ayah: Math.max(1, Number(document.getElementById('ess-bm-ayah')?.value) || 1),
+          juz: Math.min(30, Math.max(1, Number(document.getElementById('ess-bm-juz')?.value) || 1)),
+        };
+        saveState(); renderPrayerView(); showToast('📌 ✓');
+      }
+      if (e.target.closest('#ess-sw-toggle') && ESS) {
+        ESS.toggleStopwatch(() => ESS.renderStudyExtras(state, isAr()));
+      }
+      if (e.target.closest('#ess-sw-log') && ESS) {
+        const mins = ESS.getStopwatchMinutes();
+        if (mins < 1) showToast(isAr() ? 'شغّل المؤقت دقيقة على الأقل' : 'Run for at least 1 min');
+        else {
+          const td = toLocalISO();
+          if (!state.pomoStats.byDate[td]) state.pomoStats.byDate[td] = { sessions: 0, minutes: 0 };
+          state.pomoStats.byDate[td].sessions++; state.pomoStats.byDate[td].minutes += mins; state.pomoStats.totalSessions++;
+          state.studyLogs.push({ date: td, subjectId: document.getElementById('pomo-subject-select')?.value || 's_gen', minutes: mins, hour: new Date().getHours() });
+          ESS.resetStopwatch(); saveState(); renderPomoUI(); showToast(`⏱ +${mins}m`);
+        }
+      }
+      if (e.target.closest('#ess-sw-reset') && ESS) {
+        ESS.resetStopwatch(); ESS.renderStudyExtras(state, isAr());
+      }
       const kbm = e.target.closest('[data-kb-move]'); if (kbm) {
         const tk = state.tasks.find((x) => x.id === kbm.dataset.kbMove);
         if (tk) { tk.status = kbm.dataset.to; tk.done = tk.status === 'done'; saveState(); checkLevelUp(); renderTasks(); }
@@ -2030,6 +2264,10 @@
         saveState(); renderWellnessView();
       }
       const ddmp = e.target.closest('[data-del-dump]'); if (ddmp) { state.brainDump = state.brainDump.filter((x) => x.id !== ddmp.dataset.delDump); saveState(); renderBrainDump(); }
+      const pSt = e.target.closest('[data-pin-sticky]'); if (pSt) { const n = (state.stickyNotes || []).find((x) => x.id === pSt.dataset.pinSticky); if (n) { n.pinned = !n.pinned; saveState(); renderJournalView(); renderCoachAndStreak(); } }
+      const dSt = e.target.closest('[data-del-sticky]'); if (dSt) { state.stickyNotes = (state.stickyNotes || []).filter((x) => x.id !== dSt.dataset.delSticky); saveState(); renderJournalView(); renderCoachAndStreak(); }
+      const dVis = e.target.closest('[data-del-vision]'); if (dVis) { state.visionBoard = (state.visionBoard || []).filter((x) => x.id !== dVis.dataset.delVision); saveState(); renderGrowthView(); }
+      const dCc = e.target.closest('[data-del-cc]'); if (dCc) { state.settings.customCategories = (state.settings.customCategories || []).filter((x) => x.id !== dCc.dataset.delCc); saveState(); populateCategorySelects(); renderCustomCatsList(); }
       const wzg = e.target.closest('[data-wz-goal]'); if (wzg) { wizState.answers.goal = wzg.dataset.wzGoal; renderWizardStep(); }
       const wzr = e.target.closest('[data-wz-role]'); if (wzr) { wizState.answers.role = wzr.dataset.wzRole; renderWizardStep(); }
       const wzp = e.target.closest('[data-wz-prayer]'); if (wzp) { wizState.answers.usePrayer = wzp.dataset.wzPrayer === '1'; renderWizardStep(); }
@@ -2105,7 +2343,7 @@
 
     // Tasks & Habits
     document.getElementById('ov-task-form').addEventListener('submit', (e) => { e.preventDefault(); const title = document.getElementById('ov-task-input').value.trim(); if (!title) return; state.tasks.unshift({ id: uid(), title, priority: document.getElementById('ov-task-priority').value, due: toLocalISO(), tag: '', done: false }); document.getElementById('ov-task-input').value = ''; saveState(); renderAll(); });
-    document.getElementById('task-form').addEventListener('submit', (e) => { e.preventDefault(); const title = document.getElementById('task-title').value.trim(); if (!title) return; state.tasks.unshift({ id: uid(), title, priority: document.getElementById('task-priority').value, due: document.getElementById('task-due').value || toLocalISO(), tag: document.getElementById('task-tag').value.trim(), done: false }); e.target.reset(); document.getElementById('task-due').value = toLocalISO(); saveState(); renderAll(); });
+    document.getElementById('task-form').addEventListener('submit', (e) => { e.preventDefault(); const title = document.getElementById('task-title').value.trim(); if (!title) return; state.tasks.unshift({ id: uid(), title, priority: document.getElementById('task-priority').value, due: document.getElementById('task-due').value || toLocalISO(), tag: document.getElementById('task-tag').value.trim(), repeat: document.getElementById('task-repeat').value || 'none', done: false, status: 'todo' }); e.target.reset(); document.getElementById('task-due').value = toLocalISO(); saveState(); renderAll(); });
     document.querySelectorAll('#task-filters .pill').forEach((b) => b.addEventListener('click', () => { taskFilter = b.dataset.filter; document.querySelectorAll('#task-filters .pill').forEach((p) => p.classList.toggle('active', p === b)); renderTasks(); }));
     document.getElementById('btn-clear-done-tasks').addEventListener('click', () => { state.tasks = state.tasks.filter((x) => !x.done); saveState(); renderAll(); });
     document.getElementById('habit-form').addEventListener('submit', (e) => { e.preventDefault(); const name = document.getElementById('habit-name').value.trim(); if (!name) return; state.habits.push({ id: uid(), emoji: document.getElementById('habit-emoji').value, name, logs: {} }); document.getElementById('habit-name').value = ''; saveState(); renderAll(); });
@@ -2171,7 +2409,57 @@
     document.getElementById('btn-topbar-themes').addEventListener('click', openSettingsModal);
     document.getElementById('btn-close-settings').addEventListener('click', () => closeModal('settings-modal'));
     document.getElementById('set-lang').addEventListener('change', (e) => { state.settings.lang = e.target.value; saveState(); renderAll(); });
-    document.getElementById('btn-save-settings').addEventListener('click', () => { state.settings.userName = document.getElementById('set-username').value.trim(); state.settings.lang = document.getElementById('set-lang').value; state.settings.currency = document.getElementById('set-currency').value.trim() || 'ج.م'; state.settings.alertThreshold = Math.min(100, Math.max(50, Number(document.getElementById('set-alert-pct').value) || 80)); state.settings.waterTarget = Math.min(20, Math.max(1, Number(document.getElementById('set-water-target').value) || 8)); state.settings.wordOfYear = document.getElementById('set-word-of-year').value.trim() || 'Grow'; state.settings.glassMl = Math.min(1000, Math.max(100, Number(document.getElementById('set-glass-ml').value) || 250)); state.settings.moveGoalMin = Math.min(1000, Math.max(15, Number(document.getElementById('set-move-goal').value) || 150)); state.settings.celebrations = document.getElementById('set-confetti-enabled').checked; saveState(); closeModal('settings-modal'); renderAll(); showToast('✓'); });
+    document.getElementById('btn-save-settings').addEventListener('click', () => {
+      state.settings.userName = document.getElementById('set-username').value.trim();
+      state.settings.lang = document.getElementById('set-lang').value;
+      state.settings.currency = document.getElementById('set-currency').value.trim() || 'ج.م';
+      state.settings.alertThreshold = Math.min(100, Math.max(50, Number(document.getElementById('set-alert-pct').value) || 80));
+      state.settings.waterTarget = Math.min(20, Math.max(1, Number(document.getElementById('set-water-target').value) || 8));
+      state.settings.wordOfYear = document.getElementById('set-word-of-year').value.trim() || 'Grow';
+      state.settings.glassMl = Math.min(1000, Math.max(100, Number(document.getElementById('set-glass-ml').value) || 250));
+      state.settings.moveGoalMin = Math.min(1000, Math.max(15, Number(document.getElementById('set-move-goal').value) || 150));
+      state.settings.celebrations = document.getElementById('set-confetti-enabled').checked;
+      state.settings.minimalMode = document.getElementById('set-minimal-mode').checked;
+      state.settings.lbPublic = document.getElementById('set-lb-public').checked;
+      state.settings.chimeTone = document.getElementById('set-chime-tone').value;
+      state.settings.autoLockMin = Number(document.getElementById('set-autolock-min').value) || 0;
+      if (state.settings.lbPublic === false && CLOUD && currentCloudUser) CLOUD.removeLeaderboard(currentCloudUser.id);
+      saveState(); closeModal('settings-modal'); renderAll(); showToast('✓');
+    });
+    // Custom Theme Builder, Shortcuts, Sticky Notes, Vision Board, Custom Categories
+    document.getElementById('btn-apply-custom-theme').addEventListener('click', () => {
+      state.settings.customTheme = { enabled: true, bg: document.getElementById('set-ct-bg').value, primary: document.getElementById('set-ct-primary').value, teal: document.getElementById('set-ct-teal').value };
+      saveState(); if (ENH) ENH.applyCustomTheme(state.settings.customTheme); showToast('🎨 ✓');
+    });
+    document.getElementById('btn-reset-custom-theme').addEventListener('click', () => {
+      state.settings.customTheme = { ...(state.settings.customTheme || {}), enabled: false };
+      if (ENH) ENH.clearCustomThemeProps(); saveState(); renderAll();
+    });
+    document.getElementById('btn-open-shortcuts').addEventListener('click', () => openModal('shortcuts-modal'));
+    document.getElementById('btn-close-shortcuts').addEventListener('click', () => closeModal('shortcuts-modal'));
+    document.getElementById('custom-cat-form').addEventListener('submit', (e) => {
+      e.preventDefault(); const lbl = document.getElementById('cc-label').value.trim(); if (!lbl) return;
+      state.settings.customCategories = state.settings.customCategories || [];
+      state.settings.customCategories.push({ id: 'c_' + uid(), emoji: document.getElementById('cc-emoji').value.trim() || '🏷️', label: lbl, color: document.getElementById('cc-color').value || '#14b8a6' });
+      document.getElementById('cc-label').value = ''; saveState(); populateCategorySelects(); renderCustomCatsList();
+    });
+    document.getElementById('sticky-form').addEventListener('submit', (e) => {
+      e.preventDefault(); const text = document.getElementById('sticky-text').value.trim(); if (!text) return;
+      state.stickyNotes = state.stickyNotes || [];
+      state.stickyNotes.unshift({ id: uid(), text, color: document.getElementById('sticky-color').value || 'amber', pinned: false });
+      document.getElementById('sticky-text').value = ''; saveState(); renderJournalView(); renderCoachAndStreak();
+    });
+    document.getElementById('vision-form').addEventListener('submit', (e) => {
+      e.preventDefault(); const title = document.getElementById('vis-title').value.trim(); if (!title) return;
+      state.visionBoard = state.visionBoard || [];
+      state.visionBoard.push({ id: uid(), emoji: document.getElementById('vis-emoji').value, title, date: document.getElementById('vis-date').value, progress: 0 });
+      e.target.reset(); saveState(); renderGrowthView();
+    });
+    document.getElementById('vision-board-grid').addEventListener('input', (e) => {
+      const vid = e.target.dataset.visionProg; if (!vid) return;
+      const v = (state.visionBoard || []).find((x) => x.id === vid);
+      if (v) { v.progress = Number(e.target.value) || 0; saveState(); const s = e.target.parentElement.querySelector('strong'); if (s) s.textContent = `${v.progress}%`; }
+    });
 
     // Planner 2027 Upgrades: Tell Me Your Day (Voice + Text), Move, Sleep, Supplements, Life Wheel
     document.getElementById('tell-day-form').addEventListener('submit', (e) => {
@@ -2270,7 +2558,7 @@
     document.getElementById('btn-disable-pin').addEventListener('click', () => { state.settings.pinHash = null; document.getElementById('pin-status-text').textContent = t('pin_off'); saveState(); });
     document.getElementById('btn-lock-now').addEventListener('click', lockApp);
     document.querySelectorAll('#pin-keypad button').forEach((b) => b.addEventListener('click', () => handlePinKey(b.dataset.key)));
-    document.getElementById('btn-export-json').addEventListener('click', () => dl(JSON.stringify(state, null, 2), `step-to-grow-backup-${toLocalISO()}.json`, 'application/json'));
+    document.getElementById('btn-export-json').addEventListener('click', () => { state.settings.lastBackupAt = Date.now(); saveState(); dl(JSON.stringify(state, null, 2), `step-to-grow-backup-${toLocalISO()}.json`, 'application/json'); showToast('💾 ✓'); });
     // Auth, Wizard, Closeout, History, Brain Dump & Modules
     document.querySelectorAll('#auth-tabs [data-auth-tab]').forEach((b) => b.addEventListener('click', () => { authTab = b.dataset.authTab; updateAuthTabsUI(); }));
     document.getElementById('auth-form').addEventListener('submit', async (e) => {
@@ -2348,15 +2636,116 @@
       state.settings.modules[k] = e.target.checked; saveState(); applyModuleVisibility(); renderOverview();
     });
 
-    document.getElementById('input-import-json').addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { localStorage.setItem(activeStorageKey(), JSON.stringify(JSON.parse(String(r.result)))); state = loadState(); closeModal('settings-modal'); renderAll(); showToast('✓'); } catch { showToast('Invalid JSON'); } }; r.readAsText(f); });
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(String(r.result));
+          const doMerge = confirm(isAr() ? 'اضغط OK لدمج البيانات بذكاء مع بياناتك الحالية (أو Cancel للاستبدال بالكامل).' : 'Press OK to smart-merge with existing data (Cancel to replace all).');
+          const nextState = (doMerge && ESS) ? ESS.smartMergeState(state, parsed) : parsed;
+          localStorage.setItem(activeStorageKey(), JSON.stringify(nextState));
+          state = loadState(); saveState(); closeModal('settings-modal'); renderAll();
+          showToast(isAr() ? '✓ تم استيراد البيانات بنجاح' : '✓ Imported!');
+        } catch { showToast('Invalid JSON'); }
+      };
+      r.readAsText(f);
+    });
+    // ---- V13 ESSENTIALS DIRECT LISTENERS ----
+    document.getElementById('task-search').addEventListener('input', renderTasks);
+    document.getElementById('btn-export-tasks-csv').addEventListener('click', () => { if (ESS) ESS.exportTasksCSV(state); });
+    document.getElementById('btn-export-prayers-csv').addEventListener('click', () => { if (ESS) ESS.exportPrayersCSV(state); });
+    document.getElementById('exp-range-from').addEventListener('change', renderExpenses);
+    document.getElementById('exp-range-to').addEventListener('change', renderExpenses);
+    document.getElementById('btn-open-help').addEventListener('click', () => openModal('help-modal'));
+    document.getElementById('btn-close-help').addEventListener('click', () => closeModal('help-modal'));
+    document.getElementById('btn-close-edit-item').addEventListener('click', () => closeModal('edit-item-modal'));
+    document.getElementById('btn-copy-summary').addEventListener('click', () => {
+      if (!ESS) return;
+      const txt = ESS.buildDailySummaryText(state, computeDailyScore(toLocalISO()), money, isAr());
+      navigator.clipboard?.writeText(txt).then(() => showToast(isAr() ? '📋 تم نسخ ملخص اليوم!' : '📋 Summary copied!')).catch(() => prompt('Copy:', txt));
+    });
+    const setFontScale = (val) => {
+      if (!ESS) return;
+      const es = ESS.ensureEssState(state);
+      es.fontScale = Math.max(0.88, Math.min(1.2, Number(val.toFixed(2))));
+      ESS.applyFontScale(es.fontScale); saveState();
+    };
+    document.getElementById('btn-font-dec').addEventListener('click', () => setFontScale(((state.ess && state.ess.fontScale) || 1) - 0.06));
+    document.getElementById('btn-font-reset').addEventListener('click', () => setFontScale(1));
+    document.getElementById('btn-font-inc').addEventListener('click', () => setFontScale(((state.ess && state.ess.fontScale) || 1) + 0.06));
+    document.getElementById('btn-forgot-password').addEventListener('click', async () => {
+      const u = document.getElementById('auth-username').value.trim();
+      if (!u) { showToast(isAr() ? 'اكتب اسم المستخدم أو الإيميل أولاً' : 'Enter username or email first'); return; }
+      if (!CLOUD || !CLOUD.resetPassword) { showToast(isAr() ? 'ميزة الاستعادة متاحة لحسابات السحابة فقط' : 'Cloud accounts only'); return; }
+      const r = await CLOUD.resetPassword(u);
+      showToast(r.ok ? (isAr() ? '📧 تم إرسال رابط استعادة كلمة المرور!' : '📧 Password reset email sent!') : (r.error || 'Error'));
+    });
+    document.getElementById('btn-change-password').addEventListener('click', async () => {
+      const np = document.getElementById('set-new-password').value;
+      if (!np || np.length < 6) { showToast(isAr() ? 'كلمة المرور 6 أحرف على الأقل' : 'Min 6 characters'); return; }
+      if (!CLOUD || !currentCloudUser || !CLOUD.updateUserPassword) { showToast(isAr() ? 'سجّل بحساب السحابة لتغيير كلمة المرور' : 'Sign in with cloud account first'); return; }
+      const r = await CLOUD.updateUserPassword(np);
+      if (r.ok) { document.getElementById('set-new-password').value = ''; showToast(isAr() ? '🔐 تم تحديث كلمة المرور!' : '🔐 Password updated!'); }
+      else showToast(r.error || 'Error');
+    });
+    document.getElementById('edit-item-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!editingItemCtx) return;
+      const name = document.getElementById('edit-item-name').value.trim();
+      const ex1 = document.getElementById('edit-item-extra').value.trim();
+      const ex2 = document.getElementById('edit-item-extra2').value.trim();
+      if (!name) return;
+      if (editingItemCtx.type === 'task') {
+        const tk = state.tasks.find((x) => x.id === editingItemCtx.id);
+        if (tk) { tk.title = name; if (ex1) tk.due = ex1; tk.tag = ex2; }
+      } else if (editingItemCtx.type === 'habit') {
+        const h = state.habits.find((x) => x.id === editingItemCtx.id);
+        if (h) { h.name = name; if (ex1) h.emoji = ex1; }
+      } else if (editingItemCtx.type === 'goal') {
+        const g = state.savingsGoals.find((x) => x.id === editingItemCtx.id);
+        if (g) { g.name = name; if (Number(ex1) > 0) g.target = Number(ex1); if (ex2 !== '') g.saved = Math.max(0, Number(ex2) || 0); }
+      } else if (editingItemCtx.type === 'bill') {
+        const b = state.recurringBills.find((x) => x.id === editingItemCtx.id);
+        if (b) { b.name = name; if (Number(ex1) > 0) b.amount = Number(ex1); if (Number(ex2) >= 1) b.day = Math.min(28, Math.max(1, Number(ex2))); }
+      }
+      editingItemCtx = null; closeModal('edit-item-modal'); saveState(); renderAll(); showToast('✓');
+    });
+    document.addEventListener('submit', (e) => {
+      if (e.target && e.target.id === 'ess-income-form' && ESS) {
+        e.preventDefault();
+        const src = document.getElementById('ess-inc-src')?.value.trim();
+        const amt = Number(document.getElementById('ess-inc-amt')?.value);
+        if (!src || !amt) return;
+        const es = ESS.ensureEssState(state);
+        es.incomes.unshift({ id: uid(), source: src, amount: amt, date: toLocalISO() });
+        saveState(); renderExpenses(); showToast(`💵 +${money(amt)}`);
+      } else if (e.target && e.target.id === 'ess-adhkar-form' && ESS) {
+        e.preventDefault();
+        const text = document.getElementById('ess-ad-text')?.value.trim();
+        const target = Math.max(1, Number(document.getElementById('ess-ad-target')?.value) || 3);
+        if (!text) return;
+        const es = ESS.ensureEssState(state);
+        es.customAdhkar.push({ id: 'cad_' + uid(), text, target });
+        saveState(); renderPrayerView(); showToast('✓');
+      }
+    });
     document.getElementById('btn-reset-all').addEventListener('click', () => { if (confirm('Delete all data for this account?')) { localStorage.removeItem(activeStorageKey()); state = defaultState(); closeModal('settings-modal'); renderAll(); } });
     document.getElementById('btn-open-cmd').addEventListener('click', () => { renderCmdList(''); openModal('cmd-modal'); document.getElementById('cmd-input').focus(); });
     document.getElementById('btn-close-cmd').addEventListener('click', () => closeModal('cmd-modal'));
     document.getElementById('cmd-input').addEventListener('input', (e) => renderCmdList(e.target.value));
     document.querySelectorAll('.modal-backdrop').forEach((bd) => bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.add('hidden'); }));
     document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); renderCmdList(''); openModal('cmd-modal'); document.getElementById('cmd-input').focus(); }
       else if (e.key === 'Escape') { document.querySelectorAll('.modal-backdrop').forEach((bd) => bd.classList.add('hidden')); document.getElementById('zen-overlay').classList.add('hidden'); }
+      else if (!typing) {
+        if (e.key.toLowerCase() === 'z') { renderPomoUI(); openModal('zen-overlay'); }
+        else if (e.key.toLowerCase() === 'e') { openModal('quick-expense-modal'); }
+        else if (e.key.toLowerCase() === 'n') { switchView('tasks'); }
+        else if (e.key === '?') { openModal('shortcuts-modal'); }
+      }
     });
     window.addEventListener('resize', initBgParticles);
     // Automatic cloud sync on reconnect, tab focus, and page hide
@@ -2399,6 +2788,7 @@
   document.getElementById('history-date-picker').value = toLocalISO();
   document.getElementById('cd-date').value = addDays(toLocalISO(), 7);
   bindEvents();
+  if (ESS) ESS.setupOfflineBanner(isAr);
   importChallengeFromHash();
   applyLanguage();
   applyTheme(state.settings.theme);

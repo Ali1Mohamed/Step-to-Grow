@@ -2522,3 +2522,164 @@ body.has-wallpaper::after {
   .extras-grid { grid-template-columns: repeat(2, 1fr); }
   .eisen-grid { grid-template-columns: 1fr; }
 }
+
+/* ============ V9 ENHANCEMENTS: UNDO, STICKY NOTES, VISION BOARD, TWO-WEEK, MINIMAL MODE ============ */
+.toast-undo-btn {
+  margin-inline-start: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Two-Week Comparison */
+.tw-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 8px;
+}
+.tw-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.83rem;
+}
+.tw-diff { font-style: normal; font-weight: 800; }
+.tw-diff.good { color: var(--emerald); }
+.tw-diff.bad { color: var(--rose); }
+
+/* Sticky Notes */
+.pinned-notes-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.sticky-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.sticky-note {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  font-size: 0.86rem;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 76px;
+}
+.sticky-amber { background: rgba(251, 191, 36, 0.16); border-color: rgba(217, 119, 6, 0.35); }
+.sticky-teal { background: rgba(45, 212, 191, 0.16); border-color: rgba(13, 148, 136, 0.35); }
+.sticky-indigo { background: rgba(99, 102, 241, 0.15); border-color: rgba(79, 70, 229, 0.35); }
+.sticky-rose { background: rgba(251, 113, 133, 0.16); border-color: rgba(225, 29, 72, 0.35); }
+.sticky-actions { display: flex; justify-content: flex-end; gap: 4px; }
+
+/* Vision Board 2027 */
+.vision-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.vision-card {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: linear-gradient(155deg, var(--surface-2), var(--primary-soft));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vision-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.vision-emoji { font-size: 1.6rem; }
+
+/* Minimal Focus Mode */
+body.minimal-mode .minimal-hide,
+body.minimal-mode #ov-rings-card,
+body.minimal-mode .quote-card,
+body.minimal-mode #ov-advice-strip,
+body.minimal-mode #ov-coach-card {
+  display: none !important;
+}
+
+@media (max-width: 720px) {
+  .tw-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+  .tw-grid { grid-template-columns: 1fr; }
+}
+
+/* ============ V13 ESSENTIALS: QADA, OFFLINE, MODALS, EDIT & OVERDUE ============ */
+.qada-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.qada-item {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+.qada-ctrl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.qada-ctrl span {
+  min-width: 20px;
+  font-weight: 800;
+}
+#offline-banner {
+  position: sticky;
+  top: 6px;
+  z-index: 60;
+}
+.row-edit,
+.row-postpone {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 3px 5px;
+  border-radius: 7px;
+  font-size: 0.85rem;
+  opacity: 0.78;
+  transition: opacity 0.15s, background 0.15s;
+}
+.row-edit:hover,
+.row-postpone:hover {
+  opacity: 1;
+  background: var(--surface-2);
+}
+.task-overdue {
+  border-color: rgba(225, 29, 72, 0.45) !important;
+  background: color-mix(in srgb, var(--rose-soft) 45%, var(--surface)) !important;
+}
+@media (max-width: 720px) {
+  .qada-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .exp-range-bar input[type="date"] { flex: 1; min-width: 120px; }
+  #task-search { width: 100% !important; }
+}

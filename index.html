@@ -73,6 +73,7 @@
         </label>
         <div class="pin-error hidden" id="auth-error"></div>
         <button type="submit" class="btn btn-primary btn-block" id="auth-submit-btn" data-i18n="auth_login">تسجيل دخول</button>
+        <button type="button" class="link-btn" id="btn-forgot-password" style="align-self:center;font-size:0.82rem;margin-top:2px">نسيت كلمة المرور؟ / Forgot password?</button>
       </form>
       <div class="auth-divider"><span>OR / أو</span></div>
       <div class="auth-alt-btns">
@@ -231,6 +232,8 @@
         </div>
         <div class="topbar-actions">
           <button class="btn btn-ghost btn-sm" id="btn-install-pwa" style="display:none">📲 تثبيت</button>
+          <button class="btn btn-ghost btn-sm" id="btn-copy-summary" title="نسخ ملخص اليوم لواتساب">📋 ملخص</button>
+          <button class="btn btn-ghost btn-sm" id="btn-open-help" title="دليل الاستخدام السريع">❓ مساعدة</button>
           <button class="btn btn-soft btn-sm" id="btn-close-day" data-i18n="btn_close_day">🌙 قفل اليوم</button>
           <button class="btn btn-ghost btn-sm lang-btn" id="btn-lang-toggle" title="Language">EN</button>
           <button class="btn btn-ghost btn-sm" id="btn-topbar-themes" data-i18n="btn_themes">🎨 الثيمات</button>
@@ -238,10 +241,12 @@
         </div>
       </header>
 
+      <div id="offline-banner" class="alert-banner alert-warning hidden" role="status"></div>
       <div id="global-prayer-alert" class="alert-banner alert-prayer hidden" role="status"></div>
       <div id="global-budget-alert" class="alert-banner hidden" role="alert"></div>
       <div id="global-bills-alert" class="alert-banner alert-warning hidden" role="status"></div>
       <div id="weekly-review-banner" class="alert-banner alert-prayer hidden" role="status"></div>
+      <div id="backup-reminder-banner" class="alert-banner alert-warning hidden" role="status"></div>
 
       <!-- VIEW 1: OVERVIEW -->
       <section class="view active" id="view-overview">
@@ -266,6 +271,9 @@
           </div>
           <div id="ov-day-rings"></div>
         </div>
+
+        <!-- Pinned Sticky Notes Strip -->
+        <div class="pinned-notes-strip hidden" id="ov-pinned-notes"></div>
 
         <!-- Daily Quote, Score & Weekly Insight -->
         <div class="card quote-card">
@@ -300,6 +308,13 @@
             </div>
           </div>
           <ul class="coach-list" id="ov-coach-list"></ul>
+          <p class="subtitle" id="peak-hour-line" style="margin-top:10px"></p>
+        </div>
+
+        <!-- Two-Week Side-by-Side Comparison -->
+        <div class="card minimal-hide" id="ov-twoweek-card">
+          <h3>📊 مقارنة الأسبوع الحالي بالأسبوع اللي فات</h3>
+          <div id="two-week-compare"></div>
         </div>
 
         <div class="hero-strip">
@@ -570,10 +585,13 @@
             </div>
           </div>
           <div class="adhkar-list" id="adhkar-list"></div>
+          <div id="ess-custom-adhkar-wrap"></div>
           <div style="margin-top:12px;display:flex;justify-content:flex-end">
             <button class="btn btn-ghost btn-sm" id="btn-reset-adhkar" data-i18n="reset_adhkar">تصفير الأذكار لليوم</button>
           </div>
         </div>
+
+        <div id="ess-prayer-extras"></div>
       </section>
 
       <!-- VIEW 3: TASKS -->
@@ -588,6 +606,13 @@
             </select>
             <input type="date" id="task-due" />
             <input type="text" id="task-tag" data-i18n-ph="ph_tag" placeholder="تصنيف" />
+            <select id="task-repeat" aria-label="Repeat" title="تكرار المهمة">
+              <option value="none">مرة واحدة</option>
+              <option value="daily">يومياً</option>
+              <option value="weekdays">أيام العمل</option>
+              <option value="weekly">أسبوعياً</option>
+              <option value="monthly">شهرياً</option>
+            </select>
             <button type="submit" class="btn btn-primary" data-i18n="add_task">+ إضافة مهمة</button>
           </form>
           <div class="toolbar">
@@ -597,8 +622,11 @@
               <button class="pill" data-filter="active" data-i18n="filter_active">قيد التنفيذ</button>
               <button class="pill" data-filter="done" data-i18n="filter_done">مكتملة</button>
               <button class="pill" data-filter="high" data-i18n="filter_high">عالية فقط</button>
+              <button class="pill" data-filter="overdue">متأخرة <span id="overdue-count-badge" class="nav-badge" style="margin-inline-start:4px">0</span></button>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <input type="search" id="task-search" placeholder="بحث في المهام..." style="width:165px;padding:6px 10px" />
+              <button class="btn btn-soft btn-sm" id="btn-export-tasks-csv" title="تصدير المهام CSV">CSV</button>
               <button class="btn btn-soft btn-sm" id="btn-toggle-kanban">🗂️ Kanban / قائمة</button>
               <button class="btn btn-ghost btn-sm" id="btn-clear-done-tasks" data-i18n="clear_done">مسح المكتملة</button>
             </div>
@@ -723,6 +751,13 @@
             <div id="life-wheel-svg-wrap" style="text-align:center"></div>
             <div class="life-wheel-sliders" id="life-wheel-sliders"></div>
           </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>🩺 ملخص الصحة الأسبوعي</h3>
+          </div>
+          <div id="ess-health-summary"></div>
         </div>
       </section>
 
@@ -863,6 +898,8 @@
             </div>
           </div>
         </div>
+
+        <div id="ess-study-extras"></div>
       </section>
 
       <!-- VIEW 7: EXPENSES, LEAK DETECTOR & DEBTS -->
@@ -1044,11 +1081,25 @@
 
         <div class="card">
           <div class="card-header">
+            <h3>💎 مصادر الدخل وصافي الثروة (Net Worth)</h3>
+          </div>
+          <div id="ess-income-networth"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
             <h3 data-i18n="history_title">سجل مصاريف الشهر</h3>
             <div class="history-filters">
               <input type="search" id="exp-search" data-i18n-ph="ph_search" placeholder="ابحث..." />
               <select id="exp-filter-cat"></select>
             </div>
+          </div>
+          <div class="exp-range-bar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+            <small class="subtitle">فترة مخصصة:</small>
+            <input type="date" id="exp-range-from" style="width:auto;padding:5px 8px" />
+            <span>→</span>
+            <input type="date" id="exp-range-to" style="width:auto;padding:5px 8px" />
+            <span class="tag-emerald" id="exp-range-total">—</span>
           </div>
           <div class="table-wrap"><table class="data-table"><thead><tr><th data-i18n="date">التاريخ</th><th data-i18n="category">الفئة</th><th data-i18n="note">ملاحظة</th><th data-i18n="amount">المبلغ</th><th data-i18n="action">إجراء</th></tr></thead><tbody id="expenses-tbody"></tbody></table></div>
           <div id="expenses-empty" class="empty-state hidden" data-i18n="expenses_empty">مفيش مصاريف مسجلة في الشهر ده.</div>
@@ -1105,6 +1156,20 @@
             <button type="button" class="btn btn-soft btn-sm" id="btn-refresh-leaderboard">🔄 تحديث الترتيب</button>
           </div>
           <div id="leaderboard-list" class="list-stack"></div>
+        </div>
+
+        <!-- Vision Board 2027 -->
+        <div class="card">
+          <div class="card-header">
+            <h3>🖼️ لوحة رؤية وأهداف 2027 (Vision Board)</h3>
+          </div>
+          <form id="vision-form" class="inline-form" style="grid-template-columns:64px 1.5fr 130px auto">
+            <select id="vis-emoji"><option>🎯</option><option>🏆</option><option>💼</option><option>🎓</option><option>💰</option><option>✈️</option><option>🏠</option><option>❤️</option></select>
+            <input type="text" id="vis-title" placeholder="هدف كبير في 2027..." required />
+            <input type="date" id="vis-date" />
+            <button type="submit" class="btn btn-primary btn-sm">+</button>
+          </form>
+          <div class="vision-grid" id="vision-board-grid"></div>
         </div>
 
         <!-- Annual Heatmap -->
@@ -1194,6 +1259,22 @@
             </form>
             <div class="list-stack" id="countdowns-list"></div>
           </div>
+        </div>
+
+        <!-- Sticky Notes Board -->
+        <div class="card">
+          <div class="card-header"><h3>📌 ملاحظات لاصقة سريعة (Sticky Notes)</h3></div>
+          <form id="sticky-form" class="inline-form" style="grid-template-columns:1fr 110px auto">
+            <input type="text" id="sticky-text" placeholder="ملاحظة قصيرة أو رقم أو باسورد واي فاي..." required />
+            <select id="sticky-color">
+              <option value="amber">🟡 أصفر</option>
+              <option value="teal">🟢 أخضر</option>
+              <option value="indigo">🔵 أزرق</option>
+              <option value="rose">🌸 وردي</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">+</button>
+          </form>
+          <div class="sticky-grid" id="sticky-grid"></div>
         </div>
 
         <div class="card">
@@ -1306,12 +1387,62 @@
           <label class="field"><span data-i18n="lbl_budget_alert">تنبيه الميزانية (%)</span><input type="number" id="set-alert-pct" min="50" max="100" value="80" /></label>
           <label class="field"><span data-i18n="lbl_water_target">هدف المية (كوبايات)</span><input type="number" id="set-water-target" min="1" max="20" value="8" /></label>
         </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border)">
+          <span style="font-size:0.86rem;font-weight:700">🔠 حجم الخط (Font Scale)</span>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="chip-btn" id="btn-font-dec">A-</button>
+            <button type="button" class="chip-btn" id="btn-font-reset">A</button>
+            <button type="button" class="chip-btn" id="btn-font-inc">A+</button>
+          </div>
+        </div>
         <div class="form-row-3">
           <label class="field"><span>كلمة السنة (Word)</span><input type="text" id="set-word-of-year" placeholder="Grow" /></label>
           <label class="field"><span>حجم الكوب (ml)</span><input type="number" id="set-glass-ml" min="100" max="1000" step="50" value="250" /></label>
           <label class="field"><span>هدف الحركة (د/أسبوع)</span><input type="number" id="set-move-goal" min="15" max="1000" step="15" value="150" /></label>
         </div>
         <label class="toggle-row"><input type="checkbox" id="set-confetti-enabled" checked /><span>🎉 تشغيل احتفالات Confetti عند الإنجازات</span></label>
+        <label class="toggle-row"><input type="checkbox" id="set-minimal-mode" /><span>✨ وضع البساطة (Minimal Focus Mode للرئيسية)</span></label>
+        <label class="toggle-row"><input type="checkbox" id="set-lb-public" checked /><span>🏆 إظهار اسمي في الليدربورد العام</span></label>
+        <div class="form-row-2">
+          <label class="field"><span>🔔 نغمة التنبيه</span>
+            <select id="set-chime-tone">
+              <option value="soft">نغمة هادية (Soft)</option>
+              <option value="bell">جرس قصير (Bell)</option>
+              <option value="warm">نوتة دافئة (Warm)</option>
+              <option value="mute">صامت (Mute)</option>
+            </select>
+          </label>
+          <label class="field"><span>🔒 قفل تلقائي عند الخمول</span>
+            <select id="set-autolock-min">
+              <option value="0">مغلق</option>
+              <option value="2">بعد دقيقتين</option>
+              <option value="5">بعد 5 دقايق</option>
+              <option value="15">بعد 15 دقيقة</option>
+            </select>
+          </label>
+        </div>
+
+        <h4>🎨 صانع ثيم مخصص (Custom Theme Builder)</h4>
+        <div class="form-row-3">
+          <label class="field"><span>الخلفية</span><input type="color" id="set-ct-bg" value="#0b1120" /></label>
+          <label class="field"><span>الأساسي</span><input type="color" id="set-ct-primary" value="#6366f1" /></label>
+          <label class="field"><span>الثانوي</span><input type="color" id="set-ct-teal" value="#2dd4bf" /></label>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-soft btn-sm" id="btn-apply-custom-theme">تطبيق ثيمي الخاص</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-custom-theme">إلغاء التخصيص</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-open-shortcuts">⌨️ الاختصارات (?)</button>
+        </div>
+
+        <h4>🏷️ فئات مصاريف مخصصة</h4>
+        <form id="custom-cat-form" class="inline-form" style="grid-template-columns:64px 1fr 56px auto;margin-bottom:6px">
+          <input type="text" id="cc-emoji" value="☕" maxlength="4" />
+          <input type="text" id="cc-label" placeholder="اسم الفئة الجديدة" />
+          <input type="color" id="cc-color" value="#14b8a6" />
+          <button type="submit" class="btn btn-soft btn-sm">+</button>
+        </form>
+        <div class="chip-grid" id="custom-cats-list"></div>
+
         <button class="btn btn-primary btn-block" id="btn-save-settings" data-i18n="save_settings">حفظ الإعدادات</button>
 
         <hr class="divider" />
@@ -1331,10 +1462,18 @@
         </div>
 
         <hr class="divider" />
+        <h4>🔐 تغيير كلمة المرور (حساب السحابة)</h4>
+        <div class="form-row-2">
+          <input type="password" id="set-new-password" placeholder="كلمة مرور جديدة (6 أحرف+)" />
+          <button type="button" class="btn btn-soft btn-sm" id="btn-change-password">تحديث كلمة المرور</button>
+        </div>
+
+        <hr class="divider" />
         <h4 data-i18n="backup_title">النسخ الاحتياطي (محلي)</h4>
         <div class="backup-actions">
           <button class="btn btn-soft" id="btn-export-json" data-i18n="export_json">تصدير JSON</button>
-          <label class="btn btn-soft file-label"><span data-i18n="import_json">استرجاع JSON</span><input type="file" id="input-import-json" accept="application/json" hidden /></label>
+          <button class="btn btn-soft" id="btn-export-prayers-csv">CSV الصلوات</button>
+          <label class="btn btn-soft file-label"><span data-i18n="import_json">دمج / استرجاع JSON</span><input type="file" id="input-import-json" accept="application/json" hidden /></label>
         </div>
 
         <hr class="divider" />
@@ -1433,6 +1572,49 @@
     </div>
   </div>
 
+  <!-- Keyboard Shortcuts Cheat Sheet Modal -->
+  <div class="modal-backdrop hidden" id="shortcuts-modal">
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-header"><h3>⌨️ اختصارات الكيبورد السريعة</h3><button class="icon-btn" id="btn-close-shortcuts">✕</button></div>
+      <div class="modal-body">
+        <div class="bill-row"><span>البحث الشامل والأوامر</span><code>Ctrl + K</code></div>
+        <div class="bill-row"><span>وضع التركيز الكامل (Zen)</span><code>Z</code></div>
+        <div class="bill-row"><span>إضافة مصروف سريع</span><code>E</code></div>
+        <div class="bill-row"><span>صفحة المهام الجديدة</span><code>N</code></div>
+        <div class="bill-row"><span>دليل الاختصارات</span><code>?</code></div>
+        <div class="bill-row"><span>إغلاق أي نافذة</span><code>ESC</code></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Help Guide Modal -->
+  <div class="modal-backdrop hidden" id="help-modal">
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-header"><h3>❓ دليل استخدام Step to Grow</h3><button class="icon-btn" id="btn-close-help">✕</button></div>
+      <div class="modal-body" style="font-size:0.9rem;line-height:1.7">
+        <p><strong>🎙️ احكي لي يومك:</strong> اكتب جملة زي "صرفت 80 غداء / شربت 2 مية / تمرنت 30 دقيقة" وبتتسجل فوراً.</p>
+        <p><strong>☁️ المزامنة:</strong> أي تعديل بيتحفظ محلياً فوراً وبيتزامن تلقائياً مع السحابة بين الموبايل والكمبيوتر.</p>
+        <p><strong>📴 بدون نت:</strong> التطبيق شغّال Offline بالكامل وهيتزامن أول ما يرجع النت.</p>
+        <p><strong>✏️ التعديل:</strong> اضغط زر ✏️ جنب أي مهمة أو عادة أو هدف أو فاتورة لتعديلها.</p>
+        <p><strong>📋 ملخص واتساب:</strong> زر "📋 ملخص" فوق بينسخلك ملخص يومك جاهز للمشاركة.</p>
+        <p><strong>⌨️ اختصارات:</strong> <code>Ctrl+K</code> بحث شامل، <code>Z</code> وضع Zen، <code>E</code> مصروف سريع، <code>?</code> قائمة الاختصارات.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Universal Edit Item Modal (Tasks / Habits / Goals / Bills) -->
+  <div class="modal-backdrop hidden" id="edit-item-modal">
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-header"><h3 id="edit-item-title">✏️ تعديل</h3><button class="icon-btn" id="btn-close-edit-item">✕</button></div>
+      <form class="modal-body" id="edit-item-form">
+        <label class="field"><span>الاسم / العنوان</span><input type="text" id="edit-item-name" required /></label>
+        <label class="field hidden" id="edit-item-extra-wrap"><span id="edit-item-extra-lbl">قيمة إضافية</span><input type="text" id="edit-item-extra" /></label>
+        <label class="field hidden" id="edit-item-extra2-wrap"><span id="edit-item-extra2-lbl">قيمة إضافية 2</span><input type="text" id="edit-item-extra2" /></label>
+        <button type="submit" class="btn btn-primary btn-block">حفظ التعديل</button>
+      </form>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1442,6 +1624,8 @@
   <script src="pro.js"></script>
   <script src="planner.js"></script>
   <script src="toolkit.js"></script>
+  <script src="enhancements.js"></script>
+  <script src="essentials.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

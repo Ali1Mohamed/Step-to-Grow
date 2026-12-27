@@ -12,6 +12,7 @@ window.STG_CLOUD = (() => {
   let client = null;
   let pushTimer = null;
   let retryTimer = null;
+  let realtimeChan = null;
   let pendingGetState = null;
   let pendingUserId = null;
   let retryCount = 0;
@@ -123,8 +124,53 @@ window.STG_CLOUD = (() => {
     }
   }
 
+  function subscribeRealtime(userId, onRemoteUpdate) {
+    unsubscribeRealtime();
+    const sb = getClient();
+    if (!sb || !userId) return;
+    try {
+      realtimeChan = sb
+        .channel(`stg-sync-${userId}`)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: TABLE,
+          filter: `user_id=eq.${userId}`,
+        }, (payload) => {
+          if (payload && payload.new && payload.new.data && !hasPending()) {
+            setStatus('synced', 'Synced');
+            if (typeof onRemoteUpdate === 'function') {
+              onRemoteUpdate(payload.new.data, payload.new.updated_at);
+            }
+          }
+        })
+        .subscribe();
+    } catch { /* ignore if Realtime disabled */ }
+  }
+
+  function unsubscribeRealtime() {
+    if (realtimeChan) {
+      try {
+        const sb = getClient();
+        if (sb) sb.removeChannel(realtimeChan);
+      } catch {}
+      realtimeChan = null;
+    }
+  }
+
+  async function removeLeaderboard(userId) {
+    const sb = getClient();
+    if (!sb || !userId) return { ok: false };
+    try {
+      const { error } = await sb.from('leaderboard').delete().eq('user_id', userId);
+      return { ok: !error };
+    } catch { return { ok: false }; }
+  }
+
   async function logout() {
     clearTimeout(pushTimer);
+    clearTimeout(retryTimer);
+    unsubscribeRealtime();
     const sb = getClient();
     if (sb) {
       try { await sb.auth.signOut(); } catch { /* ignore */ }
@@ -264,6 +310,29 @@ window.STG_CLOUD = (() => {
     } catch { return { ok: false, offline: true }; }
   }
 
+  async function resetPassword(emailOrUser) {
+    const sb = getClient();
+    if (!sb) return { ok: false, offline: true };
+    const email = toAuthEmail(emailOrUser);
+    try {
+      const { error } = await sb.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname,
+      });
+      if (error) return { ok: false, error: error.message };
+      return { ok: true };
+    } catch { return { ok: false, offline: true }; }
+  }
+
+  async function updateUserPassword(newPassword) {
+    const sb = getClient();
+    if (!sb) return { ok: false, offline: true };
+    try {
+      const { error } = await sb.auth.updateUser({ password: newPassword });
+      if (error) return { ok: false, error: error.message };
+      return { ok: true };
+    } catch { return { ok: false, offline: true }; }
+  }
+
   return {
     SUPABASE_URL,
     isAvailable,
@@ -274,6 +343,8 @@ window.STG_CLOUD = (() => {
     signUp,
     login,
     signInWithGoogle,
+    resetPassword,
+    updateUserPassword,
     logout,
     pullState,
     pushStateNow,
@@ -281,5 +352,8 @@ window.STG_CLOUD = (() => {
     flushPending,
     publishLeaderboard,
     fetchLeaderboard,
+    removeLeaderboard,
+    subscribeRealtime,
+    unsubscribeRealtime,
   };
 })();
