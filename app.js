@@ -17,6 +17,8 @@
   const FINPRO = window.STG_FINPRO;
   const FAITH = window.STG_FAITH;
   const APEX = window.STG_APEX;
+  const STUDIO = window.STG_STUDIO;
+  const SCHOLAR = window.STG_SCHOLAR;
   let editingItemCtx = null;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
@@ -39,7 +41,7 @@
       sleep_title: '🌙 النوم والاستعداد للنوم', sleep_chk_bed: 'في السرير قبل ميعاد النوم', sleep_chk_phone: 'الموبايل بعيد 30 دقيقة قبل النوم', sleep_last7: 'آخر 7 ليالي',
       supps_title: '💊 المكملات والفيتامينات', life_wheel_title: '🎯 عجلة الحياة (توازنك من 10)',
       nav_expenses: 'المصاريف والتوفير', nav_growth: 'الإنجازات والتحديات', nav_journal: 'المفكرة والعدّادات', nav_history: 'السجل اليومي', nav_toolkit: 'الأدوات المتقدمة (20)', nav_prohub: 'السوبر هب (Pro)', nav_academy: 'الأكاديمية والمسارات',
-      footer_tag: 'قَدَم — خطوتك اليومية للنمو', ft_about: 'عن قَدَم', ft_privacy: 'الخصوصية', ft_security: 'الأمان', ft_status: 'حالة المزامنة', ft_docs: 'الدليل', ft_academy: 'الأكاديمية', ft_prohub: 'السوبر هب', ft_data: 'إدارة بياناتي',
+      footer_tag: 'قَدَم — خطوتك اليومية للنمو', ft_about: 'عن قَدَم', ft_privacy: 'الخصوصية', ft_security: 'الأمان', ft_status: 'حالة المزامنة', ft_docs: 'الدليل', ft_academy: 'الأكاديمية', ft_prohub: 'السوبر هب', ft_data: 'إدارة بياناتي', ft_updates: '🆕 المستجدات',
       mob_home: 'الرئيسية', mob_prayer: 'الصلاة', mob_tasks: 'المهام', mob_study: 'مذاكرة', mob_exp: 'مصاريف', mob_growth: 'إنجاز', mob_history: 'السجل',
       auth_login: 'تسجيل دخول', auth_signup: 'حساب جديد', auth_username: 'اسم المستخدم أو البريد', auth_password: 'كلمة المرور (6 أحرف+)',
       auth_logout: 'خروج', auth_local_note: '© Step to Grow • قَدَم',
@@ -140,7 +142,7 @@
       sleep_title: '🌙 Sleep & Wind-down', sleep_chk_bed: 'In bed by bedtime', sleep_chk_phone: 'Phone away 30m before bed', sleep_last7: 'Last 7 nights',
       supps_title: '💊 Supplements & Vitamins', life_wheel_title: '🎯 Life Wheel (1–10)',
       nav_expenses: 'Budget & Savings', nav_growth: 'Growth & Badges', nav_journal: 'Journal & Timers', nav_history: 'Daily Archive', nav_toolkit: 'Pro Toolkit (20)', nav_prohub: 'Skyrocket Hub (Pro)', nav_academy: 'Academy & Roadmaps',
-      footer_tag: 'Qadam — Your daily step to grow', ft_about: 'About Qadam', ft_privacy: 'Privacy', ft_security: 'Security', ft_status: 'Sync Status', ft_docs: 'Guide', ft_academy: 'Academy', ft_prohub: 'Pro Hub', ft_data: 'My Data',
+      footer_tag: 'Qadam — Your daily step to grow', ft_about: 'About Qadam', ft_privacy: 'Privacy', ft_security: 'Security', ft_status: 'Sync Status', ft_docs: 'Guide', ft_academy: 'Academy', ft_prohub: 'Pro Hub', ft_data: 'My Data', ft_updates: '🆕 Updates',
       mob_home: 'Home', mob_prayer: 'Prayer', mob_tasks: 'Tasks', mob_study: 'Study', mob_exp: 'Budget', mob_growth: 'Growth', mob_history: 'Archive',
       auth_login: 'Log In', auth_signup: 'Sign Up', auth_username: 'Username or Email', auth_password: 'Password (6+ chars)',
       auth_logout: 'Log out', auth_local_note: '© Step to Grow • Qadam',
@@ -1514,6 +1516,7 @@
     if (TURBO) TURBO.renderOverviewPowerUps({ state, scoreFn: computeDailyScore, ar: isAr() });
     const today = toLocalISO();
     const sc = computeDailyScore(today);
+    if (SCHOLAR) SCHOLAR.checkWorkflows(state, sc, (amt) => { if (SKY) SKY.awardGold(state, amt, 'wf'); }, showToast, isAr());
     document.getElementById('ov-score-chip').textContent = `⭐ ${sc.total}/100`;
     document.getElementById('ov-weekly-insight').textContent = getWeeklyInsightText();
     document.getElementById('ov-advice-text').textContent = sc.advice;
@@ -1680,6 +1683,7 @@
     const tSel = document.getElementById('pomo-task-select'), pt = tSel.value, und = state.tasks.filter((x) => !x.done);
     tSel.innerHTML = `<option value="">${t('no_linked_task')}</option>` + und.map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join(''); if (und.some((x) => x.id === pt)) tSel.value = pt;
     if (ESS) ESS.renderStudyExtras(state, isAr());
+    if (SCHOLAR) SCHOLAR.renderStudyPanel({ state, ar: isAr() });
   }
   function startPausePomo() {
     if (pomo.running) { pomo.running = false; pomo.remainingSec = Math.max(0, Math.round((pomo.endAt - Date.now()) / 1000)); clearInterval(pomo.timerId); pomo.timerId = null; if (state.settings.music.autoPlay) ytCommand('pauseVideo'); renderPomoUI(); return; }
@@ -1862,6 +1866,8 @@
       </label>
     `).join('');
     if (ESS) ESS.renderHealthSummary(state, isAr());
+    if (STUDIO) STUDIO.renderWellnessStudio({ state, ar: isAr() });
+    if (SCHOLAR) SCHOLAR.renderHealthPlusPanel({ state, ar: isAr() });
   }
 
   function applyNaturalSentence(text) {
@@ -1939,7 +1945,7 @@
         onOpenWrapped: () => TOOLKIT.openWrappedSlides(state, computeMetrics(), isAr()),
       });
     } else if (currentView === 'prohub' && SKY) {
-      SKY.renderHub({ state, money, allCats: allCategories(), ar: isAr() });
+      SKY.renderHub({ state, money, allCats: allCategories(), ar: isAr(), scoreFn: computeDailyScore });
     } else if (currentView === 'academy' && ACADEMY) {
       ACADEMY.renderView({ state, ar: isAr() });
     }
@@ -2960,14 +2966,13 @@
         t: ar ? '🟢 حالة النظام (Status)' : '🟢 System Status',
         b: `<p>🌐 <strong>${ar ? 'الاتصال:' : 'Network:'}</strong> ${online ? (ar ? 'متصل ✅' : 'Online ✅') : (ar ? 'أوفلاين 📴' : 'Offline 📴')}</p>
             <p>☁️ <strong>Supabase:</strong> ${CLOUD && CLOUD.isAvailable() ? (currentCloudUser ? (ar ? 'مسجّل ومتصل ✅' : 'Signed in ✅') : (ar ? 'جاهز للاتصال 🟡' : 'Ready 🟡')) : (ar ? 'وضع محلي فقط' : 'Local only')}</p>
-            <p>💾 <strong>${ar ? 'التخزين المحلي:' : 'Local Storage:'}</strong> ${kb} KB</p>
-            <p>📦 <strong>${ar ? 'الإصدار:' : 'Version:'}</strong> Step to Grow v22</p>`,
+            <p>💾 <strong>${ar ? 'التخزين المحلي:' : 'Local Storage:'}</strong> ${kb} KB</p>`,
       },
       about: {
         t: ar ? '✨ عن Step to Grow — قَدَم' : '✨ About Step to Grow — Qadam',
         b: ar
-          ? '<p>منصة شخصية شاملة لإدارة يومك: الصلاة والأذكار، المهام، العادات، التركيز، الميزانية والتوفير، الروتين، والأكاديمية وخرائط الطريق — مجانية بالكامل وبدون إعلانات.</p><p>تطوير: <strong>Ali Mohamed</strong> • الإصدار <strong>v22</strong></p>'
-          : '<p>An all-in-one personal growth workspace covering Prayer, Tasks, Habits, Focus, Finance, Routines, and A–Z Roadmaps — free and ad-free.</p><p>Created by <strong>Ali Mohamed</strong> • Version <strong>v22</strong></p>',
+          ? '<p>منصة شخصية شاملة لإدارة يومك: الصلاة والأذكار، المهام، العادات، التركيز، الميزانية والتوفير، الروتين، والأكاديمية وخرائط الطريق — مجانية بالكامل وبدون إعلانات.</p><p>تطوير: <strong>Ali Mohamed</strong></p>'
+          : '<p>An all-in-one personal growth workspace covering Prayer, Tasks, Habits, Focus, Finance, Routines, and A–Z Roadmaps — free and ad-free.</p><p>Created by <strong>Ali Mohamed</strong></p>',
       },
     };
     const item = map[type];
@@ -3039,6 +3044,33 @@
       },
     });
   }
+  if (STUDIO) {
+    STUDIO.bindEvents({
+      getState: () => state,
+      save: saveState,
+      toast: showToast,
+      ar: isAr,
+      getMoney: () => money,
+      onAwardGold: (amt) => { if (SKY) SKY.awardGold(state, amt, 'studio'); },
+      renderProHub: () => { if (SKY) SKY.renderHub({ state, money, allCats: allCategories(), ar: isAr(), scoreFn: computeDailyScore }); },
+      renderWellness: renderWellnessView,
+    });
+  }
+  if (SCHOLAR) {
+    SCHOLAR.bindEvents({
+      getState: () => state,
+      save: saveState,
+      toast: showToast,
+      ar: isAr,
+      renderProHub: () => { if (SKY) SKY.renderHub({ state, money, allCats: allCategories(), ar: isAr(), scoreFn: computeDailyScore }); },
+      renderWellness: renderWellnessView,
+      renderStudy: renderPomoUI,
+      onRestoreState: (obj) => {
+        try { localStorage.setItem(activeStorageKey(), JSON.stringify(obj)); } catch {}
+        state = loadState(); saveState(); renderAll();
+      },
+    });
+  }
   if (ESS) ESS.setupOfflineBanner(isAr);
   if (SKY) SKY.bindEvents({
     getState: () => state,
@@ -3048,6 +3080,7 @@
     ar: isAr,
     getMoney: () => money,
     getAllCats: () => allCategories(),
+    scoreFn: computeDailyScore,
     onJumpView: (v) => switchView(v),
   });
   if (ACADEMY) {

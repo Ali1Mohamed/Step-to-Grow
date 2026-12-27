@@ -109,23 +109,23 @@ window.STG_ACADEMY = (() => {
       if (catalog.fields.length && remTs > 0 && curTs > 0 && remTs < curTs) {
         // Remote file is older than our built-in catalog — keep newer built-in catalog!
         ac.lastSyncAt = now;
-        lastFetchInfo = ar ? `✅ أحدث نسخة مفعّلة (v${catalog.version})` : `✅ Latest catalog active (v${catalog.version})`;
+        lastFetchInfo = ar ? '✅ أحدث كتالوج مفعّل' : '✅ Latest catalog active';
         if (toastFn && force) toastFn(lastFetchInfo);
         return false;
       }
       catalog = data;
       localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(data));
       ac.lastSyncAt = now;
-      lastFetchInfo = `${ar ? '✅ تم التحديث من السحابة' : '✅ Synced live'} • v${data.version || 'latest'}`;
-      if (toastFn && force) toastFn(ar ? `🔄 تم تحديث الكورسات والمسارات (v${data.version})` : `🔄 Catalog updated (v${data.version})`);
+      lastFetchInfo = `${ar ? '✅ تم التحديث من السحابة' : '✅ Synced live'}`;
+      if (toastFn && force) toastFn(ar ? '🔄 تم تحديث الكورسات والمسارات!' : '🔄 Catalog updated!');
       return true;
     } catch {
       // Gracefully keep embedded built-in catalog instead of showing an empty screen
       if (!catalog.fields.length) catalog = builtinCatalog();
       ac.lastSyncAt = now;
       lastFetchInfo = ar
-        ? `✅ الكتالوج المدمج جاهز ويعمل بالكامل (v${catalog.version || '2026'})`
-        : `✅ Built-in catalog ready (v${catalog.version || '2026'})`;
+        ? '✅ الكتالوج المدمج جاهز ويعمل بالكامل'
+        : '✅ Built-in catalog ready';
       if (toastFn && force) toastFn(lastFetchInfo);
       return false;
     }
@@ -184,8 +184,8 @@ window.STG_ACADEMY = (() => {
 
     const badge = document.getElementById('academy-sync-badge');
     if (badge) {
-      badge.textContent = catalog.version !== 'local'
-        ? `v${catalog.version} • ${ac.lastSyncAt ? new Date(ac.lastSyncAt).toLocaleDateString(ar ? 'ar-EG' : 'en-US') : '—'}`
+      badge.textContent = catalog.fields.length
+        ? (ar ? 'محدّث تلقائياً ✓' : 'Auto-Synced ✓')
         : (ar ? 'جاري التحميل...' : 'Loading...');
     }
 
@@ -424,7 +424,7 @@ window.STG_ACADEMY = (() => {
       <div class="card">
         <div class="card-header">
           <h3>🔄 ${ar ? 'نظام التحديث التلقائي للكورسات والـ Roadmaps' : 'Auto-Update Catalog Engine'}</h3>
-          <span class="tag-emerald">v${esc(catalog.version || 'local')}</span>
+          <span class="tag-emerald">${ar ? 'محدّث ✓' : 'Synced ✓'}</span>
         </div>
         <p class="subtitle" style="margin-bottom:10px">
           ${ar ? 'يتم تحديث الكتالوج تلقائياً كل 6 ساعات من ملف ' : 'Auto-syncs every 6 hours from '}<code>courses-catalog.json</code>${ar ? ' على GitHub Pages (أو أي رابط JSON مخصص تضعه بالأسفل) — يعني أي كورس جديد يتضاف يوصل لكل المستخدمين فوراً!' : ' (or your custom remote JSON URL).'}

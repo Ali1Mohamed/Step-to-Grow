@@ -305,6 +305,8 @@ window.STG_SKY = (() => {
     else if (activeTab === 'okr') renderOKRTab(wrap, state, ar);
     else if (activeTab === 'brain') renderBrainTab(wrap, state, ar);
     else if (activeTab === 'islam') renderIslamAndHealthTab(wrap, state, ar);
+    else if (activeTab === 'crm' && window.STG_STUDIO) window.STG_STUDIO.renderCRMTab(wrap, state, money, ar);
+    else if (activeTab === 'analytics' && window.STG_SCHOLAR && ctx.scoreFn) window.STG_SCHOLAR.renderAnalyticsTab(wrap, state, ctx.scoreFn, ar);
   }
 
   // Tab 1: RPG Gold Economy & Rewards Shop
@@ -695,7 +697,7 @@ window.STG_SKY = (() => {
 
   // ---------- Unified Event Binder ----------
   function bindEvents(ctx) {
-    const { getState, save, renderAll, toast, ar, getMoney, getAllCats, onJumpView } = ctx;
+    const { getState, save, renderAll, toast, ar, getMoney, getAllCats, onJumpView, scoreFn } = ctx;
 
     document.addEventListener('click', (e) => {
       const jump = e.target.closest('[data-sky-jump]');
@@ -705,7 +707,7 @@ window.STG_SKY = (() => {
         return;
       }
       const tab = e.target.closest('[data-sky-tab]');
-      if (tab) { activeTab = tab.dataset.skyTab; renderHub({ state: getState(), money: getMoney(), allCats: getAllCats(), ar: ar() }); return; }
+      if (tab) { activeTab = tab.dataset.skyTab; renderHub({ state: getState(), money: getMoney(), allCats: getAllCats(), ar: ar(), scoreFn }); return; }
 
       const st = getState(), sk = ensureSkyState(st);
 
