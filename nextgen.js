@@ -12,7 +12,7 @@
 window.STG_NEXT = (() => {
   'use strict';
 
-  const APP_VERSION = 'v27';
+  const APP_VERSION = 'v29';
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -33,6 +33,15 @@ window.STG_NEXT = (() => {
   ];
 
   const CHANGELOG = [
+    { v: 'v29', date: '2026-12-27', items: [
+      '👁️ وضع الخصوصية لإخفاء الأرقام المالية بضغطة (#438)',
+      '🖼️ حفظ الخلفيات داخل IndexedDB بدل حد الـ 5MB في localStorage (#979)',
+      '🕸️ خريطة روابط العقل الثاني Graph View SVG تفاعلية (#551)',
+      '⏱️ مؤقت دائري حي على أيقونة المتصفح (Dynamic Favicon Timer #269)',
+      '🎚️ توسيع ميكسر الصوتيات إلى 7 قنوات (مطر، دافئة، هواء، White، نار، أمواج، غابة #255-259)',
+      '🔐 تشفير وفك تشفير النسخ الاحتياطية AES-GCM 256-bit (#957)',
+      '⏳ كبسولة الزمن لكتابة رسائل لنفسك المستقبلية (#1000)',
+    ] },
     { v: 'v27', date: '2026-12-27', items: [
       '📖 ختمة القرآن التفاعلية (30 جزء) + اهتزاز السبحة (Haptic)',
       '🤲 قائمة دعواتي الشخصية + 🌿 أذكار متخصصة (بعد الصلاة/النوم/الاستيقاظ/السفر/المطر)',
@@ -147,8 +156,9 @@ window.STG_NEXT = (() => {
     let last = 0;
     for (let i = 0; i < len; i++) {
       const w = Math.random() * 2 - 1;
-      if (kind === 'brown') { last = (last + 0.02 * w) / 1.02; data[i] = last * 3.2; }
-      else if (kind === 'rain') { last = (last + 0.08 * w) / 1.08; data[i] = last * 1.6; }
+      if (kind === 'brown' || kind === 'ocean') { last = (last + 0.02 * w) / 1.02; data[i] = last * 3.2; }
+      else if (kind === 'rain' || kind === 'forest') { last = (last + 0.08 * w) / 1.08; data[i] = last * 1.6; }
+      else if (kind === 'fire') { last = (last + 0.04 * w) / 1.04; data[i] = (last * 2.4) + (Math.random() > 0.998 ? (Math.random() * 0.9) : 0); }
       else data[i] = w * 0.35;
     }
     return buf;
@@ -170,6 +180,9 @@ window.STG_NEXT = (() => {
         src.loop = true;
         const filter = ctx.createBiquadFilter();
         if (kind === 'wind') { filter.type = 'bandpass'; filter.frequency.value = 380; filter.Q.value = 1.6; }
+        else if (kind === 'ocean') { filter.type = 'lowpass'; filter.frequency.value = 600; }
+        else if (kind === 'fire') { filter.type = 'lowpass'; filter.frequency.value = 950; }
+        else if (kind === 'forest') { filter.type = 'bandpass'; filter.frequency.value = 1200; filter.Q.value = 0.8; }
         else if (kind === 'rain') { filter.type = 'lowpass'; filter.frequency.value = 1800; }
         else if (kind === 'brown') { filter.type = 'lowpass'; filter.frequency.value = 420; }
         else { filter.type = 'highpass'; filter.frequency.value = 600; }

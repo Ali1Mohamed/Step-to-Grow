@@ -3427,3 +3427,47 @@ body.liquid-glass .stg-footer {
 @media (max-width: 480px) {
   .juz-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+/* ============ V29 APEX: PRIVACY BLUR, GRAPH VIEW & TIME CAPSULE ============ */
+body.privacy-blur #ov-expense-today,
+body.privacy-blur #ov-expense-month,
+body.privacy-blur #ov-savings-projected,
+body.privacy-blur #exp-today-total,
+body.privacy-blur #exp-month-total,
+body.privacy-blur #exp-budget-foot,
+body.privacy-blur #exp-range-total,
+body.privacy-blur .amount-cell,
+body.privacy-blur #ess-income-networth strong,
+body.privacy-blur #debts-net-summary strong,
+body.privacy-blur #bills-leak-summary strong,
+body.privacy-blur #finpro-panel input[data-fp-wbal] {
+  filter: blur(7px);
+  transition: filter 0.2s ease;
+}
+body.privacy-blur #ov-expense-today:hover,
+body.privacy-blur #exp-month-total:hover,
+body.privacy-blur .amount-cell:hover {
+  filter: blur(0);
+}
+#btn-privacy-blur.active {
+  background: var(--amber-soft);
+  border-color: var(--amber);
+}
+
+.ax-graph-wrap {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.ax-graph-svg {
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  display: block;
+}
+.ax-node:hover circle {
+  stroke: var(--amber);
+  stroke-width: 3;
+}

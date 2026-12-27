@@ -243,6 +243,7 @@
         <div class="topbar-actions">
           <button type="button" class="gold-chip topbar-gold" id="topbar-gold-pill" data-sky-jump="rpg" title="RPG Gold & Rewards Shop">🪙 <span id="topbar-gold-val">50</span></button>
           <button type="button" class="btn btn-ghost btn-sm glass-toggle-btn" id="btn-toggle-glass" title="تفعيل/إيقاف Liquid Glass">🧊 Glass</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-privacy-blur" title="إخفاء/إظهار الأرقام المالية">👁️</button>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-open-emoji-lib" title="مكتبة الإيموجيز (276+)">😀</button>
           <button class="btn btn-ghost btn-sm" id="btn-install-pwa" style="display:none">📲 تثبيت</button>
           <button class="btn btn-ghost btn-sm" id="btn-copy-summary" title="نسخ ملخص اليوم لواتساب">📋 ملخص</button>
@@ -889,6 +890,9 @@
                 <label class="field"><span>🌊 دافئة (Brown)</span><input type="range" data-ng-mix="brown" min="0" max="1" step="0.05" value="0" /></label>
                 <label class="field"><span>🍃 هواء</span><input type="range" data-ng-mix="wind" min="0" max="1" step="0.05" value="0" /></label>
                 <label class="field"><span>📻 White Noise</span><input type="range" data-ng-mix="white" min="0" max="1" step="0.05" value="0" /></label>
+                <label class="field"><span>🔥 نار موقد</span><input type="range" data-ng-mix="fire" min="0" max="1" step="0.05" value="0" /></label>
+                <label class="field"><span>🌊 أمواج البحر</span><input type="range" data-ng-mix="ocean" min="0" max="1" step="0.05" value="0" /></label>
+                <label class="field"><span>🌌 ليل وغابة</span><input type="range" data-ng-mix="forest" min="0" max="1" step="0.05" value="0" /></label>
               </div>
             </div>
           </div>
@@ -1318,6 +1322,8 @@
           <h3 data-i18n="journal_archive_title">أرشيف المفكرة</h3>
           <div class="list-stack" id="journal-archive"></div>
         </div>
+
+        <div class="card" id="ax-capsules-card"></div>
       </section>
 
       <!-- VIEW 10: DAY-BY-DAY ACTIVITY ARCHIVE -->
@@ -1408,7 +1414,7 @@
           <button type="button" data-goto="academy" data-i18n="ft_academy">الأكاديمية</button>
           <button type="button" data-goto="prohub" data-i18n="ft_prohub">السوبر هب</button>
           <button type="button" data-legal="data" data-i18n="ft_data">إدارة بياناتي</button>
-          <button type="button" id="btn-open-changelog">🆕 v27</button>
+          <button type="button" id="btn-open-changelog">🆕 v29</button>
           <a href="https://github.com/Ali1Mohamed/Step-to-Grow" target="_blank" rel="noopener">GitHub</a>
         </nav>
       </footer>
@@ -1571,6 +1577,8 @@
         <div class="backup-actions">
           <button class="btn btn-soft" id="btn-export-json" data-i18n="export_json">تصدير JSON</button>
           <button class="btn btn-soft" id="btn-export-report-html">📄 تقرير شهري HTML</button>
+          <button class="btn btn-soft" id="btn-export-encrypted">🔐 تصدير مشفّر AES</button>
+          <label class="btn btn-soft file-label"><span>🔓 استرجاع مشفّر</span><input type="file" id="input-import-encrypted" accept=".json" hidden /></label>
           <button class="btn btn-soft" id="btn-export-prayers-csv">CSV الصلوات</button>
           <label class="btn btn-soft file-label"><span data-i18n="import_json">دمج / استرجاع JSON</span><input type="file" id="input-import-json" accept="application/json" hidden /></label>
         </div>
@@ -1828,6 +1836,7 @@
   <script src="nextgen.js"></script>
   <script src="finance-pro.js"></script>
   <script src="faith-plus.js"></script>
+  <script src="apex.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

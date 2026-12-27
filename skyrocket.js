@@ -609,6 +609,7 @@ window.STG_SKY = (() => {
             <button type="button" class="btn btn-primary btn-sm" id="sky-new-note">+ ${ar ? 'ملاحظة' : 'Note'}</button>
           </div>
         </div>
+        ${(window.STG_APEX && notes.length) ? window.STG_APEX.renderGraphSVG(notes, selNote ? selNote.id : null, ar) : ''}
         <div class="brain-layout">
           <div class="brain-list">${notes.map((n) => `<button type="button" class="brain-item ${selNote && selNote.id === n.id ? 'active' : ''}" data-sky-pick-note="${esc(n.id)}">
             <strong>${esc(n.title || 'Untitled')}</strong>

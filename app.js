@@ -16,6 +16,7 @@
   const NEXT = window.STG_NEXT;
   const FINPRO = window.STG_FINPRO;
   const FAITH = window.STG_FAITH;
+  const APEX = window.STG_APEX;
   let editingItemCtx = null;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
@@ -1389,6 +1390,10 @@
       primary = p.primary; teal = p.teal; isDark = p.isDark;
     } else if (wp.type === 'image') {
       layer.style.backgroundImage = `url("${wp.value}")`;
+    } else if (wp.type === 'idb' && APEX) {
+      APEX.loadWallpaperIDB(wp.value).then((dataUrl) => {
+        if (dataUrl) layer.style.backgroundImage = `url("${dataUrl}")`;
+      });
     }
 
     const dim = Number(wp.dim ?? 0.45);
@@ -1635,6 +1640,7 @@
     const str = formatTime(pomo.remainingSec);
     document.getElementById('pomo-display').textContent = str; document.getElementById('ov-pomo-time').textContent = str;
     document.title = pomo.running ? `(${str}) ${t('doc_title')}` : t('doc_title');
+    if (APEX) APEX.updateFaviconTimer(pomo.running, frac, pomo.mode === 'focus');
     document.getElementById('zen-clock').textContent = str;
     document.getElementById('fd-timer').textContent = str;
     document.getElementById('fd-toggle-timer').textContent = pomo.running ? '⏸' : '▶';
@@ -1793,6 +1799,7 @@
       `).join('') || `<div class="empty-state" style="grid-column:1/-1;padding:10px">—</div>`;
     }
     document.getElementById('countdowns-list').innerHTML = [...state.countdowns].sort((a, b) => a.date.localeCompare(b.date)).map((c) => { const days = diffDaysFromToday(c.date); return `<div class="task-row"><div class="task-body"><div class="task-title">${esc(c.emoji || '🎯')} ${esc(c.title)}</div><div class="task-meta"><span>📅 ${esc(c.date)}</span><span class="priority-badge prio-low">${days === 0 ? `${t('today_word')}!` : days > 0 ? `${days} ${t('day_s')}` : `${Math.abs(days)} ago`}</span></div></div><button class="row-del" data-del-cd="${esc(c.id)}">🗑</button></div>`; }).join('') || `<div class="empty-state">—</div>`;
+    if (APEX) APEX.renderCapsules(state, isAr());
   }
   // ---------- Wellness View (Move, Sleep, Supplements, Life Wheel) ----------
   function renderWellnessView() {
@@ -1906,6 +1913,7 @@
   }
   function renderAll() {
     applyLanguage(); applyTheme(state.settings.theme); applyWallpaper(); applyLiquidGlass();
+    if (APEX) APEX.applyPrivacyBlur(state);
     if (NEXT) { NEXT.applyFont(state); NEXT.applyOverviewCardVisibility(state); }
     if (ESS) ESS.applyFontScale((state.ess && state.ess.fontScale) || 1);
     if (ENH && state.settings.customTheme && state.settings.customTheme.enabled) ENH.applyCustomTheme(state.settings.customTheme);
@@ -2121,20 +2129,23 @@
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
-        img.onload = () => {
-          // Compress nicely to fit localStorage cleanly (max 1280px wide)
-          const maxW = 1280, scale = Math.min(1, maxW / img.width);
+        img.onload = async () => {
+          // Compress nicely to WebP/JPEG (max 1600px wide) & store in IndexedDB to skip 5MB localStorage limit!
+          const maxW = 1600, scale = Math.min(1, maxW / img.width);
           const cv = document.createElement('canvas');
           cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
           cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-          const dataUrl = cv.toDataURL('image/jpeg', 0.78);
+          const dataUrl = cv.toDataURL('image/jpeg', 0.84);
           const colors = extractColorsFromImage(img);
+          const storedIDB = APEX ? await APEX.saveWallpaperIDB('custom_wp', dataUrl) : false;
           state.settings.wallpaper = {
             ...(state.settings.wallpaper || {}),
-            type: 'image', value: dataUrl, accent: colors.primary, accentAlt: colors.accentAlt, isDark: colors.isDark,
+            type: storedIDB ? 'idb' : 'image',
+            value: storedIDB ? 'custom_wp' : dataUrl,
+            accent: colors.primary, accentAlt: colors.accentAlt, isDark: colors.isDark,
           };
           saveState(); applyWallpaper(); renderWallpaperPresets();
-          showToast(isAr() ? '🖼️ تم تعيين الخلفية وتنسيق الألوان تلقائياً!' : '🖼️ Wallpaper & colors harmonized!');
+          showToast(isAr() ? '🖼️ تم حفظ الخلفية بجودة عالية وتنسيق الألوان تلقائياً!' : '🖼️ High-res wallpaper saved & harmonized!');
         };
         img.src = String(reader.result);
       };
@@ -2142,6 +2153,7 @@
       e.target.value = '';
     });
     document.getElementById('btn-clear-wallpaper').addEventListener('click', () => {
+      if (APEX) APEX.clearWallpaperIDB('custom_wp');
       state.settings.wallpaper = { type: 'none', value: '', blur: 6, dim: 0.45, harmony: true };
       saveState(); applyWallpaper(); renderWallpaperPresets();
     });
@@ -3012,6 +3024,19 @@
       toast: showToast,
       ar: isAr,
       onAwardGold: (amt) => { if (SKY) SKY.awardGold(state, amt, 'faith'); },
+    });
+  }
+  if (APEX) {
+    APEX.bindEvents({
+      getState: () => state,
+      save: saveState,
+      renderAll,
+      toast: showToast,
+      ar: isAr,
+      onRestoreState: (obj) => {
+        try { localStorage.setItem(activeStorageKey(), JSON.stringify(obj)); } catch {}
+        state = loadState(); saveState(); closeModal('settings-modal'); renderAll();
+      },
     });
   }
   if (ESS) ESS.setupOfflineBanner(isAr);
