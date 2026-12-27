@@ -132,10 +132,14 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-html, body {
+html {
+  min-height: 100%;
+  background: var(--bg);
+}
+body {
   min-height: 100%;
   font-family: "Segoe UI", "Tahoma", "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -2144,20 +2148,39 @@ body::after {
 .wallpaper-layer {
   position: fixed;
   inset: 0;
-  z-index: -2;
+  z-index: 0;
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  transform: scale(1.04);
+  transform: scale(1.03);
   transition: filter 0.35s ease, background-image 0.4s ease;
+  pointer-events: none;
 }
 .wallpaper-scrim {
   position: fixed;
   inset: 0;
-  z-index: -1;
-  background: rgba(11, 17, 32, 0.45);
+  z-index: 0;
+  background: rgba(11, 17, 32, 0.38);
   transition: background 0.3s ease;
   pointer-events: none;
+}
+body.has-wallpaper .app-shell {
+  position: relative;
+  z-index: 2;
+}
+body.has-wallpaper.liquid-glass::before,
+body.has-wallpaper.liquid-glass::after {
+  display: none;
+}
+body.has-wallpaper.liquid-glass {
+  --lg-bg: rgba(15, 23, 42, 0.34);
+  --lg-bg-strong: rgba(15, 23, 42, 0.52);
+}
+[data-theme="light"].has-wallpaper.liquid-glass,
+[data-theme="emerald"].has-wallpaper.liquid-glass,
+[data-theme="warm"].has-wallpaper.liquid-glass {
+  --lg-bg: rgba(255, 255, 255, 0.42);
+  --lg-bg-strong: rgba(255, 255, 255, 0.62);
 }
 
 /* Frosted glass depth when a wallpaper is active so cards stay crystal-clear */
@@ -3199,20 +3222,21 @@ body.liquid-glass.glass-obsidian {
 .spark-days {
   display: flex;
   justify-content: space-between;
+  direction: ltr;
   font-size: 0.72rem;
   color: var(--text-muted);
   padding: 2px 6px 0;
 }
 
-/* Floating Quick-Capture FAB */
+/* Floating Quick-Capture FAB (opposite side of sidebar so it never overlaps controls) */
 .stg-fab-wrap {
   position: fixed;
   bottom: 24px;
-  inset-inline-start: 24px;
+  inset-inline-end: 24px;
   z-index: 420;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 10px;
 }
 .stg-fab-btn {
@@ -3263,6 +3287,73 @@ body.liquid-glass.glass-obsidian {
 .stg-fab-menu button:hover { background: var(--primary-soft); color: var(--primary); }
 
 @media (max-width: 1024px) {
-  .stg-fab-wrap { bottom: 78px; inset-inline-start: 16px; }
+  .stg-fab-wrap { bottom: 78px; inset-inline-end: 16px; }
   .stg-fab-btn { width: 48px; height: 48px; font-size: 1.55rem; }
+}
+
+/* ============ V22: GITHUB-STYLE GLOBAL FOOTER ============ */
+.stg-footer {
+  margin-top: 34px;
+  padding: 20px 16px 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 22px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.stg-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.stg-footer-brand strong {
+  color: var(--text);
+  font-weight: 700;
+}
+.stg-footer-logo {
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  flex-shrink: 0;
+}
+.stg-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 16px;
+}
+.stg-footer-links button,
+.stg-footer-links a {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.stg-footer-links button:hover,
+.stg-footer-links a:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+body.liquid-glass .stg-footer {
+  border-top-color: var(--lg-border);
+}
+@media (max-width: 600px) {
+  .stg-footer { margin-top: 24px; padding: 16px 8px 18px; gap: 10px 14px; }
+  .stg-footer-links { gap: 6px 12px; }
 }

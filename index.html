@@ -1375,6 +1375,27 @@
         </div>
         <div id="academy-content"></div>
       </section>
+
+      <!-- Global Step to Grow Footer -->
+      <footer class="stg-footer" id="stg-footer" aria-label="Footer">
+        <div class="stg-footer-brand">
+          <svg class="stg-footer-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 18c3-5 6-8 13-12"></path><path d="M13 6h5v5"></path><circle cx="6" cy="17" r="1.4" fill="currentColor" stroke="none"></circle>
+          </svg>
+          <span>© <span id="footer-year">2026</span> <strong>Step to Grow</strong> • <span data-i18n="footer_tag">قَدَم — خطوتك اليومية للنمو</span></span>
+        </div>
+        <nav class="stg-footer-links" aria-label="Step to Grow links">
+          <button type="button" data-legal="about" data-i18n="ft_about">عن قَدَم</button>
+          <button type="button" data-legal="privacy" data-i18n="ft_privacy">الخصوصية</button>
+          <button type="button" data-legal="security" data-i18n="ft_security">الأمان</button>
+          <button type="button" data-legal="status" data-i18n="ft_status">حالة المزامنة</button>
+          <button type="button" data-legal="docs" data-i18n="ft_docs">الدليل</button>
+          <button type="button" data-goto="academy" data-i18n="ft_academy">الأكاديمية</button>
+          <button type="button" data-goto="prohub" data-i18n="ft_prohub">السوبر هب</button>
+          <button type="button" data-legal="data" data-i18n="ft_data">إدارة بياناتي</button>
+          <a href="https://github.com/Ali1Mohamed/Step-to-Grow" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+      </footer>
     </main>
 
     <!-- Bottom Nav (Mobile) -->
@@ -1744,6 +1765,17 @@
       <button type="button" data-fab-act="zen">🧘 وضع Zen</button>
     </div>
     <button type="button" class="stg-fab-btn" id="stg-fab-btn" aria-label="Quick capture" title="إضافة سريعة">+</button>
+  </div>
+
+  <!-- Footer Legal / Privacy / Security / Status / About Modal -->
+  <div class="modal-backdrop hidden" id="legal-modal" style="z-index:880">
+    <div class="modal modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="legal-modal-title">—</h3>
+        <button class="icon-btn" id="btn-close-legal">✕</button>
+      </div>
+      <div class="modal-body" id="legal-modal-body" style="font-size:0.9rem;line-height:1.75"></div>
+    </div>
   </div>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
