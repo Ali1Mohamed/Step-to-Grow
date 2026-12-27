@@ -12,6 +12,7 @@
   const SKY = window.STG_SKY;
   const ACADEMY = window.STG_ACADEMY;
   const EMOJI = window.STG_EMOJI;
+  const TURBO = window.STG_TURBO;
   let editingItemCtx = null;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
@@ -1494,6 +1495,7 @@
   function renderOverview() {
     renderQuote(); renderPrayerCountdownTick();
     if (SKY) SKY.renderOverviewBriefing({ state, money, allCats: allCategories(), ar: isAr() });
+    if (TURBO) TURBO.renderOverviewPowerUps({ state, scoreFn: computeDailyScore, ar: isAr() });
     const today = toLocalISO();
     const sc = computeDailyScore(today);
     document.getElementById('ov-score-chip').textContent = `⭐ ${sc.total}/100`;
@@ -1885,6 +1887,7 @@
     const blur = Math.max(6, Math.min(36, Number(state.settings.glassBlur) || 20));
     document.body.classList.toggle('liquid-glass', on);
     document.documentElement.style.setProperty('--lg-blur', `${blur}px`);
+    if (TURBO) TURBO.applyGlassPreset(state);
     const btn = document.getElementById('btn-toggle-glass');
     if (btn) btn.classList.toggle('active', on);
   }
@@ -1982,6 +1985,7 @@
     document.getElementById('set-confetti-enabled').checked = state.settings.celebrations !== false;
     document.getElementById('set-liquid-glass').checked = state.settings.liquidGlass !== false;
     document.getElementById('set-glass-blur').value = String(state.settings.glassBlur || 20);
+    if (TURBO) document.getElementById('set-eye-break').checked = TURBO.ensureTurboState(state).eyeBreak !== false;
     document.getElementById('set-minimal-mode').checked = Boolean(state.settings.minimalMode);
     document.getElementById('set-lb-public').checked = state.settings.lbPublic !== false;
     document.getElementById('set-chime-tone').value = state.settings.chimeTone || 'soft';
@@ -2162,7 +2166,7 @@
         saveState(); checkLevelUp(); renderAll();
       }
       const dh = e.target.closest('[data-tap-dhikr]'); if (dh) { const td = toLocalISO(), id = dh.dataset.tapDhikr, tg = Number(dh.dataset.target); state.adhkarLogs[td] = state.adhkarLogs[td] || {}; state.adhkarLogs[td][id] = (state.adhkarLogs[td][id] || 0) < tg ? (state.adhkarLogs[td][id] || 0) + 1 : 0; saveState(); renderPrayerView(); }
-      const tt = e.target.closest('[data-toggle-task]'); if (tt) { const x = state.tasks.find((a) => a.id === tt.dataset.toggleTask); if (x) { x.done = !x.done; if (x.done && SKY) SKY.awardGold(state, 10, 'task'); saveState(); renderAll(); } }
+      const tt = e.target.closest('[data-toggle-task]'); if (tt) { const x = state.tasks.find((a) => a.id === tt.dataset.toggleTask); if (x) { x.done = !x.done; if (x.done && SKY) SKY.awardGold(state, 10, 'task'); if (x.done && TURBO) TURBO.checkMitBonus(state, showToast, (amt) => { if (SKY) SKY.awardGold(state, amt, 'mit'); }, isAr()); saveState(); renderAll(); } }
       const dt2 = e.target.closest('[data-del-task]'); if (dt2) {
         const removed = state.tasks.find((x) => x.id === dt2.dataset.delTask);
         state.tasks = state.tasks.filter((x) => x.id !== dt2.dataset.delTask); saveState(); renderAll();
@@ -2875,6 +2879,24 @@
     state.settings.glassBlur = Number(e.target.value) || 20; applyLiquidGlass();
   });
   if (EMOJI) EMOJI.bindEvents({ ar: isAr, toast: showToast });
+  if (TURBO) {
+    TURBO.bindEvents({
+      getState: () => state,
+      save: saveState,
+      renderAll,
+      toast: showToast,
+      ar: isAr,
+      onAddWater: () => { const d = toLocalISO(); state.waterLogs[d] = (state.waterLogs[d] || 0) + 1; saveState(); renderAll(); showToast(isAr() ? '💧 +1 كوب ماء!' : '💧 +1 cup of water'); },
+      onOpenQuickExp: () => openModal('quick-expense-modal'),
+      onOpenEmoji: () => { if (EMOJI) EMOJI.open({ ar: isAr() }); },
+      onOpenZen: () => { renderPomoUI(); openModal('zen-overlay'); },
+      onGoTasks: () => { switchView('tasks'); document.getElementById('task-title')?.focus(); },
+      onStartPomo: () => { switchView('pomodoro'); if (!pomo.running) startPausePomo(); },
+      getMoney: () => money,
+      getMonthKey: () => selectedMonth,
+    });
+    TURBO.startEyeBreakWatcher(() => state, () => pomo.running, showToast, isAr);
+  }
   if (ESS) ESS.setupOfflineBanner(isAr);
   if (SKY) SKY.bindEvents({
     getState: () => state,

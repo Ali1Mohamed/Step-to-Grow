@@ -3153,3 +3153,112 @@ body.liquid-glass .ac-course-card:hover {
 @media (prefers-reduced-motion: reduce) {
   body.liquid-glass::before, body.liquid-glass::after { animation: none; }
 }
+
+/* ============ V20 TURBO: GLASS PRESETS, FAB, MIT, SPARKLINE & MOTION POLISH ============ */
+/* Smooth view switch entrance */
+@keyframes viewEnter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.view.active { animation: viewEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Crisp accessible focus-visible ring */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* 4 Signature Liquid Glass Presets */
+body.liquid-glass.glass-frost {
+  --lg-bg: rgba(255, 255, 255, 0.14);
+  --lg-border: rgba(255, 255, 255, 0.32);
+  --lg-sheen: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04));
+}
+body.liquid-glass.glass-aurora {
+  --lg-bg: rgba(22, 27, 56, 0.42);
+  --lg-border: rgba(167, 139, 250, 0.36);
+  --lg-sheen: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(168, 85, 247, 0.14) 50%, rgba(236, 72, 153, 0.1));
+}
+body.liquid-glass.glass-obsidian {
+  --lg-bg: rgba(9, 12, 22, 0.68);
+  --lg-border: rgba(255, 255, 255, 0.1);
+  --lg-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.01));
+}
+[data-theme="light"].liquid-glass.glass-frost {
+  --lg-bg: rgba(255, 255, 255, 0.68);
+  --lg-border: rgba(255, 255, 255, 0.92);
+}
+
+/* MIT Card & 7-Day Sparkline */
+.mit-card { border-inline-start: 4px solid var(--amber) !important; }
+.spark-svg { width: 100%; height: 68px; display: block; margin-top: 6px; }
+.spark-days {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  padding: 2px 6px 0;
+}
+
+/* Floating Quick-Capture FAB */
+.stg-fab-wrap {
+  position: fixed;
+  bottom: 24px;
+  inset-inline-start: 24px;
+  z-index: 420;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.stg-fab-btn {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, var(--primary), var(--teal));
+  color: #fff;
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--primary) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  display: grid;
+  place-items: center;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+.stg-fab-btn:hover { transform: scale(1.08); }
+.stg-fab-btn.open { transform: rotate(45deg); }
+
+.stg-fab-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--lg-sheen), var(--lg-bg-strong);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--shadow-lg);
+  min-width: 175px;
+  animation: viewEnter 0.18s ease;
+}
+.stg-fab-menu button {
+  text-align: start;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.stg-fab-menu button:hover { background: var(--primary-soft); color: var(--primary); }
+
+@media (max-width: 1024px) {
+  .stg-fab-wrap { bottom: 78px; inset-inline-start: 16px; }
+  .stg-fab-btn { width: 48px; height: 48px; font-size: 1.55rem; }
+}

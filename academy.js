@@ -285,7 +285,7 @@ window.STG_ACADEMY = (() => {
         </div>
         <form id="ac-custom-rm-form" class="goal-form hidden" style="margin-bottom:12px">
           <div class="form-row-3">
-            <input type="text" id="ac-crm-emoji" value="🚀" maxlength="4" style="max-width:72px" />
+            <span class="emoji-field-wrap"><input type="text" id="ac-crm-emoji" value="🚀" maxlength="4" style="width:46px" /><button type="button" class="emoji-trg-btn" data-emoji-for="ac-crm-emoji" title="Emoji">😀</button></span>
             <input type="text" id="ac-crm-title" placeholder="${ar ? 'اسم المجال الجديد (مثلاً: هندسة كهرباء / طب)' : 'Custom field name...'}" required />
             <button type="submit" class="btn btn-primary btn-sm">${ar ? 'إنشاء المسار' : 'Create'}</button>
           </div>

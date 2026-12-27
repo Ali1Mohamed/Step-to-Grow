@@ -334,7 +334,7 @@ window.STG_SKY = (() => {
         <div class="card">
           <div class="card-header"><h3>🛍️ ${ar ? 'أضف مكافأة حقيقية لمتجرك' : 'Add Custom Real-Life Reward'}</h3></div>
           <form id="sky-reward-form" class="inline-form" style="grid-template-columns:64px 1fr 90px auto">
-            <select id="sky-rw-emoji"><option>☕</option><option>🎬</option><option>🎮</option><option>🍰</option><option>📚</option><option>🛍️</option><option>🎧</option><option>🏖️</option></select>
+            <span class="emoji-field-wrap"><select id="sky-rw-emoji"><option>☕</option><option>🎬</option><option>🎮</option><option>🍰</option><option>📚</option><option>🛍️</option><option>🎧</option><option>🏖️</option></select><button type="button" class="emoji-trg-btn" data-emoji-for="sky-rw-emoji" title="Emoji">😀</button></span>
             <input type="text" id="sky-rw-title" placeholder="${ar ? 'اسم المكافأة...' : 'Reward title...'}" required />
             <input type="number" id="sky-rw-cost" min="5" value="60" placeholder="Gold" required />
             <button type="submit" class="btn btn-primary btn-sm">+</button>

@@ -266,6 +266,9 @@
         <!-- Smart Morning Briefing Strip (RPG / Routine / Envelopes / Exam Pace) -->
         <div id="ov-sky-briefing" class="ov-sky-briefing"></div>
 
+        <!-- V20 Turbo: Top-3 Must-Win Tasks (MIT) & 7-Day Sparkline -->
+        <div id="ov-turbo-card"></div>
+
         <!-- Tell me your day (Smart Voice / Natural Input) -->
         <div class="card tell-day-card">
           <div class="card-header" style="margin-bottom:8px">
@@ -1453,6 +1456,8 @@
         <label class="toggle-row"><input type="checkbox" id="set-confetti-enabled" checked /><span>🎉 تشغيل احتفالات Confetti عند الإنجازات</span></label>
         <label class="toggle-row"><input type="checkbox" id="set-liquid-glass" checked /><span>🧊 وضع Liquid Glass (زجاج سائل شفاف بأسلوب Apple)</span></label>
         <label class="field"><span>درجة شفافية/ضبابية الزجاج (Glass Blur)</span><input type="range" id="set-glass-blur" min="6" max="36" value="20" /></label>
+        <div class="filter-pills" id="tb-glass-presets" style="margin-bottom:6px"></div>
+        <label class="toggle-row"><input type="checkbox" id="set-eye-break" checked /><span>👀 تذكير استراحة العين (20-20-20) أثناء التركيز</span></label>
         <label class="toggle-row"><input type="checkbox" id="set-minimal-mode" /><span>✨ وضع البساطة (Minimal Focus Mode للرئيسية)</span></label>
         <label class="toggle-row"><input type="checkbox" id="set-lb-public" checked /><span>🏆 إظهار اسمي في الليدربورد العام</span></label>
         <div class="form-row-2">
@@ -1524,6 +1529,7 @@
         <h4 data-i18n="backup_title">النسخ الاحتياطي (محلي)</h4>
         <div class="backup-actions">
           <button class="btn btn-soft" id="btn-export-json" data-i18n="export_json">تصدير JSON</button>
+          <button class="btn btn-soft" id="btn-export-report-html">📄 تقرير شهري HTML</button>
           <button class="btn btn-soft" id="btn-export-prayers-csv">CSV الصلوات</button>
           <label class="btn btn-soft file-label"><span data-i18n="import_json">دمج / استرجاع JSON</span><input type="file" id="input-import-json" accept="application/json" hidden /></label>
         </div>
@@ -1727,6 +1733,19 @@
     </div>
   </div>
 
+  <!-- Floating Quick-Capture FAB (accessible from any screen) -->
+  <div class="stg-fab-wrap" id="stg-fab-wrap">
+    <div class="stg-fab-menu hidden" id="stg-fab-menu">
+      <button type="button" data-fab-act="task">✓ مهمة جديدة</button>
+      <button type="button" data-fab-act="expense">💸 مصروف سريع</button>
+      <button type="button" data-fab-act="water">💧 +1 كوب ماء</button>
+      <button type="button" data-fab-act="pomo">⏱️ جلسة تركيز</button>
+      <button type="button" data-fab-act="emoji">😀 مكتبة الإيموجيز</button>
+      <button type="button" data-fab-act="zen">🧘 وضع Zen</button>
+    </div>
+    <button type="button" class="stg-fab-btn" id="stg-fab-btn" aria-label="Quick capture" title="إضافة سريعة">+</button>
+  </div>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1742,6 +1761,7 @@
   <script src="courses-data.js"></script>
   <script src="academy.js"></script>
   <script src="emoji-lib.js"></script>
+  <script src="turbo.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
