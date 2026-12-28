@@ -82,7 +82,7 @@ window.STG_TURBO = (() => {
             <h3>⭐ ${ar ? 'أهم 3 مهام اليوم (Must-Win MIT)' : 'Top 3 Must-Win Tasks (MIT)'}</h3>
             <small class="subtitle">${ar ? 'أنهِ الـ 3 مهام واربح +25 🪙 بونص يومي!' : 'Finish all 3 to earn +25 🪙 daily bonus!'}</small>
           </div>
-          <span class="tag-emerald">${mitDone} / 3</span>
+          <span class="tag-emerald" dir="ltr">${mitDone} / 3</span>
         </div>
         <div class="list-stack" style="margin-bottom:8px">${mitTasks.map((tk) => `
           <div class="task-row ${tk.done ? 'done' : ''}">
