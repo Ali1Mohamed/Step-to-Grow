@@ -211,7 +211,10 @@
 
       <div class="sidebar-footer">
         <div class="account-pill" id="sidebar-account-pill">
-          <span id="sidebar-user-label">👤 —</span>
+          <span class="account-user-wrap" id="sidebar-avatar-btn" title="تغيير الصورة / Profile Photo" style="display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer">
+            <span id="sidebar-avatar" class="stg-avatar-sm">👤</span>
+            <span id="sidebar-user-label" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</span>
+          </span>
           <button type="button" class="link-btn" id="btn-logout" data-i18n="auth_logout">خروج</button>
         </div>
         <div class="theme-dots-row" id="sidebar-theme-dots"></div>
@@ -943,6 +946,7 @@
 
         <div id="ess-study-extras"></div>
         <div id="scholar-study-panel"></div>
+        <div id="p610-focus-panel"></div>
       </section>
 
       <!-- VIEW 7: EXPENSES, LEAK DETECTOR & DEBTS -->
@@ -1130,6 +1134,7 @@
         </div>
 
         <div id="finpro-panel"></div>
+        <div id="p610-expenses-panel"></div>
 
         <div class="card">
           <div class="card-header">
@@ -1381,6 +1386,7 @@
             <button type="button" class="pill" data-sky-tab="brain">🧠 العقل الثاني</button>
             <button type="button" class="pill" data-sky-tab="islam">🕌 إسلامي وصحة التطبيق</button>
             <button type="button" class="pill" data-sky-tab="crm">💼 الفريلانس والعملاء</button>
+            <button type="button" class="pill" data-sky-tab="wealth">💎 الثروة والاستثمار</button>
             <button type="button" class="pill" data-sky-tab="analytics">📊 التحليلات والأتمتة</button>
           </div>
         </div>
@@ -1401,6 +1407,7 @@
           </div>
         </div>
         <div id="academy-content"></div>
+        <div id="p610-academy-panel"></div>
       </section>
 
       <!-- Global Step to Grow Footer -->
@@ -1446,6 +1453,20 @@
         <button class="icon-btn" id="btn-close-settings">✕</button>
       </div>
       <div class="modal-body">
+        <div class="avatar-settings-row">
+          <div id="set-avatar-preview" class="stg-avatar-lg">👤</div>
+          <div class="avatar-settings-info">
+            <strong>صورة الملف الشخصي / Profile Photo</strong>
+            <small class="subtitle">تُقصّ تلقائياً لمربع 256×256 وتُحفظ محلياً بجودة عالية بدون استهلاك المساحة.</small>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+              <label class="btn btn-primary btn-sm file-label" style="cursor:pointer">
+                <span>📸 رفع صورة</span>
+                <input type="file" id="set-avatar-input" accept="image/*" hidden />
+              </label>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-remove-avatar" style="display:none">🗑️ إزالة</button>
+            </div>
+          </div>
+        </div>
         <div class="form-row-2">
           <label class="field"><span data-i18n="lbl_username">اسمك (لبطاقة الإنجاز)</span><input type="text" id="set-username" placeholder="اسمك" /></label>
           <label class="field"><span data-i18n="lbl_lang">اللغة / Language</span><select id="set-lang"></select></label>
@@ -1845,6 +1866,7 @@
   <script src="apex.js"></script>
   <script src="studio.js"></script>
   <script src="scholar.js"></script>
+  <script src="pillars610.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

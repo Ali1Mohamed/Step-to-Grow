@@ -253,6 +253,8 @@ window.STG_ESS = (() => {
         completedSteps: { ...((localState.academy && localState.academy.completedSteps) || {}), ...((imported.academy && imported.academy.completedSteps) || {}) },
       },
       turbo: { ...(localState.turbo || {}), ...(imported.turbo || {}) },
+      profile: { ...(localState.profile || {}), ...(imported.profile || {}) },
+      p610: { ...(localState.p610 || {}), ...(imported.p610 || {}) },
     };
   }
 

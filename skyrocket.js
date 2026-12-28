@@ -306,6 +306,7 @@ window.STG_SKY = (() => {
     else if (activeTab === 'brain') renderBrainTab(wrap, state, ar);
     else if (activeTab === 'islam') renderIslamAndHealthTab(wrap, state, ar);
     else if (activeTab === 'crm' && window.STG_STUDIO) window.STG_STUDIO.renderCRMTab(wrap, state, money, ar);
+    else if (activeTab === 'wealth' && window.STG_P610) window.STG_P610.renderWealthTab(wrap, state, money, ar);
     else if (activeTab === 'analytics' && window.STG_SCHOLAR && ctx.scoreFn) window.STG_SCHOLAR.renderAnalyticsTab(wrap, state, ctx.scoreFn, ar);
   }
 

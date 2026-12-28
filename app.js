@@ -19,6 +19,7 @@
   const APEX = window.STG_APEX;
   const STUDIO = window.STG_STUDIO;
   const SCHOLAR = window.STG_SCHOLAR;
+  const P610 = window.STG_P610;
   let editingItemCtx = null;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
@@ -1453,7 +1454,9 @@
   function renderHeader() {
     const now = new Date(), m = computeMetrics();
     const u = currentCloudUser || (AUTH ? AUTH.getCurrentUser() : null);
-    document.getElementById('sidebar-user-label').textContent = u ? `👤 ${u.displayName || u.username}` : '👤 —';
+    const uname = u ? (u.displayName || u.username) : '—';
+    document.getElementById('sidebar-user-label').textContent = uname;
+    if (P610) P610.renderAvatar(state, u ? (u.displayName || u.username) : '');
     document.getElementById('dynamic-greeting').textContent = getDynamicGreeting();
     document.getElementById('page-title').textContent = viewTitle(currentView);
     document.getElementById('word-of-year-badge').textContent = `✦ ${state.settings.wordOfYear || 'Grow'}`;
@@ -1684,6 +1687,7 @@
     tSel.innerHTML = `<option value="">${t('no_linked_task')}</option>` + und.map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join(''); if (und.some((x) => x.id === pt)) tSel.value = pt;
     if (ESS) ESS.renderStudyExtras(state, isAr());
     if (SCHOLAR) SCHOLAR.renderStudyPanel({ state, ar: isAr() });
+    if (P610) P610.renderFocusPanel({ state, ar: isAr() });
   }
   function startPausePomo() {
     if (pomo.running) { pomo.running = false; pomo.remainingSec = Math.max(0, Math.round((pomo.endAt - Date.now()) / 1000)); clearInterval(pomo.timerId); pomo.timerId = null; if (state.settings.music.autoPlay) ytCommand('pauseVideo'); renderPomoUI(); return; }
@@ -1701,7 +1705,8 @@
       if (!state.pomoStats.byDate[td]) state.pomoStats.byDate[td] = { sessions: 0, minutes: 0 };
       state.pomoStats.byDate[td].sessions++; state.pomoStats.byDate[td].minutes += mins; state.pomoStats.totalSessions++;
       state.studyLogs.push({ date: td, subjectId: document.getElementById('pomo-subject-select').value || 's_gen', minutes: mins, hour: new Date().getHours() });
-      state.forest.push({ date: td, emoji: TREE_EMOJIS[Math.floor(Math.random() * TREE_EMOJIS.length)], minutes: mins, withered: false });
+      const seedEmoji = P610 ? P610.getSelectedSeed(state) : TREE_EMOJIS[Math.floor(Math.random() * TREE_EMOJIS.length)];
+      state.forest.push({ date: td, emoji: seedEmoji, minutes: mins, withered: false });
       if (SKY) SKY.awardGold(state, 20, 'pomo');
       saveState(); checkLevelUp();
       if (TOOLKIT) TOOLKIT.sendNotification('Step to Grow 🌳', isAr() ? `انتهت جلسة التركيز (+${mins} د)` : `Focus session done (+${mins}m)`);
@@ -1783,6 +1788,7 @@
       if (rtot) rtot.textContent = (rf || rt) ? money(ESS.calcRangeTotal(state.expenses, rf, rt)) : '—';
     }
     if (FINPRO) FINPRO.renderPanel({ state, money, ar: isAr() });
+    if (P610) P610.renderExpensesPanel({ state, money, allCats: allCategories(), ar: isAr() });
   }
   function renderJournalView() {
     const di = document.getElementById('journal-date'), d = di.value || toLocalISO(); di.value = d;
@@ -1948,6 +1954,7 @@
       SKY.renderHub({ state, money, allCats: allCategories(), ar: isAr(), scoreFn: computeDailyScore });
     } else if (currentView === 'academy' && ACADEMY) {
       ACADEMY.renderView({ state, ar: isAr() });
+      if (P610) P610.renderAcademyPanel({ state, ar: isAr() });
     }
   }
 
@@ -2024,6 +2031,7 @@
     if (ct.teal) document.getElementById('set-ct-teal').value = ct.teal;
     renderCustomCatsList();
     if (NEXT) NEXT.renderSettingsControls(state, isAr());
+    if (P610) P610.renderAvatar(state);
     document.getElementById('pin-status-text').textContent = state.settings.pinHash ? t('pin_on') : t('pin_off');
     document.querySelectorAll('#bg-mode-pills [data-bg-mode]').forEach((b) => b.classList.toggle('active', b.dataset.bgMode === (state.settings.bgMode || 'fireflies')));
     populateCountries(); renderThemeSelectors(); renderWallpaperPresets(); renderModuleToggles(); openModal('settings-modal');
@@ -2467,6 +2475,8 @@
     document.getElementById('countdown-form').addEventListener('submit', (e) => { e.preventDefault(); state.countdowns.push({ id: uid(), title: document.getElementById('cd-title').value.trim(), date: document.getElementById('cd-date').value, emoji: document.getElementById('cd-emoji').value }); e.target.reset(); saveState(); renderAll(); });
 
     // Settings, PIN, Cmd, Demo
+    document.getElementById('exp-note')?.addEventListener('input', (e) => { if (P610 && !editingExpenseId) P610.applyAutoCategoryRule(state, e.target.value, document.getElementById('exp-category')); });
+    document.getElementById('sidebar-avatar-btn')?.addEventListener('click', openSettingsModal);
     document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
     document.getElementById('btn-topbar-themes').addEventListener('click', openSettingsModal);
     document.getElementById('btn-close-settings').addEventListener('click', () => closeModal('settings-modal'));
@@ -3069,6 +3079,27 @@
         try { localStorage.setItem(activeStorageKey(), JSON.stringify(obj)); } catch {}
         state = loadState(); saveState(); renderAll();
       },
+    });
+  }
+  if (P610) {
+    P610.bindEvents({
+      getState: () => state,
+      save: saveState,
+      toast: showToast,
+      ar: isAr,
+      getMoney: () => money,
+      getAllCats: () => allCategories(),
+      onApplyPreset: (f, s, l) => {
+        state.settings.pomo.focus = f;
+        state.settings.pomo.short = s;
+        state.settings.pomo.long = l;
+        clearInterval(pomo.timerId); pomo.timerId = null; pomo.running = false;
+        pomo.mode = 'focus'; pomo.remainingSec = getModeDurSec('focus');
+        saveState(); renderPomoUI();
+      },
+      onAwardGold: (amt) => { if (SKY) SKY.awardGold(state, amt, 'p610'); },
+      renderProHub: () => { if (SKY) SKY.renderHub({ state, money, allCats: allCategories(), ar: isAr(), scoreFn: computeDailyScore }); },
+      renderHeader,
     });
   }
   if (ESS) ESS.setupOfflineBanner(isAr);

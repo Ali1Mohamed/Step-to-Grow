@@ -459,7 +459,10 @@ window.STG_ACADEMY = (() => {
   // ---------- Event Binding ----------
   function bindEvents(ctx) {
     const { getState, save, toast, ar, onAddTask, onAwardGold } = ctx;
-    const rerender = () => renderView({ state: getState(), ar: ar() });
+    const rerender = () => {
+      renderView({ state: getState(), ar: ar() });
+      if (window.STG_P610) window.STG_P610.renderAcademyPanel({ state: getState(), ar: ar() });
+    };
 
     document.addEventListener('click', async (e) => {
       const tab = e.target.closest('[data-ac-tab]');
