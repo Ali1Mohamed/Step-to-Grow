@@ -255,6 +255,8 @@ window.STG_ESS = (() => {
       turbo: { ...(localState.turbo || {}), ...(imported.turbo || {}) },
       profile: { ...(localState.profile || {}), ...(imported.profile || {}) },
       p610: { ...(localState.p610 || {}), ...(imported.p610 || {}) },
+      p1115: { ...(localState.p1115 || {}), ...(imported.p1115 || {}) },
+      p1620: { ...(localState.p1620 || {}), ...(imported.p1620 || {}) },
     };
   }
 

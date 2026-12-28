@@ -303,11 +303,12 @@ window.STG_SKY = (() => {
     else if (activeTab === 'routine') renderRoutineTab(wrap, state, ar);
     else if (activeTab === 'budget') renderBudgetTab(wrap, state, money, allCats, ar);
     else if (activeTab === 'okr') renderOKRTab(wrap, state, ar);
-    else if (activeTab === 'brain') renderBrainTab(wrap, state, ar);
+    else if (activeTab === 'brain') { renderBrainTab(wrap, state, ar); if (window.STG_P1115) window.STG_P1115.renderBrainAddons(wrap, state, ar); }
     else if (activeTab === 'islam') renderIslamAndHealthTab(wrap, state, ar);
-    else if (activeTab === 'crm' && window.STG_STUDIO) window.STG_STUDIO.renderCRMTab(wrap, state, money, ar);
+    else if (activeTab === 'crm' && window.STG_STUDIO) { window.STG_STUDIO.renderCRMTab(wrap, state, money, ar); if (window.STG_P1115) window.STG_P1115.renderWorkAddons(wrap, state, money, ar); }
     else if (activeTab === 'wealth' && window.STG_P610) window.STG_P610.renderWealthTab(wrap, state, money, ar);
-    else if (activeTab === 'analytics' && window.STG_SCHOLAR && ctx.scoreFn) window.STG_SCHOLAR.renderAnalyticsTab(wrap, state, ctx.scoreFn, ar);
+    else if (activeTab === 'life' && window.STG_P1620) window.STG_P1620.renderLifeTab(wrap, state, money, ar);
+    else if (activeTab === 'analytics' && window.STG_SCHOLAR && ctx.scoreFn) { window.STG_SCHOLAR.renderAnalyticsTab(wrap, state, ctx.scoreFn, ar); if (window.STG_P1620) window.STG_P1620.renderAnalyticsAddons(wrap, state, ctx.scoreFn, ar); }
   }
 
   // Tab 1: RPG Gold Economy & Rewards Shop

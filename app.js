@@ -20,6 +20,8 @@
   const STUDIO = window.STG_STUDIO;
   const SCHOLAR = window.STG_SCHOLAR;
   const P610 = window.STG_P610;
+  const P1115 = window.STG_P1115;
+  const P1620 = window.STG_P1620;
   let editingItemCtx = null;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
@@ -892,6 +894,7 @@
         </div>`;
       }).join('');
     }
+    if (P1620) P1620.renderRPGPanel({ state, ar: isAr() });
   }
 
   function downloadWrappedPNG() {
@@ -1810,6 +1813,7 @@
     }
     document.getElementById('countdowns-list').innerHTML = [...state.countdowns].sort((a, b) => a.date.localeCompare(b.date)).map((c) => { const days = diffDaysFromToday(c.date); return `<div class="task-row"><div class="task-body"><div class="task-title">${esc(c.emoji || '🎯')} ${esc(c.title)}</div><div class="task-meta"><span>📅 ${esc(c.date)}</span><span class="priority-badge prio-low">${days === 0 ? `${t('today_word')}!` : days > 0 ? `${days} ${t('day_s')}` : `${Math.abs(days)} ago`}</span></div></div><button class="row-del" data-del-cd="${esc(c.id)}">🗑</button></div>`; }).join('') || `<div class="empty-state">—</div>`;
     if (APEX) APEX.renderCapsules(state, isAr());
+    if (P1115) P1115.renderBooksPanel({ state, ar: isAr() });
   }
   // ---------- Wellness View (Move, Sleep, Supplements, Life Wheel) ----------
   function renderWellnessView() {
@@ -1874,6 +1878,7 @@
     if (ESS) ESS.renderHealthSummary(state, isAr());
     if (STUDIO) STUDIO.renderWellnessStudio({ state, ar: isAr() });
     if (SCHOLAR) SCHOLAR.renderHealthPlusPanel({ state, ar: isAr() });
+    if (P1115) P1115.renderHealthAndFitnessPanel({ state, ar: isAr() });
   }
 
   function applyNaturalSentence(text) {
@@ -3100,6 +3105,26 @@
       onAwardGold: (amt) => { if (SKY) SKY.awardGold(state, amt, 'p610'); },
       renderProHub: () => { if (SKY) SKY.renderHub({ state, money, allCats: allCategories(), ar: isAr(), scoreFn: computeDailyScore }); },
       renderHeader,
+    });
+  }
+  if (P1115) {
+    P1115.bindEvents({
+      getState: () => state,
+      save: saveState,
+      toast: showToast,
+      ar: isAr,
+      onAwardGold: (amt) => { if (SKY) SKY.awardGold(state, amt, 'p1115'); },
+      renderProHub: () => { if (SKY) SKY.renderHub({ state, money, allCats: allCategories(), ar: isAr(), scoreFn: computeDailyScore }); },
+    });
+  }
+  if (P1620) {
+    P1620.bindEvents({
+      getState: () => state,
+      save: saveState,
+      toast: showToast,
+      ar: isAr,
+      onAwardGold: (amt) => { if (SKY) SKY.awardGold(state, amt, 'p1620'); },
+      renderProHub: () => { if (SKY) SKY.renderHub({ state, money, allCats: allCategories(), ar: isAr(), scoreFn: computeDailyScore }); },
     });
   }
   if (ESS) ESS.setupOfflineBanner(isAr);

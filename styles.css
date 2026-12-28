@@ -3557,11 +3557,11 @@ body.sidebar-collapsed #sidebar-avatar-btn {
   flex-shrink: 0;
 }
 body.privacy-blur #p610-expenses-panel strong,
-body.privacy-blur .p610-mini-stats strong {
+body.privacy-blur #p610-expenses-panel .p610-mini-stats strong {
   filter: blur(7px);
   transition: filter 0.2s ease;
 }
 body.privacy-blur #p610-expenses-panel strong:hover,
-body.privacy-blur .p610-mini-stats strong:hover {
+body.privacy-blur #p610-expenses-panel .p610-mini-stats strong:hover {
   filter: blur(0);
 }
