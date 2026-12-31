@@ -1,7 +1,11 @@
-/* Local Multi-Account Auth Manager (OFFLINE FALLBACK ONLY) for Step to Grow (Qadam / قَدَم)
- * Primary authentication is Supabase Auth (cloud.js).
- * This offline fallback uses salted PBKDF2-HMAC-SHA256 (100,000 iterations via Web Crypto API)
- * and transparently migrates legacy sha_/fb_ accounts upon successful login.
+/* Legacy Local Profile & Migration Helper for Step to Grow (Qadam / قَدَم)
+ * SECURITY POLICY:
+ * - Supabase Auth (cloud.js) is the ONLY password authentication provider.
+ * - Local password authentication, password hashing, and custom fallback hashes
+ *   have been REMOVED completely.
+ * - NO password hashes or salts are ever stored in localStorage.
+ * - Existing legacy accounts and ALL their data keys (stg_data_*, yawmi_dashboard_*)
+ *   are preserved non-destructively so users can migrate smoothly to Supabase Auth.
  */
 window.STG_AUTH = (() => {
   'use strict';
@@ -11,152 +15,112 @@ window.STG_AUTH = (() => {
   const LEGACY_V2 = 'yawmi_dashboard_v2';
   const LEGACY_V1 = 'yawmi_dashboard_v1';
 
-  function loadUsers() {
-    try { return JSON.parse(localStorage.getItem(USERS_KEY) || '[]'); } catch { return []; }
+  function loadRawProfiles() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   }
-  function saveUsers(users) {
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+
+  // Non-destructively strips legacy passHash/salt fields while keeping profile metadata & data intact.
+  function sanitizeLegacyAccounts() {
+    const raw = loadRawProfiles();
+    let changed = false;
+    const cleaned = raw.map((u) => {
+      if (!u || typeof u !== 'object') { changed = true; return null; }
+      const hadSecret = ('passHash' in u) || ('salt' in u) || ('password' in u);
+      if (hadSecret) changed = true;
+      return {
+        id: String(u.id || ''),
+        username: String(u.username || '').trim().toLowerCase(),
+        displayName: String(u.displayName || u.username || '').trim(),
+        createdAt: Number(u.createdAt) || Date.now(),
+        legacyMigratedAt: u.legacyMigratedAt || (hadSecret ? new Date().toISOString() : undefined),
+      };
+    }).filter((u) => u && u.id && u.username);
+
+    if (changed) {
+      try {
+        localStorage.setItem(USERS_KEY, JSON.stringify(cleaned));
+      } catch { /* preserve existing state if quota exceeded */ }
+    }
+    return { cleaned, strippedSecrets: changed };
   }
+
+  // Run non-destructive secret scrub immediately on module load
+  sanitizeLegacyAccounts();
+
   function getSession() {
     try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; }
   }
-  function setSession(user) {
-    if (!user) localStorage.removeItem(SESSION_KEY);
-    else localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id, username: user.username }));
+
+  function clearSession() {
+    try { localStorage.removeItem(SESSION_KEY); } catch {}
   }
-  function makeSalt() {
-    try {
-      const arr = new Uint8Array(12);
-      crypto.getRandomValues(arr);
-      return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
-    } catch {
-      return Math.random().toString(36).slice(2) + Date.now().toString(36);
-    }
-  }
-  function fallbackHash(str) {
-    let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
-    for (let i = 0; i < str.length; i++) {
-      const ch = str.charCodeAt(i);
-      h1 = Math.imul(h1 ^ ch, 2654435761);
-      h2 = Math.imul(h2 ^ ch, 1597334677);
-    }
-    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-    return 'fb_' + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
-  }
-  async function hashPassword(password, salt) {
-    // Preferred: salted PBKDF2-HMAC-SHA256 (100,000 iterations) via STG_SEC
-    if (window.STG_SEC && typeof window.STG_SEC.pbkdf2Hash === 'function') {
-      try {
-        const derived = await window.STG_SEC.pbkdf2Hash(password, salt, 100000);
-        if (derived) return derived;
-      } catch { /* fallback below */ }
-    }
-    const input = `${salt}::${password}::stg_v1`;
-    if (window.crypto && crypto.subtle && window.TextEncoder) {
-      try {
-        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
-        return 'sha_' + Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
-      } catch { /* fallback below */ }
-    }
-    return fallbackHash(input);
-  }
-  async function verifyPassword(password, user) {
-    if (!user || !user.passHash) return false;
-    if (String(user.passHash).startsWith('pbkdf2_')) {
-      const m = /^pbkdf2_(\d+)_/.exec(user.passHash);
-      const iters = m ? Number(m[1]) : 100000;
-      if (window.STG_SEC && typeof window.STG_SEC.pbkdf2Hash === 'function') {
-        const calc = await window.STG_SEC.pbkdf2Hash(password || '', user.salt, iters);
-        return Boolean(calc && calc === user.passHash);
-      }
-      return false;
-    }
-    // Legacy sha_/fb_ verification
-    const input = `${user.salt}::${password || ''}::stg_v1`;
-    if (String(user.passHash).startsWith('sha_') && window.crypto && crypto.subtle && window.TextEncoder) {
-      try {
-        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
-        const sha = 'sha_' + Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
-        return sha === user.passHash;
-      } catch { return false; }
-    }
-    return fallbackHash(input) === user.passHash;
-  }
+
   function storageKeyForUser(userId) {
-    return `stg_data_${userId}`;
+    return `stg_data_${String(userId || '').replace(/[^a-zA-Z0-9_-]/g, '')}`;
   }
+
   function getCurrentUser() {
+    // Returns legacy metadata only if a prior session existed; never grants password-based access.
     const sess = getSession();
-    if (!sess) return null;
-    const users = loadUsers();
-    return users.find((u) => u.id === sess.id) || null;
+    if (!sess || !sess.id) return null;
+    const profiles = sanitizeLegacyAccounts().cleaned;
+    return profiles.find((u) => u.id === sess.id) || null;
   }
+
   function hasAnyUsers() {
-    return loadUsers().length > 0;
+    return sanitizeLegacyAccounts().cleaned.length > 0;
   }
 
-  async function signUp(usernameRaw, password, displayName = '') {
-    const username = String(usernameRaw || '').trim().toLowerCase();
-    if (username.length < 3) return { ok: false, errorAr: 'اسم المستخدم لازم يكون 3 حروف على الأقل', errorEn: 'Username must be at least 3 characters' };
-    if (!/^[a-z0-9_.-]+$/.test(username)) return { ok: false, errorAr: 'استخدم حروف إنجليزية وأرقام فقط في اسم المستخدم', errorEn: 'Use letters, numbers, _ . - only' };
-    if (!password || password.length < 6) return { ok: false, errorAr: 'كلمة المرور لازم تكون 6 أحرف على الأقل', errorEn: 'Password must be at least 6 characters' };
-
-    const users = loadUsers();
-    if (users.some((u) => u.username === username)) {
-      return { ok: false, errorAr: 'اسم المستخدم ده موجود بالفعل — جرب تسجيل الدخول', errorEn: 'Username already exists — try logging in' };
-    }
-
-    const salt = makeSalt();
-    const passHash = await hashPassword(password, salt);
-    const id = 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const user = { id, username, displayName: (displayName || username).trim(), salt, passHash, createdAt: Date.now() };
-    users.push(user);
-    saveUsers(users);
-
-    // Automatically migrate legacy single-user data into the FIRST created account
-    let migrated = false;
-    if (users.length === 1) {
-      const legacy = localStorage.getItem(LEGACY_V2) || localStorage.getItem(LEGACY_V1);
-      if (legacy) {
-        localStorage.setItem(storageKeyForUser(id), legacy);
-        migrated = true;
-      }
-    }
-
-    setSession(user);
-    return { ok: true, user, migrated };
-  }
-
-  async function login(usernameRaw, password) {
-    const username = String(usernameRaw || '').trim().toLowerCase();
-    const users = loadUsers();
-    const user = users.find((u) => u.username === username);
-    if (!user) return { ok: false, errorAr: 'اسم المستخدم غير موجود', errorEn: 'Username not found' };
-    const ok = await verifyPassword(password || '', user);
-    if (!ok) return { ok: false, errorAr: 'كلمة المرور غير صحيحة', errorEn: 'Incorrect password' };
-    // Transparently upgrade legacy sha_/fb_ password hash to PBKDF2-HMAC-SHA256
-    if (!String(user.passHash).startsWith('pbkdf2_') && window.STG_SEC && window.STG_SEC.pbkdf2Hash) {
-      try {
-        const newSalt = makeSalt();
-        const upgraded = await window.STG_SEC.pbkdf2Hash(password || '', newSalt, 100000);
-        if (upgraded) {
-          user.salt = newSalt;
-          user.passHash = upgraded;
-          saveUsers(users);
-        }
-      } catch { /* non-blocking upgrade */ }
-    }
-    setSession(user);
-    return { ok: true, user };
-  }
-
-  function logout() {
-    setSession(null);
+  function listLegacyProfiles() {
+    return sanitizeLegacyAccounts().cleaned.map((u) => ({
+      id: u.id,
+      username: u.username,
+      displayName: u.displayName,
+      hasData: Boolean(localStorage.getItem(storageKeyForUser(u.id))),
+    }));
   }
 
   function listUsernames() {
-    return loadUsers().map((u) => u.username);
+    return sanitizeLegacyAccounts().cleaned.map((u) => u.username);
+  }
+
+  function readLegacyData(userId) {
+    const key = userId ? storageKeyForUser(userId) : null;
+    const raw = (key && localStorage.getItem(key)) || localStorage.getItem(LEGACY_V2) || localStorage.getItem(LEGACY_V1);
+    if (!raw) return null;
+    try {
+      return window.STG_SEC ? window.STG_SEC.validateBackupObject(raw) : { ok: true, data: JSON.parse(raw) };
+    } catch {
+      return null;
+    }
+  }
+
+  // Explicitly disabled — all password authentication MUST go through Supabase Auth (cloud.js).
+  async function signUp() {
+    return {
+      ok: false,
+      cloudRequired: true,
+      errorAr: 'تم إيقاف إنشاء الحسابات المحلية بكلمة مرور لحماية بياناتك. استخدم الإنترنت لإنشاء حساب سحابي آمن عبر Supabase أو ادخل في وضع الضيف (بدون كلمة مرور).',
+      errorEn: 'Local password accounts are disabled for security. Please connect to create a Supabase Auth account, or use password-free Guest Mode.',
+    };
+  }
+
+  async function login() {
+    return {
+      ok: false,
+      cloudRequired: true,
+      errorAr: 'تم إيقاف تسجيل الدخول المحلي بكلمة مرور لحماية بياناتك. سجّل دخولك عبر Supabase Auth (بياناتك المحلية القديمة محفوظة بالكامل ويمكن ترحيلها لحسابك السحابي).',
+      errorEn: 'Local password login is disabled for security. Please sign in with Supabase Auth (all legacy local data is preserved safely for migration).',
+    };
+  }
+
+  function logout() {
+    clearSession();
   }
 
   function getActiveStorageKey() {
@@ -167,6 +131,9 @@ window.STG_AUTH = (() => {
   return {
     getCurrentUser,
     hasAnyUsers,
+    sanitizeLegacyAccounts,
+    listLegacyProfiles,
+    readLegacyData,
     signUp,
     login,
     logout,

@@ -2124,13 +2124,16 @@
       showToast(isAr() ? '☁️ جاري مزامنة بياناتك...' : '☁️ Syncing your data...');
       const pulled = await CLOUD.pullState(currentCloudUser.id);
       if (pulled.ok && pulled.state && typeof pulled.state === 'object' && Object.keys(pulled.state).length > 0) {
+        const hadPendingOffline = Boolean(CLOUD.hasPendingFor && CLOUD.hasPendingFor(currentCloudUser.id));
         if (SEC && SEC.mergeStatesSafe) {
           const { merged, conflictDetected } = SEC.mergeStatesSafe(state, pulled.state, pulled.updatedAt);
-          if (SEC.createSafetySnapshot && conflictDetected) SEC.createSafetySnapshot(activeStorageKey(), state, 'pre_cloud_merge');
+          if (SEC.createSafetySnapshot && (conflictDetected || hadPendingOffline)) {
+            SEC.createSafetySnapshot(activeStorageKey(), state, hadPendingOffline ? 'pre_offline_flush' : 'pre_cloud_merge');
+          }
           try { localStorage.setItem(activeStorageKey(), JSON.stringify(merged)); } catch {}
           state = loadState();
           migrated = true;
-          if (conflictDetected) {
+          if (conflictDetected || hadPendingOffline) {
             await CLOUD.pushStateNow(currentCloudUser.id, state);
             showToast(isAr() ? '🔄 تم دمج تعديلات الجهازين بأمان بدون فقدان بيانات' : '🔄 Conflict resolved safely by merging both devices');
           }
@@ -2146,14 +2149,15 @@
           }
         }
       } else if (pulled.ok && !pulled.state) {
-        // Check if legacy local data exists to migrate straight to cloud!
-        const legacyRaw = localStorage.getItem('yawmi_dashboard_v2') || localStorage.getItem('yawmi_dashboard_v1');
-        if (legacyRaw && isNewSignup) {
-          try {
-            localStorage.setItem(activeStorageKey(), legacyRaw);
-            state = loadState();
-            migrated = true;
-          } catch {}
+        // Single validated, snapshot-protected legacy migration path (non-destructive)
+        const legacyProfiles = (AUTH && AUTH.listLegacyProfiles) ? AUTH.listLegacyProfiles().filter((x) => x.hasData) : [];
+        const legacyCheck = (AUTH && AUTH.readLegacyData) ? AUTH.readLegacyData(legacyProfiles[0]?.id) : null;
+        if (legacyCheck && legacyCheck.ok && legacyCheck.data && (isNewSignup || (state.tasks.length === 0 && state.expenses.length === 0))) {
+          if (SEC && SEC.createSafetySnapshot) SEC.createSafetySnapshot(activeStorageKey(), state, 'pre_legacy_migrate');
+          try { localStorage.setItem(activeStorageKey(), JSON.stringify(legacyCheck.data)); } catch {}
+          state = loadState();
+          migrated = true;
+          showToast(isAr() ? '📦 تم ترحيل بياناتك المحلية القديمة لحسابك السحابي بأمان!' : '📦 Legacy local data migrated to cloud safely!');
         }
         await CLOUD.pushStateNow(currentCloudUser.id, state);
       }
@@ -2737,20 +2741,26 @@
       const errEl = document.getElementById('auth-error'); errEl.classList.add('hidden');
       const u = document.getElementById('auth-username').value, p = document.getElementById('auth-password').value, dn = document.getElementById('auth-display-name').value;
       const btn = document.getElementById('auth-submit-btn'); btn.disabled = true;
-      let res = null;
-      if (CLOUD && CLOUD.isAvailable()) {
-        res = authTab === 'signup' ? await CLOUD.signUp(u, p, dn) : await CLOUD.login(u, p);
-        if (res.ok) { currentCloudUser = res.user; }
-        else if (!res.offline) { btn.disabled = false; errEl.textContent = isAr() ? res.errorAr : res.errorEn; errEl.classList.remove('hidden'); return; }
+      // SECURITY: Supabase Auth is the ONLY password authentication provider.
+      // Never fall back to local password storage or local password hashing.
+      if (!CLOUD || !CLOUD.isAvailable()) {
+        btn.disabled = false;
+        errEl.textContent = isAr()
+          ? 'يلزم الاتصال بالإنترنت لتسجيل الدخول الآمن عبر Supabase Auth. يمكنك استخدام وضع الضيف (بدون كلمة مرور) للعمل محلياً مؤقتاً.'
+          : 'An internet connection is required for secure Supabase Auth. You can use password-free Guest Mode temporarily.';
+        errEl.classList.remove('hidden');
+        return;
       }
-      if (!res || res.offline) {
-        currentCloudUser = null;
-        res = authTab === 'signup' ? await AUTH.signUp(u, p, dn) : await AUTH.login(u, p);
-      }
+      const res = authTab === 'signup' ? await CLOUD.signUp(u, p, dn) : await CLOUD.login(u, p);
       btn.disabled = false;
-      if (!res.ok) { errEl.textContent = isAr() ? res.errorAr : res.errorEn; errEl.classList.remove('hidden'); return; }
+      if (!res.ok) {
+        errEl.textContent = isAr() ? res.errorAr : res.errorEn;
+        errEl.classList.remove('hidden');
+        return;
+      }
+      currentCloudUser = res.user;
       e.target.reset();
-      await enterAppForCurrentUser(authTab === 'signup', Boolean(res.migrated));
+      await enterAppForCurrentUser(authTab === 'signup', false);
     });
     document.getElementById('btn-logout').addEventListener('click', async () => {
       if (CLOUD && currentCloudUser) {
@@ -2996,25 +3006,27 @@
       if (CLOUD && currentCloudUser) CLOUD.flushPending();
     });
     document.addEventListener('visibilitychange', async () => {
-      if (!document.hidden && CLOUD && currentCloudUser && !CLOUD.hasPending()) {
+      if (!document.hidden && CLOUD && currentCloudUser) {
+        const isDirty = CLOUD.hasPendingFor ? CLOUD.hasPendingFor(currentCloudUser.id) : CLOUD.hasPending();
         const pulled = await CLOUD.pullState(currentCloudUser.id);
+        if (pulled.authError) {
+          currentCloudUser = null;
+          showToast(isAr() ? '🔒 انتهت صلاحية الجلسة — أعد تسجيل الدخول' : '🔒 Session expired — sign in again');
+          showAuthOverlay('login');
+          return;
+        }
         if (pulled.ok && pulled.state && typeof pulled.state === 'object' && Object.keys(pulled.state).length > 0) {
           if (SEC && SEC.mergeStatesSafe) {
             const { merged, conflictDetected } = SEC.mergeStatesSafe(state, pulled.state, pulled.updatedAt);
-            if (conflictDetected) {
+            if (conflictDetected || isDirty) {
               try { localStorage.setItem(activeStorageKey(), JSON.stringify(merged)); } catch {}
               state = loadState();
-              renderAll();
-            }
-          } else {
-            const localTime = Date.parse(state._updatedAt || 0) || 0;
-            const cloudTime = Date.parse(pulled.updatedAt || pulled.state._updatedAt || 0) || 0;
-            if (cloudTime > localTime) {
-              try { localStorage.setItem(activeStorageKey(), JSON.stringify(pulled.state)); } catch {}
-              state = loadState();
+              if (isDirty) await CLOUD.pushStateNow(currentCloudUser.id, state);
               renderAll();
             }
           }
+        } else if (isDirty) {
+          await CLOUD.pushStateNow(currentCloudUser.id, state);
         }
       }
     });
@@ -3296,15 +3308,19 @@
           openModal('recovery-pw-modal');
         });
       }
-      const cu = await CLOUD.getSessionUser();
+      const cu = await CLOUD.getSessionUser(true);
       if (cu) {
         currentCloudUser = cu;
         await enterAppForCurrentUser(false, true);
         return;
       }
     }
+    // SECURITY: Do not auto-authenticate legacy local password sessions.
+    // All legacy local data remains safely preserved and migrates upon Supabase Auth sign-in.
     if (AUTH && AUTH.getCurrentUser()) {
-      await enterAppForCurrentUser(false, true);
+      AUTH.logout();
+      showAuthOverlay('signup');
+      showToast(isAr() ? '🔒 لحماية حسابك، يرجى تسجيل الدخول عبر Supabase (بياناتك المحلية محفوظة بالكامل).' : '🔒 Please sign in with Supabase Auth (your legacy local data is safely preserved).');
     } else {
       showAuthOverlay();
     }

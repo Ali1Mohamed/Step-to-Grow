@@ -21,6 +21,22 @@ window.STG_CLOUD = (() => {
   let pushInFlight = false;
   let authListenerBound = false;
 
+  const DIRTY_PREFIX = 'stg_pending_sync_';
+  function dirtyKey(userId) { return `${DIRTY_PREFIX}${String(userId || '').replace(/[^a-zA-Z0-9_-]/g, '')}`; }
+  function markDirty(userId, reason = 'edit') {
+    if (!userId) return;
+    try { localStorage.setItem(dirtyKey(userId), JSON.stringify({ at: new Date().toISOString(), reason })); } catch {}
+  }
+  function clearDirty(userId) {
+    if (!userId) return;
+    try { localStorage.removeItem(dirtyKey(userId)); } catch {}
+  }
+  function hasPendingFor(userId) {
+    if (!userId) return Boolean(pendingUserId && pendingGetState);
+    if (pendingUserId === userId && pendingGetState) return true;
+    try { return Boolean(localStorage.getItem(dirtyKey(userId))); } catch { return false; }
+  }
+
   function setStatus(status, label) {
     if (typeof statusCb === 'function') statusCb(status, label);
   }
@@ -67,12 +83,19 @@ window.STG_CLOUD = (() => {
     return { id: user.id, username, displayName, email, isCloud: true };
   }
 
-  async function getSessionUser() {
+  async function getSessionUser(verifyWithServer = false) {
     const sb = getClient();
     if (!sb) return null;
     try {
       const { data, error } = await sb.auth.getSession();
       if (error || !data || !data.session || !data.session.user) return null;
+      if (verifyWithServer && navigator.onLine) {
+        const check = await sb.auth.getUser();
+        if (check.error || !check.data || !check.data.user) {
+          return null;
+        }
+        return formatDisplayUser(check.data.user);
+      }
       return formatDisplayUser(data.session.user);
     } catch {
       return null;
@@ -191,8 +214,9 @@ window.STG_CLOUD = (() => {
         .maybeSingle();
       if (error) {
         lastError = error.message || 'Sync error';
-        setStatus('error', lastError);
-        return { ok: false, error: lastError };
+        const isAuthErr = /jwt|expired|unauthoriz|row-level security|permission/i.test(lastError);
+        setStatus('error', isAuthErr ? 'Permission/Session error' : lastError);
+        return { ok: false, error: lastError, authError: isAuthErr };
       }
       const cleanState = (data && data.data && window.STG_SEC) ? window.STG_SEC.sanitizeObject(data.data) : (data ? data.data : null);
       setStatus('synced', 'Synced');
@@ -208,6 +232,7 @@ window.STG_CLOUD = (() => {
     if (!sb || !userId || !stateObj || typeof stateObj !== 'object' || Array.isArray(stateObj)) return { ok: false };
     if (pushInFlight) return { ok: false, busy: true };
     if (!navigator.onLine) {
+      markDirty(userId, 'offline_push');
       setStatus('offline', 'Offline');
       return { ok: false, offline: true };
     }
@@ -223,16 +248,20 @@ window.STG_CLOUD = (() => {
         );
       if (error) {
         lastError = error.message || 'Sync error';
-        setStatus('error', lastError);
-        return { ok: false, error: lastError };
+        markDirty(userId, 'push_error');
+        const isAuthErr = /jwt|expired|unauthoriz|row-level security|permission/i.test(lastError);
+        setStatus('error', isAuthErr ? 'Permission/Session error' : lastError);
+        return { ok: false, error: lastError, authError: isAuthErr };
       }
       lastError = '';
       retryCount = 0;
+      clearDirty(userId);
       clearTimeout(retryTimer);
       setStatus('synced', 'Synced');
       return { ok: true };
     } catch {
       lastError = 'Offline';
+      markDirty(userId, 'network_exc');
       setStatus('offline', 'Offline');
       return { ok: false, offline: true };
     } finally {
@@ -243,6 +272,8 @@ window.STG_CLOUD = (() => {
   function schedulePush(userId, getStateFn) {
     if (!userId || !isAvailable()) return;
     pendingUserId = userId;
+    pendingGetState = getStateFn;
+    markDirty(userId, 'scheduled');
     pendingGetState = getStateFn;
     clearTimeout(pushTimer);
     clearTimeout(retryTimer);
@@ -296,6 +327,7 @@ window.STG_CLOUD = (() => {
         streak: Number(profile.streak) || 0,
         trees: Number(profile.trees) || 0,
         prayers: Number(profile.prayers) || 0,
+        is_public: true,
         updated_at: new Date().toISOString(),
       }, { onConflict: 'user_id' });
       if (error) return { ok: false, error: error.message };
@@ -409,6 +441,9 @@ window.STG_CLOUD = (() => {
     onStatus,
     getLastError,
     hasPending,
+    hasPendingFor,
+    markDirty,
+    clearDirty,
     getSessionUser,
     signUp,
     login,
