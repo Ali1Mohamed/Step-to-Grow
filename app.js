@@ -465,7 +465,7 @@
     } catch { return defaultState(); }
   }
 
-  let state = loadState();
+  let currentCloudUser = null;
   let currentView = 'overview';
   let taskFilter = 'all';
   let adhkarTab = 'morning';
@@ -477,12 +477,13 @@
   let historySelectedDate = toLocalISO();
   let authTab = 'login';
   let lastSuggestedHabit = null;
-  let currentCloudUser = null;
   let taskViewMode = 'list'; // 'list' | 'kanban'
   let musicFloating = false;
   let musicHomeParent = null;
   let musicHomeNext = null;
   let quoteIndex = new Date().getDate() % Math.max(1, DATA.QUOTES.length);
+
+  let state = loadState();
 
   const pomo = { mode: 'focus', running: false, remainingSec: state.settings.pomo.focus * 60, endAt: null, timerId: null };
 
