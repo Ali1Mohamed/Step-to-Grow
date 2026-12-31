@@ -128,10 +128,14 @@ window.STG_ENH = (() => {
     let added = 0;
     const templates = (state.tasks || []).filter((t) => t.repeat && t.repeat !== 'none' && t.due && t.due < td && !t.repeatSpawnedFor?.includes(td));
     templates.forEach((tpl) => {
+      const dayDiff = Math.round((new Date(td + 'T12:00:00') - new Date(tpl.due + 'T12:00:00')) / 86400000);
+      const customDays = Math.max(2, Number(tpl.repeatEveryDays) || 2);
       const shouldSpawn = tpl.repeat === 'daily'
         || (tpl.repeat === 'weekdays' && dow >= 0 && dow <= 4)
         || (tpl.repeat === 'weekly' && new Date(tpl.due + 'T12:00:00').getDay() === dow)
-        || (tpl.repeat === 'monthly' && Number(tpl.due.slice(8, 10)) === new Date().getDate());
+        || (tpl.repeat === 'biweekly' && dayDiff > 0 && dayDiff % 14 === 0)
+        || (tpl.repeat === 'monthly' && Number(tpl.due.slice(8, 10)) === new Date().getDate())
+        || (tpl.repeat === 'custom' && dayDiff > 0 && dayDiff % customDays === 0);
       if (shouldSpawn) {
         tpl.repeatSpawnedFor = tpl.repeatSpawnedFor || [];
         tpl.repeatSpawnedFor.push(td);
@@ -139,8 +143,19 @@ window.STG_ENH = (() => {
         if (!exists) {
           state.tasks.unshift({
             id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-            title: tpl.title, priority: tpl.priority, tag: tpl.tag || '',
-            due: td, done: false, status: 'todo', repeat: 'none',
+            title: tpl.title,
+            description: tpl.description || '',
+            category: tpl.category || tpl.tag || '',
+            priority: tpl.priority,
+            tag: tpl.tag || '',
+            estMin: tpl.estMin || 30,
+            actualMin: 0,
+            notes: tpl.notes || '',
+            subtasks: Array.isArray(tpl.subtasks) ? tpl.subtasks.map((s) => ({ ...s, done: false })) : [],
+            due: td,
+            done: false,
+            status: 'todo',
+            repeat: 'none',
           });
           added++;
         }

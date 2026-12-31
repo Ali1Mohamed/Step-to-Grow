@@ -31,7 +31,7 @@ window.STG_PROD = (() => {
     return `${String(Math.floor(c / 60)).padStart(2, '0')}:${String(c % 60).padStart(2, '0')}`;
   };
 
-  let extraTaskView = 'none'; // 'none' | 'calendar' | 'priority' | 'analytics'
+  let extraTaskView = 'calendar'; // default visible: 'calendar' | 'priority' | 'analytics' | 'none'
   let plannerView = 'daily'; // 'daily' | 'weekly'
   let pendingSuggestions = [];
   let syncGuard = false;
@@ -247,32 +247,47 @@ window.STG_PROD = (() => {
         <text x="${x + bw / 2}" y="110" text-anchor="middle" fill="var(--text-muted)" font-size="10">${d.label}</text>`;
     }).join('');
     const maxMin = Math.max(1, a.plannedMin, a.actualMin);
+    const diffMin = a.actualMin - a.plannedMin;
+    const accPct = a.plannedMin > 0 ? Math.round((a.actualMin / a.plannedMin) * 100) : 0;
+    const accLabel = a.plannedMin === 0 ? '—' : (diffMin === 0 ? (ar ? '🎯 مطابق تماماً' : '🎯 Exact') : diffMin > 0 ? (ar ? `⚠️ أطول بـ ${diffMin} د` : `⚠️ +${diffMin}m over`) : (ar ? `✅ أسرع بـ ${Math.abs(diffMin)} د` : `✅ ${Math.abs(diffMin)}m saved`));
+    const prioCounts = ['critical', 'high', 'medium', 'low'].map((p) => {
+      const grp = state.tasks.filter((t) => (t.priority || 'medium') === p);
+      return { p, total: grp.length, done: grp.filter((t) => t.done).length };
+    });
+    const focusToday = (state.pomoStats?.byDate?.[todayISO()]?.minutes) || 0;
 
     return `
       <div class="p610-mini-stats" style="margin-bottom:12px">
         <div><small>${ar ? 'إنجاز اليوم' : 'Daily Rate'}</small><strong style="color:var(--emerald)">${a.dailyRate}%</strong></div>
         <div><small>${ar ? 'إنجاز الأسبوع' : 'Weekly Rate'}</small><strong style="color:var(--primary)">${a.weeklyRate}%</strong></div>
-        <div><small>${ar ? 'مهام مكتملة' : 'Completed'}</small><strong>${a.done} / ${a.total}</strong></div>
+        <div><small>${ar ? 'مهام مكتملة' : 'Completed'}</small><strong dir="ltr">${a.done} / ${a.total}</strong></div>
         <div><small>${ar ? 'مهام متأخرة' : 'Overdue'}</small><strong style="color:${a.overdue ? 'var(--rose)' : 'var(--emerald)'}">${a.overdue}</strong></div>
+        <div><small>${ar ? 'دقة التخطيط' : 'Time Accuracy'}</small><strong dir="ltr">${a.plannedMin ? `${accPct}%` : '—'}</strong></div>
+        <div><small>${ar ? 'تركيز اليوم' : 'Focus Today'}</small><strong dir="ltr">${(focusToday / 60).toFixed(1)} h</strong></div>
       </div>
       <div class="grid-2">
         <div>
           <h4 style="margin-bottom:6px">📈 ${ar ? 'اتجاه الإنجاز (آخر 7 أيام)' : '7-Day Completion Trend'}</h4>
           <svg class="bar-chart-svg" viewBox="0 0 ${W} ${H}">${bars}</svg>
+          <h4 style="margin:10px 0 6px">🚦 ${ar ? 'توزيع المهام حسب الأولوية' : 'By Priority'}</h4>
+          <div class="cat-legend">${prioCounts.map((pc) => {
+            const pct = pc.total ? Math.round((pc.done / pc.total) * 100) : 0;
+            return `<div class="cat-bar-row"><div class="cat-bar-head"><span>${prioLabel(pc.p, ar)}</span><small dir="ltr">${pc.done}/${pc.total} (${pct}%)</small></div><div class="progress-bar"><div class="progress-fill ${pc.p === 'critical' ? 'fill-rose' : pc.p === 'high' ? 'fill-amber' : 'fill-emerald'}" style="width:${pct}%"></div></div></div>`;
+          }).join('')}</div>
         </div>
         <div>
-          <h4 style="margin-bottom:6px">⏱️ ${ar ? 'الوقت المخطط مقابل الفعلي' : 'Planned vs Actual Time'}</h4>
+          <div class="cat-bar-head" style="margin-bottom:6px"><h4>⏱️ ${ar ? 'الوقت المخطط مقابل الفعلي' : 'Planned vs Actual Time'}</h4><small class="tag-emerald">${accLabel}</small></div>
           <div class="cat-bar-row" style="margin-bottom:8px">
-            <div class="cat-bar-head"><span>${ar ? 'مخطط (Estimated)' : 'Planned'}</span><strong>${(a.plannedMin / 60).toFixed(1)} h</strong></div>
+            <div class="cat-bar-head"><span>${ar ? 'مخطط (Estimated)' : 'Planned'}</span><strong dir="ltr">${(a.plannedMin / 60).toFixed(1)} h (${a.plannedMin}m)</strong></div>
             <div class="progress-bar"><div class="progress-fill fill-indigo" style="width:${Math.round((a.plannedMin / maxMin) * 100)}%"></div></div>
           </div>
           <div class="cat-bar-row" style="margin-bottom:10px">
-            <div class="cat-bar-head"><span>${ar ? 'فعلي (Actual)' : 'Actual'}</span><strong>${(a.actualMin / 60).toFixed(1)} h</strong></div>
+            <div class="cat-bar-head"><span>${ar ? 'فعلي (Actual)' : 'Actual'}</span><strong dir="ltr">${(a.actualMin / 60).toFixed(1)} h (${a.actualMin}m)</strong></div>
             <div class="progress-bar"><div class="progress-fill fill-emerald" style="width:${Math.round((a.actualMin / maxMin) * 100)}%"></div></div>
           </div>
           <h4 style="margin-bottom:6px">🏷️ ${ar ? 'الإنتاجية حسب التصنيف' : 'By Category'}</h4>
           <div class="cat-legend">${a.categories.map((c) => `
-            <div class="cat-bar-row"><div class="cat-bar-head"><span>${esc(c.name)}</span><small>${c.done}/${c.total} (${c.pct}%)</small></div>
+            <div class="cat-bar-row"><div class="cat-bar-head"><span>${esc(c.name)}</span><small dir="ltr">${c.done}/${c.total} (${c.pct}%)</small></div>
             <div class="progress-bar"><div class="progress-fill fill-emerald" style="width:${c.pct}%"></div></div></div>`).join('') || `<small class="subtitle">—</small>`}</div>
         </div>
       </div>`;
@@ -294,6 +309,8 @@ window.STG_PROD = (() => {
       const daysInMo = new Date(yr, mo + 1, 0).getDate();
       const firstDow = base.getDay();
       const mLabel = base.toLocaleDateString(ar ? 'ar-EG' : 'en-US', { month: 'long', year: 'numeric' });
+      const wkNames = ar ? ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const wkHdr = wkNames.map((n) => `<div style="text-align:center;font-size:0.74rem;font-weight:700;color:var(--text-muted);padding:4px 0">${n}</div>`).join('');
       const cells = [];
       for (let i = 0; i < firstDow; i++) cells.push('<div class="prod-cal-cell empty"></div>');
       for (let d = 1; d <= daysInMo; d++) {
@@ -314,7 +331,7 @@ window.STG_PROD = (() => {
             <button type="button" class="icon-btn" id="prod-cal-next" aria-label="Next month">←</button>
           </div>
         </div>
-        <div class="prod-cal-grid">${cells.join('')}</div>`;
+        <div class="prod-cal-grid">${wkHdr}${cells.join('')}</div>`;
     } else if (extraTaskView === 'priority') {
       const groups = ['critical', 'high', 'medium', 'low'];
       body = `<div class="grid-2">${groups.map((g) => {
@@ -404,7 +421,7 @@ window.STG_PROD = (() => {
         </div>
       </div>
       <div class="list-stack">${pendingSuggestions.map((sg) => `<div class="bill-row">
-        <span><strong dir="ltr">${sg.start} – ${sg.end}</strong> • ${esc(sg.title)} <small class="subtitle">(${prioLabel(sg.priority, ar)})</small></span>
+        <span><strong dir="ltr">${sg.start} – ${sg.end}</strong> • ${esc(sg.title)} <small class="subtitle">(${prioLabel(sg.priority, ar)} • ${sg.estMin}m • ${ar ? 'أول وقت فراغ' : 'first free slot'})</small></span>
         <span style="display:flex;gap:5px">
           <button type="button" class="btn btn-soft btn-sm" data-prod-sug-ok="${esc(sg.sugId)}">✓ ${ar ? 'اعتماد' : 'Approve'}</button>
           <button type="button" class="btn btn-ghost btn-sm" data-prod-sug-no="${esc(sg.sugId)}">✕ ${ar ? 'رفض' : 'Reject'}</button>
@@ -486,7 +503,19 @@ window.STG_PROD = (() => {
           </div>
           <div class="form-row-2">
             <label class="field"><span>${ar ? 'الحالة' : 'Status'}</span><select id="prod-tm-status"><option value="todo">${ar ? 'للتنفيذ' : 'To Do'}</option><option value="doing">${ar ? 'قيد التنفيذ' : 'In Progress'}</option><option value="done">${ar ? 'مكتملة' : 'Completed'}</option></select></label>
-            <label class="field"><span>${ar ? 'التكرار' : 'Repeat'}</span><select id="prod-tm-rep"><option value="none">${ar ? 'مرة واحدة' : 'Once'}</option><option value="daily">${ar ? 'يومياً' : 'Daily'}</option><option value="weekly">${ar ? 'أسبوعياً' : 'Weekly'}</option><option value="monthly">${ar ? 'شهرياً' : 'Monthly'}</option></select></label>
+            <label class="field"><span>${ar ? 'التكرار' : 'Repeat'}</span><select id="prod-tm-rep"><option value="none">${ar ? 'مرة واحدة' : 'Once'}</option><option value="daily">${ar ? 'يومياً' : 'Daily'}</option><option value="weekdays">${ar ? 'أيام العمل (أحد–خميس)' : 'Weekdays'}</option><option value="weekly">${ar ? 'أسبوعياً' : 'Weekly'}</option><option value="biweekly">${ar ? 'كل أسبوعين' : 'Biweekly'}</option><option value="monthly">${ar ? 'شهرياً' : 'Monthly'}</option><option value="custom">${ar ? 'مخصص (كل X أيام)' : 'Custom (every N days)'}</option></select></label>
+          </div>
+          <label class="field hidden" id="prod-tm-rep-every-wrap"><span>${ar ? 'كرّر كل كام يوم؟' : 'Repeat every N days:'}</span><input type="number" id="prod-tm-rep-every" min="2" max="365" value="3" /></label>
+          <div style="border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface-2)">
+            <small class="subtitle" style="display:block;font-weight:700;margin-bottom:6px">🧩 ${ar ? 'المهام الفرعية (Subtasks — اكتب كل خطوة في سطر)' : 'Subtasks (one per line)'}</small>
+            <textarea id="prod-tm-subtasks" rows="2" placeholder="${ar ? 'خطوة 1\nخطوة 2\nخطوة 3' : 'Step 1\nStep 2'}"></textarea>
+          </div>
+          <div style="border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface-2)">
+            <small class="subtitle" style="display:block;font-weight:700;margin-bottom:6px">🔗 ${ar ? 'ربط مباشر ببلوك في جدول اليوم (اختياري)' : 'Link to Time Block (optional)'}</small>
+            <div class="form-row-2">
+              <input type="time" id="prod-tm-blk-start" aria-label="Block start" value="" />
+              <input type="time" id="prod-tm-blk-end" aria-label="Block end" value="" />
+            </div>
           </div>
           <label class="field"><span>${ar ? 'ملاحظات إضافية' : 'Notes'}</span><textarea id="prod-tm-notes" rows="2"></textarea></label>
           <button type="submit" class="btn btn-primary">${ar ? '💾 حفظ المهمة' : '💾 Save Task'}</button>
@@ -510,6 +539,16 @@ window.STG_PROD = (() => {
     document.getElementById('prod-tm-act').value = existing ? (existing.actualMin || 0) : 0;
     document.getElementById('prod-tm-status').value = existing ? (existing.done ? 'done' : (existing.status || 'todo')) : 'todo';
     document.getElementById('prod-tm-rep').value = existing ? (existing.repeat || 'none') : 'none';
+    const repEveryWrap = document.getElementById('prod-tm-rep-every-wrap');
+    const repEveryIn = document.getElementById('prod-tm-rep-every');
+    if (repEveryIn) repEveryIn.value = existing && existing.repeatEveryDays ? existing.repeatEveryDays : 3;
+    if (repEveryWrap) repEveryWrap.classList.toggle('hidden', !(existing && existing.repeat === 'custom'));
+    const subsEl = document.getElementById('prod-tm-subtasks');
+    if (subsEl) subsEl.value = existing && Array.isArray(existing.subtasks) ? existing.subtasks.map((s) => (s.done ? '[x] ' : '') + s.title).join('\n') : '';
+    const linkedBlk = existing ? state.timeBlocks.find((b) => b.taskId === existing.id) : null;
+    const bsEl = document.getElementById('prod-tm-blk-start'), beEl = document.getElementById('prod-tm-blk-end');
+    if (bsEl) bsEl.value = linkedBlk ? linkedBlk.start : '';
+    if (beEl) beEl.value = linkedBlk ? linkedBlk.end : '';
     document.getElementById('prod-tm-notes').value = existing ? (existing.notes || '') : '';
     modal.classList.remove('hidden');
   }
@@ -644,7 +683,9 @@ window.STG_PROD = (() => {
     document.addEventListener('change', (e) => {
       const t = e.target, st = getState();
       ensureState(st);
-      if (t.id === 'prod-blk-task' && t.value) {
+      if (t.id === 'prod-tm-rep') {
+        document.getElementById('prod-tm-rep-every-wrap')?.classList.toggle('hidden', t.value !== 'custom');
+      } else if (t.id === 'prod-blk-task' && t.value) {
         const task = st.tasks.find((x) => x.id === t.value);
         const titleEl = document.getElementById('prod-blk-title');
         if (task && titleEl && !titleEl.value.trim()) titleEl.value = task.title;
@@ -702,6 +743,13 @@ window.STG_PROD = (() => {
         ensureState(st);
         const editId = document.getElementById('prod-tm-id').value;
         const status = document.getElementById('prod-tm-status').value;
+        const repMode = document.getElementById('prod-tm-rep').value || 'none';
+        const repEvery = repMode === 'custom' ? Math.max(2, Number(document.getElementById('prod-tm-rep-every')?.value) || 3) : null;
+        const rawSubs = (document.getElementById('prod-tm-subtasks')?.value || '').split('\n').map((l) => l.trim()).filter(Boolean);
+        const subtasks = rawSubs.map((line, i) => {
+          const isDone = /^\[x\]\s*/i.test(line);
+          return { id: 'sub_' + Date.now().toString(36) + '_' + i, title: line.replace(/^\[[ xX]\]\s*/, '').trim(), done: isDone };
+        });
         const payload = {
           title: document.getElementById('prod-tm-title').value.trim(),
           description: document.getElementById('prod-tm-desc').value.trim(),
@@ -714,15 +762,25 @@ window.STG_PROD = (() => {
           actualMin: Math.max(0, Number(document.getElementById('prod-tm-act').value) || 0),
           status,
           done: status === 'done',
-          repeat: document.getElementById('prod-tm-rep').value || 'none',
+          repeat: repMode,
+          repeatEveryDays: repEvery,
+          subtasks,
           notes: document.getElementById('prod-tm-notes').value.trim(),
         };
+        let targetTaskId = editId;
         if (editId) {
           const ex = st.tasks.find((x) => x.id === editId);
           if (ex) { Object.assign(ex, payload); syncFromTask(st, ex.id); }
         } else {
           const created = { id: tuid(), ...payload, completedAt: payload.done ? new Date().toISOString() : null };
           st.tasks.unshift(created);
+          targetTaskId = created.id;
+        }
+        // Optional direct time-block link from inside the task modal!
+        const blkS = document.getElementById('prod-tm-blk-start')?.value || '';
+        const blkE = document.getElementById('prod-tm-blk-end')?.value || '';
+        if (blkS && targetTaskId) {
+          linkTaskToBlock(st, targetTaskId, payload.due || todayISO(), blkS, blkE || fromMins(toMins(blkS) + payload.estMin));
         }
         document.getElementById('prod-task-modal')?.classList.add('hidden');
         save(); renderAll();
@@ -743,6 +801,7 @@ window.STG_PROD = (() => {
     renderTasksExtrasPanel,
     renderPlannerPanel,
     openTaskModal,
+    setTaskView: (v) => { extraTaskView = v; },
     bindEvents,
   };
 })();

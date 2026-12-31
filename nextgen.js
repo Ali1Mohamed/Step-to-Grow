@@ -162,25 +162,26 @@ window.STG_NEXT = (() => {
     }
   }
 
-  // ---------- #25 Task Subtasks HTML ----------
+  // ---------- #25 Task Subtasks HTML (Upgraded with % bar & clear state) ----------
   const openSubtaskSet = new Set();
   function renderSubtaskArea(tk, ar) {
     const subs = Array.isArray(tk.subtasks) ? tk.subtasks : [];
     const done = subs.filter((s) => s.done).length;
     const isOpen = openSubtaskSet.has(tk.id);
     const pct = subs.length ? Math.round((done / subs.length) * 100) : 0;
-    const badge = `<button type="button" class="chip-btn ng-sub-toggle" data-ng-subtoggle="${esc(tk.id)}" title="${ar ? 'مهام فرعية' : 'Subtasks'}">🧩 ${subs.length ? `${done}/${subs.length}` : '+'}</button>`;
+    const allDone = subs.length > 0 && done === subs.length;
+    const badge = `<button type="button" class="chip-btn ng-sub-toggle ${allDone ? 'active' : ''}" data-ng-subtoggle="${esc(tk.id)}" title="${ar ? 'عرض/إضافة مهام فرعية' : 'Subtasks'}">🧩 ${subs.length ? `${done}/${subs.length} (${pct}%)` : (ar ? '+ فرعية' : '+ sub')}</button>`;
     if (!isOpen) return { badge, panel: '' };
     const panel = `<div class="ng-sub-panel">
-      ${subs.length ? `<div class="progress-bar" style="height:5px;margin-bottom:6px"><div class="progress-fill fill-emerald" style="width:${pct}%"></div></div>` : ''}
+      ${subs.length ? `<div class="cat-bar-head" style="margin-bottom:4px"><small class="subtitle">${ar ? 'تقدّم المهام الفرعية:' : 'Subtasks progress:'}</small><small class="tag-emerald">${pct}%${allDone ? (ar ? ' • مكتملة 🎉' : ' • All done 🎉') : ''}</small></div><div class="progress-bar" style="height:6px;margin-bottom:8px"><div class="progress-fill fill-emerald" style="width:${pct}%"></div></div>` : ''}
       ${subs.map((s) => `<div class="ng-sub-row ${s.done ? 'done' : ''}">
-        <button type="button" class="task-check sm ${s.done ? 'checked' : ''}" data-ng-subchk="${esc(tk.id)}|${esc(s.id)}">${s.done ? '✓' : ''}</button>
-        <span>${esc(s.title)}</span>
-        <button type="button" class="row-del" data-ng-subdel="${esc(tk.id)}|${esc(s.id)}">✕</button>
-      </div>`).join('')}
+        <button type="button" class="task-check sm ${s.done ? 'checked' : ''}" data-ng-subchk="${esc(tk.id)}|${esc(s.id)}" aria-label="Toggle subtask">${s.done ? '✓' : ''}</button>
+        <span style="flex:1;${s.done ? 'text-decoration:line-through;opacity:0.6' : ''}">${esc(s.title)}</span>
+        <button type="button" class="row-del" data-ng-subdel="${esc(tk.id)}|${esc(s.id)}" aria-label="Delete subtask">✕</button>
+      </div>`).join('') || `<small class="subtitle" style="display:block;margin-bottom:6px">${ar ? 'لا توجد خطوات فرعية بعد — قسّم المهمة لخطوات صغيرة بالأسفل!' : 'No subtasks yet — break this task into small steps!'}</small>`}
       <form class="inline-form ng-sub-form" data-task-id="${esc(tk.id)}" style="grid-template-columns:1fr auto;margin:6px 0 0">
-        <input type="text" placeholder="${ar ? 'أضف مهمة فرعية...' : 'Add subtask...'}" style="padding:5px 8px;font-size:0.8rem" required />
-        <button type="submit" class="btn btn-soft btn-sm">+</button>
+        <input type="text" placeholder="${ar ? 'اكتب خطوة فرعية واضغط Enter...' : 'Add subtask & press Enter...'}" style="padding:6px 10px;font-size:0.82rem" required />
+        <button type="submit" class="btn btn-primary btn-sm">+ ${ar ? 'إضافة' : 'Add'}</button>
       </form>
     </div>`;
     return { badge, panel };

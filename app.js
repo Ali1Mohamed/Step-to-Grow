@@ -1549,9 +1549,13 @@
     const isOverdue = !tk.done && tk.due && tk.due < td;
     const pk = tk.priority === 'critical' ? null : (tk.priority === 'high' ? 'prio_high' : tk.priority === 'low' ? 'prio_low' : 'prio_medium');
     const pTxt = tk.priority === 'critical' ? (isAr() ? 'حرج' : 'Critical') : t(pk);
+    const repMap = { daily: isAr() ? 'يومياً' : 'Daily', weekdays: isAr() ? 'أيام العمل' : 'Weekdays', weekly: isAr() ? 'أسبوعياً' : 'Weekly', biweekly: isAr() ? 'كل أسبوعين' : 'Biweekly', monthly: isAr() ? 'شهرياً' : 'Monthly', custom: isAr() ? `كل ${tk.repeatEveryDays || 2}ي` : `Every ${tk.repeatEveryDays || 2}d` };
+    const repBadge = tk.repeat && tk.repeat !== 'none' ? `<span class="tag-emerald">🔁 ${repMap[tk.repeat] || tk.repeat}</span>` : '';
+    const linkedBlk = (state.timeBlocks || []).find((b) => b.taskId === tk.id);
+    const blkBadge = linkedBlk ? `<span class="tag-emerald" dir="ltr">🔗 ${esc(linkedBlk.start)}–${esc(linkedBlk.end)}</span>` : '';
     const sub = NEXT ? NEXT.renderSubtaskArea(tk, isAr()) : { badge: '', panel: '' };
     return `<div class="task-row ${tk.done ? 'done' : ''} ${isOverdue ? 'task-overdue' : ''} ${sub.panel ? 'has-subpanel' : ''}"><button class="task-check ${tk.done ? 'checked' : ''}" data-toggle-task="${esc(tk.id)}">${tk.done ? '✓' : ''}</button>
-      <div class="task-body"><div class="task-title">${esc(tk.title)}</div><div class="task-meta"><span class="priority-badge ${PRIORITY_CLS[tk.priority] || 'prio-medium'}">${pTxt}</span>${tk.tag ? `<span>#${esc(tk.tag)}</span>` : ''}${tk.due ? `<span>${isOverdue ? '⚠️' : '📅'} ${esc(tk.due)}</span>` : ''}${tk.estMin ? `<span>⏱ ${tk.estMin}m</span>` : ''}${sub.badge}</div></div>
+      <div class="task-body"><div class="task-title">${esc(tk.title)}</div><div class="task-meta"><span class="priority-badge ${PRIORITY_CLS[tk.priority] || 'prio-medium'}">${pTxt}</span>${tk.tag ? `<span dir="ltr">#${esc(tk.tag)}</span>` : ''}${tk.due ? `<span dir="ltr">${isOverdue ? '⚠️' : '📅'} ${esc(tk.due)}</span>` : ''}${tk.estMin ? `<span dir="ltr">⏱ ${tk.estMin}m${tk.actualMin ? `/${tk.actualMin}m` : ''}</span>` : ''}${repBadge}${blkBadge}${sub.badge}</div></div>
       <button type="button" class="row-edit" data-prod-schedule-task="${esc(tk.id)}" title="${isAr() ? 'إسناد لجدول اليوم' : 'Schedule today'}" aria-label="Schedule task">📅</button>
       <button type="button" class="row-edit" data-prod-edit-task="${esc(tk.id)}" title="${isAr() ? 'تفاصيل المهمة وتتبع الوقت' : 'Details & time tracking'}" aria-label="Task details">📝</button>
       ${isOverdue ? `<button type="button" class="row-postpone" data-postpone-task="${esc(tk.id)}" title="${isAr() ? 'تأجيل لبكرة' : 'Move to tomorrow'}">⏭</button>` : ''}

@@ -648,7 +648,9 @@
               <option value="daily">يومياً</option>
               <option value="weekdays">أيام العمل</option>
               <option value="weekly">أسبوعياً</option>
+              <option value="biweekly">كل أسبوعين</option>
               <option value="monthly">شهرياً</option>
+              <option value="custom">مخصص</option>
             </select>
             <button type="submit" class="btn btn-primary" data-i18n="add_task">+ إضافة مهمة</button>
           </form>
@@ -667,6 +669,7 @@
               <input type="search" id="task-search" aria-label="Search tasks" placeholder="بحث في المهام..." style="width:165px;padding:6px 10px" />
               <button class="btn btn-soft btn-sm" id="btn-export-tasks-csv" title="تصدير المهام CSV">CSV</button>
               <button class="btn btn-soft btn-sm" id="btn-toggle-kanban">🗂️ Kanban / قائمة</button>
+              <button type="button" class="btn btn-soft btn-sm" data-goto="schedule" title="فتح المخطط الذكي والجدولة">🧠 جدولة ذكية</button>
               <button class="btn btn-ghost btn-sm" id="btn-clear-done-tasks" data-i18n="clear_done">مسح المكتملة</button>
             </div>
           </div>
