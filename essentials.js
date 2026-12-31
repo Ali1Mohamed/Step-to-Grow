@@ -237,6 +237,7 @@ window.STG_ESS = (() => {
       ...localState,
       ...imported,
       tasks: mergeById(localState.tasks, imported.tasks),
+      timeBlocks: mergeById(localState.timeBlocks, imported.timeBlocks),
       habits: mergeById(localState.habits, imported.habits),
       expenses: mergeById(localState.expenses, imported.expenses),
       savingsGoals: mergeById(localState.savingsGoals, imported.savingsGoals),

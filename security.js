@@ -10,7 +10,7 @@
 window.STG_SEC = (() => {
   'use strict';
 
-  const SCHEMA_VERSION = 2;
+  const SCHEMA_VERSION = 3;
   const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
   const MAX_BACKUP_BYTES = 8 * 1024 * 1024; // 8 MB safety cap
   const ALLOWED_CHALLENGE_TYPES = new Set(['prayers', 'study', 'quran', 'tasks', 'habits']);
@@ -199,6 +199,9 @@ window.STG_SEC = (() => {
       state.energyLogs = (state.energyLogs && typeof state.energyLogs === 'object') ? state.energyLogs : {};
       state.dailyFocus = (state.dailyFocus && typeof state.dailyFocus === 'object') ? state.dailyFocus : {};
       state.profile = (state.profile && typeof state.profile === 'object') ? state.profile : {};
+    }
+    if (ver < 3) {
+      state.timeBlocks = Array.isArray(state.timeBlocks) ? state.timeBlocks : [];
       state._schemaVersion = SCHEMA_VERSION;
     }
     return state;
@@ -244,6 +247,7 @@ window.STG_SEC = (() => {
       ...primary,
       settings: mergeObjectsPreferNewer(local.settings, remote.settings, preferRemote),
       tasks: mergeById(local.tasks, remote.tasks),
+      timeBlocks: mergeById(local.timeBlocks, remote.timeBlocks),
       habits: mergeById(local.habits, remote.habits),
       expenses: mergeById(local.expenses, remote.expenses),
       savingsGoals: mergeById(local.savingsGoals, remote.savingsGoals),

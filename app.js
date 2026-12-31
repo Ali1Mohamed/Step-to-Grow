@@ -24,6 +24,7 @@
   const P1620 = window.STG_P1620;
   const V2 = window.STG_V2;
   const SEC = window.STG_SEC;
+  const PROD = window.STG_PROD;
   let editingItemCtx = null;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
@@ -283,8 +284,8 @@
     { id: 'health', emoji: '💊', color: '#10b981' }, { id: 'fun', emoji: '🎮', color: '#06b6d4' },
     { id: 'edu', emoji: '📚', color: '#6366f1' }, { id: 'other', emoji: '📦', color: '#64748b' },
   ];
-  const PRIORITY_RANK = { high: 1, medium: 2, low: 3 };
-  const PRIORITY_CLS = { high: 'prio-high', medium: 'prio-medium', low: 'prio-low' };
+  const PRIORITY_RANK = { critical: 0, high: 1, medium: 2, low: 3 };
+  const PRIORITY_CLS = { critical: 'prio-critical', high: 'prio-high', medium: 'prio-medium', low: 'prio-low' };
 
   function prayerLabel(k) { return t('prayers')[k] || k; }
   function allCategories() { return [...CATEGORIES, ...((state && state.settings && state.settings.customCategories) || [])]; }
@@ -1546,10 +1547,12 @@
   function taskRowHTML(tk) {
     const td = toLocalISO();
     const isOverdue = !tk.done && tk.due && tk.due < td;
-    const pk = tk.priority === 'high' ? 'prio_high' : tk.priority === 'low' ? 'prio_low' : 'prio_medium';
+    const pk = tk.priority === 'critical' ? null : (tk.priority === 'high' ? 'prio_high' : tk.priority === 'low' ? 'prio_low' : 'prio_medium');
+    const pTxt = tk.priority === 'critical' ? (isAr() ? 'حرج' : 'Critical') : t(pk);
     const sub = NEXT ? NEXT.renderSubtaskArea(tk, isAr()) : { badge: '', panel: '' };
     return `<div class="task-row ${tk.done ? 'done' : ''} ${isOverdue ? 'task-overdue' : ''} ${sub.panel ? 'has-subpanel' : ''}"><button class="task-check ${tk.done ? 'checked' : ''}" data-toggle-task="${esc(tk.id)}">${tk.done ? '✓' : ''}</button>
-      <div class="task-body"><div class="task-title">${esc(tk.title)}</div><div class="task-meta"><span class="priority-badge ${PRIORITY_CLS[tk.priority] || 'prio-medium'}">${t(pk)}</span>${tk.tag ? `<span>#${esc(tk.tag)}</span>` : ''}${tk.due ? `<span>${isOverdue ? '⚠️' : '📅'} ${esc(tk.due)}</span>` : ''}${sub.badge}</div></div>
+      <div class="task-body"><div class="task-title">${esc(tk.title)}</div><div class="task-meta"><span class="priority-badge ${PRIORITY_CLS[tk.priority] || 'prio-medium'}">${pTxt}</span>${tk.tag ? `<span>#${esc(tk.tag)}</span>` : ''}${tk.due ? `<span>${isOverdue ? '⚠️' : '📅'} ${esc(tk.due)}</span>` : ''}${tk.estMin ? `<span>⏱ ${tk.estMin}m</span>` : ''}${sub.badge}</div></div>
+      <button type="button" class="row-edit" data-prod-schedule-task="${esc(tk.id)}" title="${isAr() ? 'إسناد لجدول اليوم' : 'Schedule today'}">📅</button>
       ${isOverdue ? `<button type="button" class="row-postpone" data-postpone-task="${esc(tk.id)}" title="${isAr() ? 'تأجيل لبكرة' : 'Move to tomorrow'}">⏭</button>` : ''}
       <button type="button" class="row-edit" data-edit-task="${esc(tk.id)}" title="${isAr() ? 'تعديل' : 'Edit'}">✏️</button>
       <button class="row-del" data-del-task="${esc(tk.id)}">🗑</button>${sub.panel}</div>`;
@@ -1680,6 +1683,7 @@
     list.sort((a, b) => Number(a.done) - Number(b.done) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
     document.getElementById('tasks-list').innerHTML = list.map(taskRowHTML).join('') || `<div class="empty-state">${isAr() ? '✨ مفيش مهام مطابقة للفلتر الحالي — جرّب إضافة مهمة جديدة أو تغيير الفلتر.' : '✨ No tasks match this filter — add a task or adjust your filter.'}</div>`;
     renderKanbanBoard();
+    if (PROD) PROD.renderTasksExtrasPanel({ state, ar: isAr() });
   }
   function renderSchedule() {
     const di = document.getElementById('schedule-date'), dt = di.value || toLocalISO(); di.value = dt;
@@ -1701,6 +1705,7 @@
     const badge = document.getElementById('sched-planned-badge');
     if (badge) badge.textContent = `${plannedCount} / 18`;
     document.getElementById('schedule-grid').innerHTML = rows.join('');
+    if (PROD) PROD.renderPlannerPanel({ state, ar: isAr(), dateIso: dt });
   }
   function renderHabits() {
     const td = toLocalISO(), l7 = Array.from({ length: 7 }, (_, i) => addDays(td, i - 6));
@@ -2334,7 +2339,7 @@
         saveState(); checkLevelUp(); renderAll();
       }
       const dh = e.target.closest('[data-tap-dhikr]'); if (dh) { const td = toLocalISO(), id = dh.dataset.tapDhikr, tg = Number(dh.dataset.target); state.adhkarLogs[td] = state.adhkarLogs[td] || {}; state.adhkarLogs[td][id] = (state.adhkarLogs[td][id] || 0) < tg ? (state.adhkarLogs[td][id] || 0) + 1 : 0; saveState(); renderPrayerView(); }
-      const tt = e.target.closest('[data-toggle-task]'); if (tt) { const x = state.tasks.find((a) => a.id === tt.dataset.toggleTask); if (x) { x.done = !x.done; if (x.done && SKY) SKY.awardGold(state, 10, 'task'); if (x.done && TURBO) TURBO.checkMitBonus(state, showToast, (amt) => { if (SKY) SKY.awardGold(state, amt, 'mit'); }, isAr()); saveState(); renderAll(); } }
+      const tt = e.target.closest('[data-toggle-task]'); if (tt) { const x = state.tasks.find((a) => a.id === tt.dataset.toggleTask); if (x) { x.done = !x.done; if (PROD) PROD.syncFromTask(state, x.id); if (x.done && SKY) SKY.awardGold(state, 10, 'task'); if (x.done && TURBO) TURBO.checkMitBonus(state, showToast, (amt) => { if (SKY) SKY.awardGold(state, amt, 'mit'); }, isAr()); saveState(); renderAll(); } }
       const dt2 = e.target.closest('[data-del-task]'); if (dt2) {
         const removed = state.tasks.find((x) => x.id === dt2.dataset.delTask);
         state.tasks = state.tasks.filter((x) => x.id !== dt2.dataset.delTask); saveState(); renderAll();
@@ -3340,6 +3345,16 @@
       save: saveState,
       toast: showToast,
       ar: isAr,
+    });
+  }
+  if (PROD) {
+    PROD.bindEvents({
+      getState: () => state,
+      save: saveState,
+      renderAll,
+      toast: showToast,
+      ar: isAr,
+      onAwardGold: (amt) => { if (SKY) SKY.awardGold(state, amt, 'prod'); },
     });
   }
   if (ESS) ESS.setupOfflineBanner(isAr);

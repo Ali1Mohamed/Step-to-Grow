@@ -1,5 +1,5 @@
-const CACHE_NAME = 'step-to-grow-v41';
-const ASSETS = ['./', './index.html', './styles.css', './security.js', './data.js', './auth.js', './cloud.js', './pro.js', './planner.js', './toolkit.js', './enhancements.js', './essentials.js', './skyrocket.js', './courses-data.js', './academy.js', './courses-catalog.json', './emoji-lib.js', './turbo.js', './nextgen.js', './finance-pro.js', './faith-plus.js', './apex.js', './studio.js', './scholar.js', './pillars610.js', './pillars1115.js', './pillars1620.js', './v2core.js', './app.js', './icon.svg', './manifest.json'];
+const CACHE_NAME = 'step-to-grow-v42';
+const ASSETS = ['./', './index.html', './styles.css', './security.js', './data.js', './auth.js', './cloud.js', './pro.js', './planner.js', './toolkit.js', './enhancements.js', './essentials.js', './skyrocket.js', './courses-data.js', './academy.js', './courses-catalog.json', './emoji-lib.js', './turbo.js', './nextgen.js', './finance-pro.js', './faith-plus.js', './apex.js', './studio.js', './scholar.js', './pillars610.js', './pillars1115.js', './pillars1620.js', './v2core.js', './productivity.js', './app.js', './icon.svg', './manifest.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).catch(() => {}));

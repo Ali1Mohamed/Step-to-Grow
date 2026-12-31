@@ -635,7 +635,8 @@
         <div class="card">
           <form class="task-create-form" id="task-form">
             <input type="text" id="task-title" data-i18n-ph="ph_task_full" placeholder="إيه المهمة اللي عايز تنجزها؟" required />
-            <select id="task-priority">
+            <select id="task-priority" aria-label="Task priority">
+              <option value="critical">🔴 حرج (Critical)</option>
               <option value="high" data-i18n="prio_high_full">أولوية عالية</option>
               <option value="medium" selected data-i18n="prio_medium_full">أولوية متوسطة</option>
               <option value="low" data-i18n="prio_low_full">أولوية منخفضة</option>
@@ -683,6 +684,7 @@
             </div>
           </div>
         </div>
+        <div id="prod-tasks-panel"></div>
       </section>
 
       <!-- VIEW 4: TIME BLOCKING SCHEDULE -->
@@ -708,6 +710,7 @@
           <p class="subtitle" style="margin-bottom:14px" data-i18n="schedule_sub">اكتب خطتك في كل ساعة (مذاكرة، شغل، صلاة، راحة) واضغط Enter للحفظ التلقائي.</p>
           <div class="schedule-grid" id="schedule-grid"></div>
         </div>
+        <div id="prod-planner-panel"></div>
       </section>
 
       <!-- VIEW 5: HABITS -->
@@ -1900,6 +1903,7 @@
   <script src="pillars1115.js"></script>
   <script src="pillars1620.js"></script>
   <script src="v2core.js"></script>
+  <script src="productivity.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
