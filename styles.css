@@ -4119,11 +4119,45 @@ button:focus-visible {
   background: var(--surface-2);
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  text-align: start;
   gap: 3px;
   min-width: 0;
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
 }
-.prod-cal-cell.empty { background: transparent; border-style: dashed; opacity: 0.35; }
+.prod-cal-cell:hover { border-color: var(--primary); }
+.prod-cal-cell.selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.prod-cal-cell.empty { background: transparent; border-style: dashed; opacity: 0.35; cursor: default; }
 .prod-cal-cell.today { border-color: var(--primary); background: var(--primary-soft); }
+.prod-timer-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--primary);
+  background: var(--primary-soft);
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.task-row.task-timing { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary-soft); }
+.row-edit.is-timing { color: var(--rose); font-weight: 800; }
+.sched-cell-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sched-cell-wrap input { width: 100%; }
+.sched-linked-strip { display: flex; flex-wrap: wrap; gap: 4px; }
+.sched-linked-chip {
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--text);
+  border: 1px solid var(--primary);
+}
+.sched-linked-chip.done { opacity: 0.55; text-decoration: line-through; }
 .prod-cal-num { font-size: 0.76rem; font-weight: 800; color: var(--text-muted); }
 .prod-cal-pill {
   font-size: 0.68rem;

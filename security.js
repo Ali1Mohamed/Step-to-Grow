@@ -10,7 +10,7 @@
 window.STG_SEC = (() => {
   'use strict';
 
-  const SCHEMA_VERSION = 3;
+  const SCHEMA_VERSION = 4;
   const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
   const MAX_BACKUP_BYTES = 8 * 1024 * 1024; // 8 MB safety cap
   const ALLOWED_CHALLENGE_TYPES = new Set(['prayers', 'study', 'quran', 'tasks', 'habits']);
@@ -156,12 +156,15 @@ window.STG_SEC = (() => {
       return { ok: false, errorAr: 'الملف لا يحتوي على بيانات Step to Grow صالحة.', errorEn: 'File does not look like a Step to Grow backup.' };
     }
     // Ensure array fields are actually arrays (never silently crash app)
-    const arrayFields = ['tasks', 'habits', 'expenses', 'savingsGoals', 'recurringBills', 'debts', 'subjects', 'studyLogs', 'forest', 'countdowns', 'challenges', 'brainDump', 'supplements', 'stickyNotes', 'visionBoard'];
+    const arrayFields = ['tasks', 'timeBlocks', 'habits', 'expenses', 'savingsGoals', 'recurringBills', 'debts', 'subjects', 'studyLogs', 'forest', 'countdowns', 'challenges', 'brainDump', 'supplements', 'stickyNotes', 'visionBoard'];
     arrayFields.forEach((f) => {
       if (f in clean && !Array.isArray(clean[f])) {
         clean[f] = [];
       }
     });
+    if ('schedule' in clean && (!clean.schedule || typeof clean.schedule !== 'object' || Array.isArray(clean.schedule))) {
+      clean.schedule = {};
+    }
     // Strip unsafe avatar / wallpaper data URLs
     if (clean.profile && clean.profile.avatarDataUrl && !isSafeRasterDataUrl(clean.profile.avatarDataUrl)) {
       clean.profile.avatarDataUrl = '';
@@ -184,7 +187,7 @@ window.STG_SEC = (() => {
         return true;
       });
     };
-    ['tasks', 'habits', 'expenses', 'savingsGoals', 'recurringBills', 'debts', 'subjects', 'countdowns', 'challenges'].forEach((f) => {
+    ['tasks', 'timeBlocks', 'habits', 'expenses', 'savingsGoals', 'recurringBills', 'debts', 'subjects', 'countdowns', 'challenges'].forEach((f) => {
       if (Array.isArray(clean[f])) clean[f] = dedup(clean[f]);
     });
     clean._schemaVersion = Number(clean._schemaVersion) || 1;
@@ -202,6 +205,35 @@ window.STG_SEC = (() => {
     }
     if (ver < 3) {
       state.timeBlocks = Array.isArray(state.timeBlocks) ? state.timeBlocks : [];
+    }
+    if (ver < 4) {
+      // Preserve legacy free-text hourly schedule map non-destructively
+      if (!state.schedule || typeof state.schedule !== 'object' || Array.isArray(state.schedule)) {
+        state.schedule = {};
+      }
+      state.timeBlocks = Array.isArray(state.timeBlocks) ? state.timeBlocks : [];
+      const validTaskIds = new Set((Array.isArray(state.tasks) ? state.tasks : []).map((t) => t && t.id).filter(Boolean));
+      const seenBlkIds = new Set();
+      state.timeBlocks = state.timeBlocks.filter((b) => {
+        if (!b || typeof b !== 'object') return false;
+        if (b.id && seenBlkIds.has(b.id)) return false;
+        if (b.id) seenBlkIds.add(b.id);
+        return true;
+      }).map((b) => {
+        const linkedId = (b.taskId && validTaskIds.has(b.taskId)) ? b.taskId : null;
+        return {
+          ...b,
+          id: b.id || ('blk_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+          start: b.start || '09:00',
+          end: b.end || '10:00',
+          title: String(b.title || '').trim(),
+          taskId: linkedId,
+          done: Boolean(b.done),
+        };
+      });
+      if (!state.activeTimer || typeof state.activeTimer !== 'object' || !state.activeTimer.taskId || !(Number(state.activeTimer.startTs) > 0) || !validTaskIds.has(state.activeTimer.taskId)) {
+        state.activeTimer = null;
+      }
       state._schemaVersion = SCHEMA_VERSION;
     }
     return state;
@@ -268,6 +300,17 @@ window.STG_SEC = (() => {
       closedDays: mergeObjectsPreferNewer(local.closedDays, remote.closedDays, preferRemote),
       energyLogs: mergeObjectsPreferNewer(local.energyLogs, remote.energyLogs, preferRemote),
       dailyFocus: mergeObjectsPreferNewer(local.dailyFocus, remote.dailyFocus, preferRemote),
+      schedule: (() => {
+        const ls = (local.schedule && typeof local.schedule === 'object' && !Array.isArray(local.schedule)) ? local.schedule : {};
+        const rs = (remote.schedule && typeof remote.schedule === 'object' && !Array.isArray(remote.schedule)) ? remote.schedule : {};
+        const out = {};
+        const days = new Set([...Object.keys(ls), ...Object.keys(rs)]);
+        days.forEach((d) => {
+          out[d] = mergeObjectsPreferNewer(ls[d], rs[d], preferRemote);
+        });
+        return out;
+      })(),
+      activeTimer: preferRemote ? (remote.activeTimer || null) : (local.activeTimer || null),
       academy: {
         ...mergeObjectsPreferNewer(local.academy, remote.academy, preferRemote),
         completedSteps: mergeObjectsPreferNewer(local.academy?.completedSteps, remote.academy?.completedSteps, preferRemote),

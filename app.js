@@ -1553,9 +1553,11 @@
     const repBadge = tk.repeat && tk.repeat !== 'none' ? `<span class="tag-emerald">🔁 ${repMap[tk.repeat] || tk.repeat}</span>` : '';
     const linkedBlk = (state.timeBlocks || []).find((b) => b.taskId === tk.id);
     const blkBadge = linkedBlk ? `<span class="tag-emerald" dir="ltr">🔗 ${esc(linkedBlk.start)}–${esc(linkedBlk.end)}</span>` : '';
+    const isTiming = Boolean(PROD && PROD.getActiveTimer(state)?.taskId === tk.id);
     const sub = NEXT ? NEXT.renderSubtaskArea(tk, isAr()) : { badge: '', panel: '' };
-    return `<div class="task-row ${tk.done ? 'done' : ''} ${isOverdue ? 'task-overdue' : ''} ${sub.panel ? 'has-subpanel' : ''}"><button class="task-check ${tk.done ? 'checked' : ''}" data-toggle-task="${esc(tk.id)}">${tk.done ? '✓' : ''}</button>
+    return `<div class="task-row ${tk.done ? 'done' : ''} ${isOverdue ? 'task-overdue' : ''} ${sub.panel ? 'has-subpanel' : ''} ${isTiming ? 'task-timing' : ''}"><button class="task-check ${tk.done ? 'checked' : ''}" data-toggle-task="${esc(tk.id)}">${tk.done ? '✓' : ''}</button>
       <div class="task-body"><div class="task-title">${esc(tk.title)}</div><div class="task-meta"><span class="priority-badge ${PRIORITY_CLS[tk.priority] || 'prio-medium'}">${pTxt}</span>${tk.tag ? `<span dir="ltr">#${esc(tk.tag)}</span>` : ''}${tk.due ? `<span dir="ltr">${isOverdue ? '⚠️' : '📅'} ${esc(tk.due)}</span>` : ''}${tk.estMin ? `<span dir="ltr">⏱ ${tk.estMin}m${tk.actualMin ? `/${tk.actualMin}m` : ''}</span>` : ''}${repBadge}${blkBadge}${sub.badge}</div></div>
+      ${!tk.done ? `<button type="button" class="row-edit ${isTiming ? 'is-timing' : ''}" data-prod-task-timer="${esc(tk.id)}" title="${isTiming ? (isAr() ? 'إيقاف وحفظ الوقت' : 'Stop & save time') : (isAr() ? 'بدء مؤقت المهمة' : 'Start task timer')}" aria-label="${isTiming ? 'Stop timer' : 'Start timer'}">${isTiming ? '⏹' : '▶'}</button>` : ''}
       <button type="button" class="row-edit" data-prod-schedule-task="${esc(tk.id)}" title="${isAr() ? 'إسناد لجدول اليوم' : 'Schedule today'}" aria-label="Schedule task">📅</button>
       <button type="button" class="row-edit" data-prod-edit-task="${esc(tk.id)}" title="${isAr() ? 'تفاصيل المهمة وتتبع الوقت' : 'Details & time tracking'}" aria-label="Task details">📝</button>
       ${isOverdue ? `<button type="button" class="row-postpone" data-postpone-task="${esc(tk.id)}" title="${isAr() ? 'تأجيل لبكرة' : 'Move to tomorrow'}">⏭</button>` : ''}
@@ -1688,7 +1690,8 @@
     else if (taskFilter === 'overdue') list = list.filter((x) => !x.done && x.due && x.due < td);
     if (q) list = list.filter((x) => (x.title || '').toLowerCase().includes(q) || (x.tag || '').toLowerCase().includes(q));
     list.sort((a, b) => Number(a.done) - Number(b.done) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
-    document.getElementById('tasks-list').innerHTML = list.map(taskRowHTML).join('') || `<div class="empty-state">${isAr() ? '✨ مفيش مهام مطابقة للفلتر الحالي — جرّب إضافة مهمة جديدة أو تغيير الفلتر.' : '✨ No tasks match this filter — add a task or adjust your filter.'}</div>`;
+    const timerBanner = PROD ? PROD.renderActiveTimerBanner(state, isAr()) : '';
+    document.getElementById('tasks-list').innerHTML = timerBanner + (list.map(taskRowHTML).join('') || `<div class="empty-state">${isAr() ? '✨ مفيش مهام مطابقة للفلتر الحالي — جرّب إضافة مهمة جديدة أو تغيير الفلتر.' : '✨ No tasks match this filter — add a task or adjust your filter.'}</div>`);
     renderKanbanBoard();
     if (PROD) PROD.renderTasksExtrasPanel({ state, ar: isAr() });
   }
@@ -1705,9 +1708,11 @@
       if (val) plannedCount++;
       const isNow = isToday && h === nowH;
       const isPast = dt < td || (isToday && h < nowH);
-      const cls = `sched-row${isNow ? ' sched-now' : isPast ? ' sched-past' : ' sched-upcoming'}${val ? ' sched-filled' : ''}`;
+      const hrBlocks = (state.timeBlocks || []).filter((b) => b.date === dt && Number(String(b.start || '00:00').split(':')[0]) === h);
+      const blkChips = hrBlocks.map((b) => `<span class="sched-linked-chip ${b.done ? 'done' : ''}" dir="ltr">🔗 ${esc(b.start)} ${esc(b.title)}</span>`).join('');
+      const cls = `sched-row${isNow ? ' sched-now' : isPast ? ' sched-past' : ' sched-upcoming'}${(val || hrBlocks.length) ? ' sched-filled' : ''}`;
       const lbl = `${h % 12 || 12}:00 ${h >= 12 ? t('pm') : t('am')}`;
-      rows.push(`<div class="${cls}" id="sched-row-${h}"><span class="sched-hour" dir="ltr">${lbl}${isNow ? ` <em class="sched-now-pill">${isAr() ? 'الآن' : 'NOW'}</em>` : ''}</span><input type="text" aria-label="${lbl}" data-sched-hour="${h}" value="${esc(dayObj[h] || '')}" placeholder="${isAr() ? 'أضف نشاطاً...' : 'Add activity...'}" /><button type="button" class="row-del" aria-label="Clear hour" data-clear-hour="${h}">✕</button></div>`);
+      rows.push(`<div class="${cls}" id="sched-row-${h}"><span class="sched-hour" dir="ltr">${lbl}${isNow ? ` <em class="sched-now-pill">${isAr() ? 'الآن' : 'NOW'}</em>` : ''}</span><div class="sched-cell-wrap"><input type="text" aria-label="${lbl}" data-sched-hour="${h}" value="${esc(dayObj[h] || '')}" placeholder="${isAr() ? 'أضف نشاطاً...' : 'Add activity...'}" />${blkChips ? `<div class="sched-linked-strip">${blkChips}</div>` : ''}</div><button type="button" class="row-del" aria-label="Clear hour" data-clear-hour="${h}">✕</button></div>`);
     }
     const badge = document.getElementById('sched-planned-badge');
     if (badge) badge.textContent = `${plannedCount} / 18`;
@@ -2348,9 +2353,17 @@
       const dh = e.target.closest('[data-tap-dhikr]'); if (dh) { const td = toLocalISO(), id = dh.dataset.tapDhikr, tg = Number(dh.dataset.target); state.adhkarLogs[td] = state.adhkarLogs[td] || {}; state.adhkarLogs[td][id] = (state.adhkarLogs[td][id] || 0) < tg ? (state.adhkarLogs[td][id] || 0) + 1 : 0; saveState(); renderPrayerView(); }
       const tt = e.target.closest('[data-toggle-task]'); if (tt) { const x = state.tasks.find((a) => a.id === tt.dataset.toggleTask); if (x) { x.done = !x.done; if (PROD) PROD.syncFromTask(state, x.id); if (x.done && SKY) SKY.awardGold(state, 10, 'task'); if (x.done && TURBO) TURBO.checkMitBonus(state, showToast, (amt) => { if (SKY) SKY.awardGold(state, amt, 'mit'); }, isAr()); saveState(); renderAll(); } }
       const dt2 = e.target.closest('[data-del-task]'); if (dt2) {
-        const removed = state.tasks.find((x) => x.id === dt2.dataset.delTask);
-        state.tasks = state.tasks.filter((x) => x.id !== dt2.dataset.delTask); saveState(); renderAll();
-        if (removed && ENH) ENH.showUndoToast(isAr() ? 'تم حذف المهمة' : 'Task deleted', () => { state.tasks.unshift(removed); saveState(); renderAll(); }, isAr());
+        const delId = dt2.dataset.delTask;
+        const removed = state.tasks.find((x) => x.id === delId);
+        const unlinkedBlkIds = PROD ? PROD.unlinkDeletedTask(state, delId) : [];
+        state.tasks = state.tasks.filter((x) => x.id !== delId); saveState(); renderAll();
+        if (removed && ENH) ENH.showUndoToast(isAr() ? 'تم حذف المهمة' : 'Task deleted', () => {
+          state.tasks.unshift(removed);
+          if (unlinkedBlkIds.length) {
+            (state.timeBlocks || []).forEach((b) => { if (unlinkedBlkIds.includes(b.id)) b.taskId = removed.id; });
+          }
+          saveState(); renderAll();
+        }, isAr());
       }
       const chH = e.target.closest('[data-clear-hour]'); if (chH) { const d = document.getElementById('schedule-date').value; if (state.schedule[d]) { delete state.schedule[d][chH.dataset.clearHour]; saveState(); renderSchedule(); } }
       const thb = e.target.closest('[data-toggle-habit]'); if (thb) { const h = state.habits.find((x) => x.id === thb.dataset.toggleHabit), d = thb.dataset.date; if (h) { h.logs = h.logs || {}; if (h.logs[d]) delete h.logs[d]; else { h.logs[d] = true; if (SKY) SKY.awardGold(state, 10, 'habit'); } saveState(); renderAll(); } }
@@ -2456,7 +2469,7 @@
       }
       const kbm = e.target.closest('[data-kb-move]'); if (kbm) {
         const tk = state.tasks.find((x) => x.id === kbm.dataset.kbMove);
-        if (tk) { tk.status = kbm.dataset.to; tk.done = tk.status === 'done'; saveState(); checkLevelUp(); renderTasks(); }
+        if (tk) { tk.status = kbm.dataset.to; tk.done = tk.status === 'done'; if (PROD) PROD.syncFromTask(state, tk.id); saveState(); checkLevelUp(); renderAll(); }
       }
       const amv = e.target.closest('[data-add-move]'); if (amv) {
         const td = toLocalISO();
@@ -2589,10 +2602,32 @@
     document.getElementById('btn-reset-adhkar').addEventListener('click', () => { state.adhkarLogs[toLocalISO()] = {}; saveState(); renderPrayerView(); });
 
     // Tasks & Habits
-    document.getElementById('ov-task-form').addEventListener('submit', (e) => { e.preventDefault(); const title = document.getElementById('ov-task-input').value.trim(); if (!title) return; state.tasks.unshift({ id: uid(), title, priority: document.getElementById('ov-task-priority').value, due: toLocalISO(), tag: '', done: false }); document.getElementById('ov-task-input').value = ''; saveState(); renderAll(); });
-    document.getElementById('task-form').addEventListener('submit', (e) => { e.preventDefault(); const title = document.getElementById('task-title').value.trim(); if (!title) return; state.tasks.unshift({ id: uid(), title, priority: document.getElementById('task-priority').value, due: document.getElementById('task-due').value || toLocalISO(), tag: document.getElementById('task-tag').value.trim(), repeat: document.getElementById('task-repeat').value || 'none', done: false, status: 'todo' }); e.target.reset(); document.getElementById('task-due').value = toLocalISO(); saveState(); renderAll(); });
+    document.getElementById('ov-task-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('ov-task-input').value.trim(); if (!title) return;
+      const due = toLocalISO();
+      if (state.tasks.some((x) => !x.done && String(x.title || '').trim().toLowerCase() === title.toLowerCase() && (x.due || '') === due)) {
+        showToast(isAr() ? '⚠️ المهمة موجودة بالفعل اليوم — لم يتم تكرارها' : '⚠️ Task already exists today'); return;
+      }
+      state.tasks.unshift({ id: uid(), title, priority: document.getElementById('ov-task-priority').value, due, tag: '', done: false, status: 'todo' });
+      document.getElementById('ov-task-input').value = ''; saveState(); renderAll();
+    });
+    document.getElementById('task-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('task-title').value.trim(); if (!title) return;
+      const due = document.getElementById('task-due').value || toLocalISO();
+      if (state.tasks.some((x) => !x.done && String(x.title || '').trim().toLowerCase() === title.toLowerCase() && (x.due || '') === due)) {
+        showToast(isAr() ? '⚠️ المهمة موجودة بالفعل لنفس اليوم — لم يتم تكرارها' : '⚠️ Task already exists for this date'); return;
+      }
+      state.tasks.unshift({ id: uid(), title, priority: document.getElementById('task-priority').value, due, tag: document.getElementById('task-tag').value.trim(), repeat: document.getElementById('task-repeat').value || 'none', done: false, status: 'todo' });
+      e.target.reset(); document.getElementById('task-due').value = toLocalISO(); saveState(); renderAll();
+    });
     document.querySelectorAll('#task-filters .pill').forEach((b) => b.addEventListener('click', () => { taskFilter = b.dataset.filter; document.querySelectorAll('#task-filters .pill').forEach((p) => p.classList.toggle('active', p === b)); renderTasks(); }));
-    document.getElementById('btn-clear-done-tasks').addEventListener('click', () => { state.tasks = state.tasks.filter((x) => !x.done); saveState(); renderAll(); });
+    document.getElementById('btn-clear-done-tasks').addEventListener('click', () => {
+      state.tasks.filter((x) => x.done).forEach((x) => { if (PROD) PROD.unlinkDeletedTask(state, x.id); });
+      state.tasks = state.tasks.filter((x) => !x.done);
+      saveState(); renderAll();
+    });
     document.getElementById('habit-form').addEventListener('submit', (e) => { e.preventDefault(); const name = document.getElementById('habit-name').value.trim(); if (!name) return; state.habits.push({ id: uid(), emoji: document.getElementById('habit-emoji').value, name, logs: {} }); document.getElementById('habit-name').value = ''; saveState(); renderAll(); });
 
     // Pomodoro, Music Hub & Ambient
@@ -2801,7 +2836,7 @@
         e.preventDefault(); col.classList.remove('drag-over');
         const targetStatus = col.dataset.kbCol;
         const tk = state.tasks.find((x) => x.id === draggedTaskId);
-        if (tk && targetStatus) { tk.status = targetStatus; tk.done = targetStatus === 'done'; saveState(); checkLevelUp(); renderTasks(); }
+        if (tk && targetStatus) { tk.status = targetStatus; tk.done = targetStatus === 'done'; if (PROD) PROD.syncFromTask(state, tk.id); saveState(); checkLevelUp(); renderAll(); }
         draggedTaskId = null;
       });
     });
@@ -3028,7 +3063,7 @@
       if (!name) return;
       if (editingItemCtx.type === 'task') {
         const tk = state.tasks.find((x) => x.id === editingItemCtx.id);
-        if (tk) { tk.title = name; if (ex1) tk.due = ex1; tk.tag = ex2; }
+        if (tk) { tk.title = name; if (ex1) tk.due = ex1; tk.tag = ex2; if (PROD) PROD.syncFromTask(state, tk.id); }
       } else if (editingItemCtx.type === 'habit') {
         const h = state.habits.find((x) => x.id === editingItemCtx.id);
         if (h) { h.name = name; if (ex1) h.emoji = ex1; }
