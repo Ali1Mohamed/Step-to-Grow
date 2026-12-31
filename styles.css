@@ -4037,6 +4037,89 @@ button:focus-visible {
   .v2-energy-row { justify-content: space-between; }
   .v2-en-btn { flex: 1; height: 38px; }
 }
+/* ---------- Phase 2: Accessibility, Navigable KPIs, Task Accents, Schedule States & 320px ---------- */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  inset-inline-start: 12px;
+  z-index: 1200;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #0b0f19;
+  font-weight: 800;
+  text-decoration: none;
+  transition: top 0.16s ease;
+}
+.skip-link:focus { top: 12px; }
+
+.kpi-link {
+  cursor: pointer;
+}
+.kpi-link:hover {
+  border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
+  transform: translateY(-2px);
+}
+.btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Task Priority Edge Indicator */
+.task-row:has(.prio-high) { border-inline-start: 4px solid var(--rose) !important; }
+.task-row:has(.prio-medium) { border-inline-start: 4px solid var(--amber) !important; }
+.task-row:has(.prio-low) { border-inline-start: 4px solid var(--teal) !important; }
+.task-row.done { border-inline-start: 4px solid var(--emerald) !important; }
+
+/* Daily Schedule Visual Hierarchy */
+.sched-day-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sched-row.sched-past {
+  opacity: 0.72;
+}
+.sched-row.sched-now {
+  background: var(--primary-soft);
+  border: 1.5px solid var(--primary);
+  border-radius: 12px;
+  padding-inline: 8px;
+}
+.sched-row.sched-filled .sched-hour {
+  color: var(--text);
+  font-weight: 800;
+}
+.sched-now-pill {
+  font-style: normal;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--primary);
+  color: #0b0f19;
+  margin-inline-start: 4px;
+}
+.ov-sched-now {
+  border-color: var(--primary) !important;
+  background: var(--primary-soft) !important;
+}
+
+/* Better Small-Screen (320px–375px) & Touch Target Polish */
+@media (max-width: 600px) {
+  .btn, .pill, .task-check, .habit-day-btn { min-height: 36px; }
+  .sched-row { grid-template-columns: 92px 1fr 34px; gap: 6px; }
+  .sched-hour { font-size: 0.76rem; }
+}
+@media (max-width: 375px) {
+  .main-content { padding-inline: 8px; }
+  .sky-brief-grid { grid-template-columns: 1fr; }
+  .v2-ctrl-grid { grid-template-columns: 1fr; }
+  .mobile-nav .nav-item { font-size: 0.56rem; padding: 4px 1px; }
+  .mobile-nav .nav-item span:first-child { font-size: 0.96rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -4045,4 +4128,5 @@ button:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
 

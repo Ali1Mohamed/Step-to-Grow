@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <a href="#main-content" class="skip-link">تخطى إلى المحتوى / Skip to content</a>
   <!-- Dynamic Wallpaper Layer & Animated Background Canvas -->
   <div id="wallpaper-layer" class="wallpaper-layer hidden" aria-hidden="true"></div>
   <div id="wallpaper-scrim" class="wallpaper-scrim hidden" aria-hidden="true"></div>
@@ -143,7 +144,7 @@
 
       <nav class="nav-list" aria-label="Main navigation">
         <div class="nav-group-label" data-i18n="grp_today">اليوم</div>
-        <button class="nav-item active" data-view="overview" title="Overview">
+        <button class="nav-item active" data-view="overview" title="Overview" aria-current="page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path></svg>
           <span data-i18n="nav_overview">نظرة عامة</span>
         </button>
@@ -234,7 +235,7 @@
     </aside>
 
     <!-- Main Content -->
-    <main class="main-content">
+    <main class="main-content" id="main-content" tabindex="-1">
       <header class="topbar">
         <div class="topbar-start">
           <button type="button" class="icon-btn mobile-menu-btn" id="btn-mobile-menu" aria-label="Menu">☰</button>
@@ -374,24 +375,24 @@
         <div class="countdowns-strip hidden" id="ov-countdowns-strip"></div>
 
         <div class="kpi-grid">
-          <div class="kpi-card">
+          <div class="kpi-card kpi-link" data-goto="tasks" role="button" tabindex="0" aria-label="Open Tasks">
             <div class="kpi-header"><span data-i18n="kpi_tasks">مهام اليوم</span><span class="kpi-icon kpi-indigo">✓</span></div>
             <div class="kpi-value" id="ov-tasks-count">0 / 0</div>
             <div class="progress-bar"><div class="progress-fill fill-indigo" id="ov-tasks-bar" style="width:0%"></div></div>
             <div class="kpi-foot" id="ov-tasks-note">—</div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card kpi-link" data-goto="habits" role="button" tabindex="0" aria-label="Open Habits">
             <div class="kpi-header"><span data-i18n="kpi_worship_habits">الصلوات والعادات</span><span class="kpi-icon kpi-teal">🕌</span></div>
             <div class="kpi-value" id="ov-habits-count">0 / 5</div>
             <div class="progress-bar"><div class="progress-fill fill-teal" id="ov-habits-bar" style="width:0%"></div></div>
             <div class="kpi-foot" id="ov-habits-note">—</div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card kpi-link" data-goto="expenses" role="button" tabindex="0" aria-label="Open Expenses">
             <div class="kpi-header"><span data-i18n="kpi_today_exp">مصروف اليوم</span><span class="kpi-icon kpi-amber">💸</span></div>
             <div class="kpi-value" id="ov-expense-today">0</div>
             <div class="kpi-foot" id="ov-expense-month">—</div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card kpi-link" data-goto="expenses" role="button" tabindex="0" aria-label="Open Savings">
             <div class="kpi-header"><span data-i18n="kpi_savings_left">المتبقي للتحويش</span><span class="kpi-icon kpi-emerald">🏦</span></div>
             <div class="kpi-value" id="ov-savings-projected">—</div>
             <div class="progress-bar"><div class="progress-fill fill-emerald" id="ov-savings-bar" style="width:0%"></div></div>
@@ -463,6 +464,15 @@
             </div>
             <div id="ov-savings-goals"></div>
           </div>
+        </div>
+
+        <!-- Upcoming Schedule Snapshot (Real Data) -->
+        <div class="card" id="ov-upcoming-schedule-card">
+          <div class="card-header">
+            <h3>📅 الجدول القادم اليوم</h3>
+            <button type="button" class="link-btn" data-goto="schedule">إدارة الجدول ←</button>
+          </div>
+          <div id="ov-upcoming-schedule" class="list-stack"></div>
         </div>
 
         <!-- Quick Brain Dump -->
@@ -651,7 +661,7 @@
               <button class="pill" data-filter="overdue">متأخرة <span id="overdue-count-badge" class="nav-badge" style="margin-inline-start:4px">0</span></button>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-              <input type="search" id="task-search" placeholder="بحث في المهام..." style="width:165px;padding:6px 10px" />
+              <input type="search" id="task-search" aria-label="Search tasks" placeholder="بحث في المهام..." style="width:165px;padding:6px 10px" />
               <button class="btn btn-soft btn-sm" id="btn-export-tasks-csv" title="تصدير المهام CSV">CSV</button>
               <button class="btn btn-soft btn-sm" id="btn-toggle-kanban">🗂️ Kanban / قائمة</button>
               <button class="btn btn-ghost btn-sm" id="btn-clear-done-tasks" data-i18n="clear_done">مسح المكتملة</button>
@@ -678,11 +688,20 @@
       <!-- VIEW 4: TIME BLOCKING SCHEDULE -->
       <section class="view" id="view-schedule">
         <div class="card">
-          <div class="card-header">
-            <h3 data-i18n="schedule_title">📅 تقسيم ساعات اليوم (Time Blocking)</h3>
+          <div class="card-header" style="flex-wrap:wrap;gap:10px">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <h3 data-i18n="schedule_title">📅 تقسيم ساعات اليوم (Time Blocking)</h3>
+              <span class="tag-emerald" id="sched-planned-badge" dir="ltr">0 / 18</span>
+            </div>
             <div class="topbar-actions">
+              <div class="sched-day-nav">
+                <button type="button" class="icon-btn" id="btn-sched-prev" aria-label="Previous day" title="اليوم السابق">→</button>
+                <button type="button" class="btn btn-soft btn-sm" id="btn-sched-today">اليوم</button>
+                <button type="button" class="icon-btn" id="btn-sched-next" aria-label="Next day" title="اليوم التالي">←</button>
+              </div>
+              <button type="button" class="btn btn-soft btn-sm" id="btn-sched-now" title="الانتقال للساعة الحالية">↓ الآن</button>
               <button type="button" class="btn btn-primary btn-sm" id="btn-auto-plan-day">🪄 خطّط يومي تلقائياً</button>
-              <input type="date" id="schedule-date" style="width:auto" />
+              <input type="date" id="schedule-date" aria-label="Schedule date" style="width:auto" />
               <button class="btn btn-ghost btn-sm" id="btn-clear-schedule" data-i18n="clear_day">مسح اليوم</button>
             </div>
           </div>

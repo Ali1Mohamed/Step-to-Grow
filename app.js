@@ -1479,7 +1479,12 @@
     closeMobileDrawer();
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     document.getElementById(`view-${view}`).classList.add('active');
-    document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+    document.querySelectorAll('.nav-item').forEach((b) => {
+      const act = b.dataset.view === view;
+      b.classList.toggle('active', act);
+      if (act) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
     document.getElementById('page-title').textContent = viewTitle(view);
     if (view === 'pomodoro') renderMusicHub(false);
     renderAll();
@@ -1595,7 +1600,29 @@
     document.getElementById('ov-savings-bar').style.width = st.plan.savingsTarget > 0 ? `${Math.max(0, Math.min(100, (st.projectedSavings / st.plan.savingsTarget) * 100))}%` : '0%';
     document.getElementById('ov-savings-note').textContent = st.plan.income > 0 ? `${t('savings_target_lbl')}: ${money(st.plan.savingsTarget)}` : '—';
     const top = [...state.tasks].sort((a, b) => Number(a.done) - Number(b.done) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]).slice(0, 5);
-    document.getElementById('ov-tasks-list').innerHTML = top.length ? top.map(taskRowHTML).join('') : `<div class="empty-state">—</div>`;
+    document.getElementById('ov-tasks-list').innerHTML = top.length ? top.map(taskRowHTML).join('') : `<div class="empty-state">${isAr() ? '✨ لا توجد مهام حالياً — أضف أول مهمة بالأعلى!' : '✨ No tasks yet — add your first task above!'}</div>`;
+    // Upcoming Schedule Snapshot (real data from state.schedule[today])
+    const upEl = document.getElementById('ov-upcoming-schedule');
+    if (upEl) {
+      const daySch = state.schedule[today] || {};
+      const nowH = new Date().getHours();
+      const upcoming = [];
+      for (let h = Math.max(6, nowH); h <= 23; h++) {
+        const txt = String(daySch[h] || '').trim();
+        if (txt) upcoming.push({ h, txt, isNow: h === nowH });
+      }
+      if (upcoming.length) {
+        upEl.innerHTML = upcoming.slice(0, 4).map((it) => {
+          const lbl = `${it.h % 12 || 12}:00 ${it.h >= 12 ? t('pm') : t('am')}`;
+          return `<div class="bill-row ${it.isNow ? 'ov-sched-now' : ''}">
+            <span><strong dir="ltr">${lbl}</strong>${it.isNow ? ` <span class="tag-emerald">${isAr() ? 'الآن' : 'Now'}</span>` : ''}</span>
+            <span style="flex:1;margin-inline-start:10px">${esc(it.txt)}</span>
+          </div>`;
+        }).join('');
+      } else {
+        upEl.innerHTML = `<div class="empty-state" style="padding:10px">${isAr() ? 'لم تخطط أنشطة قادمة لليوم بعد — افتح الجدول أو اضغط "خطّط يومي تلقائياً".' : 'No upcoming activities scheduled yet — open Schedule to plan your day.'}</div>`;
+      }
+    }
     document.getElementById('ov-prayers-chips').innerHTML = PRAYER_KEYS.map((k) => `<button class="habit-chip ${pl[k] ? 'done' : ''}" data-toggle-prayer="${k}" data-date="${today}">${prayerLabel(k)} ${pl[k] ? '✓' : ''}</button>`).join('');
     document.getElementById('ov-habits-list').innerHTML = state.habits.map((h) => `<button class="habit-chip ${h.logs && h.logs[today] ? 'done' : ''}" data-toggle-habit="${esc(h.id)}" data-date="${today}">${esc(h.emoji || '⭐')} ${esc(h.name)}</button>`).join('') || `<div class="empty-state" style="padding:8px">—</div>`;
     document.getElementById('ov-top-categories').innerHTML = st.categoriesSorted.length ? `<div class="cat-legend">${st.categoriesSorted.slice(0, 4).map((c) => `<div class="cat-bar-row"><div class="cat-bar-head"><span>${esc(c.emoji)} ${esc(c.label)}</span><span>${money(c.total)} (${Math.round(c.pct)}%)</span></div><div class="progress-bar"><div class="progress-fill" style="width:${c.pct}%;background:${c.color}"></div></div></div>`).join('')}</div>` : `<div class="empty-state">—</div>`;
@@ -1651,17 +1678,28 @@
     else if (taskFilter === 'overdue') list = list.filter((x) => !x.done && x.due && x.due < td);
     if (q) list = list.filter((x) => (x.title || '').toLowerCase().includes(q) || (x.tag || '').toLowerCase().includes(q));
     list.sort((a, b) => Number(a.done) - Number(b.done) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
-    document.getElementById('tasks-list').innerHTML = list.map(taskRowHTML).join('') || `<div class="empty-state">—</div>`;
+    document.getElementById('tasks-list').innerHTML = list.map(taskRowHTML).join('') || `<div class="empty-state">${isAr() ? '✨ مفيش مهام مطابقة للفلتر الحالي — جرّب إضافة مهمة جديدة أو تغيير الفلتر.' : '✨ No tasks match this filter — add a task or adjust your filter.'}</div>`;
     renderKanbanBoard();
   }
   function renderSchedule() {
     const di = document.getElementById('schedule-date'), dt = di.value || toLocalISO(); di.value = dt;
     const dayObj = state.schedule[dt] || {};
+    const td = toLocalISO();
+    const isToday = dt === td;
+    const nowH = new Date().getHours();
+    let plannedCount = 0;
     const rows = [];
     for (let h = 6; h <= 23; h++) {
+      const val = String(dayObj[h] || '').trim();
+      if (val) plannedCount++;
+      const isNow = isToday && h === nowH;
+      const isPast = dt < td || (isToday && h < nowH);
+      const cls = `sched-row${isNow ? ' sched-now' : isPast ? ' sched-past' : ' sched-upcoming'}${val ? ' sched-filled' : ''}`;
       const lbl = `${h % 12 || 12}:00 ${h >= 12 ? t('pm') : t('am')}`;
-      rows.push(`<div class="sched-row"><span class="sched-hour">${lbl}</span><input type="text" data-sched-hour="${h}" value="${esc(dayObj[h] || '')}" placeholder="—" /><button class="row-del" data-clear-hour="${h}">✕</button></div>`);
+      rows.push(`<div class="${cls}" id="sched-row-${h}"><span class="sched-hour" dir="ltr">${lbl}${isNow ? ` <em class="sched-now-pill">${isAr() ? 'الآن' : 'NOW'}</em>` : ''}</span><input type="text" aria-label="${lbl}" data-sched-hour="${h}" value="${esc(dayObj[h] || '')}" placeholder="${isAr() ? 'أضف نشاطاً...' : 'Add activity...'}" /><button type="button" class="row-del" aria-label="Clear hour" data-clear-hour="${h}">✕</button></div>`);
     }
+    const badge = document.getElementById('sched-planned-badge');
+    if (badge) badge.textContent = `${plannedCount} / 18`;
     document.getElementById('schedule-grid').innerHTML = rows.join('');
   }
   function renderHabits() {
@@ -2447,6 +2485,32 @@
     });
     document.getElementById('schedule-date').addEventListener('change', renderSchedule);
     document.getElementById('btn-clear-schedule').addEventListener('click', () => { delete state.schedule[document.getElementById('schedule-date').value]; saveState(); renderSchedule(); });
+    document.getElementById('btn-sched-prev')?.addEventListener('click', () => {
+      const di = document.getElementById('schedule-date');
+      di.value = addDays(di.value || toLocalISO(), -1);
+      renderSchedule();
+    });
+    document.getElementById('btn-sched-next')?.addEventListener('click', () => {
+      const di = document.getElementById('schedule-date');
+      di.value = addDays(di.value || toLocalISO(), 1);
+      renderSchedule();
+    });
+    document.getElementById('btn-sched-today')?.addEventListener('click', () => {
+      document.getElementById('schedule-date').value = toLocalISO();
+      renderSchedule();
+    });
+    document.getElementById('btn-sched-now')?.addEventListener('click', () => {
+      document.getElementById('schedule-date').value = toLocalISO();
+      renderSchedule();
+      const targetH = Math.min(23, Math.max(6, new Date().getHours()));
+      document.getElementById(`sched-row-${targetH}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    document.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('kpi-link') && e.target.dataset.goto) {
+        e.preventDefault();
+        switchView(e.target.dataset.goto);
+      }
+    });
 
     // Water, Prayer, Countries, Governorates
     document.getElementById('btn-water-plus').addEventListener('click', () => { const d = toLocalISO(); state.waterLogs[d] = (state.waterLogs[d] || 0) + 1; saveState(); renderOverview(); });
