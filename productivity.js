@@ -46,14 +46,23 @@ window.STG_PROD = (() => {
     if (!Array.isArray(state.tasks)) state.tasks = [];
     if (!Array.isArray(state.timeBlocks)) state.timeBlocks = [];
     if (!state.schedule || typeof state.schedule !== 'object' || Array.isArray(state.schedule)) state.schedule = {};
-    if (state.activeTimer && (typeof state.activeTimer !== 'object' || !state.activeTimer.taskId || !(Number(state.activeTimer.startTs) > 0))) {
+    if (state.activeTimer && (typeof state.activeTimer !== 'object' || !state.activeTimer.taskId || (!state.activeTimer.paused && !(Number(state.activeTimer.startTs) > 0)))) {
       state.activeTimer = null;
     }
     return state;
   }
 
-  function formatElapsedClock(startTs) {
-    const sec = Math.max(0, Math.floor((Date.now() - Number(startTs || 0)) / 1000));
+  function getTimerElapsedSec(t) {
+    if (!t) return 0;
+    const base = Math.max(0, Number(t.elapsedSec) || 0);
+    if (t.paused || !(Number(t.startTs) > 0)) return base;
+    return base + Math.max(0, Math.floor((Date.now() - Number(t.startTs)) / 1000));
+  }
+
+  function formatElapsedClock(tOrStartTs) {
+    const sec = (tOrStartTs && typeof tOrStartTs === 'object')
+      ? getTimerElapsedSec(tOrStartTs)
+      : Math.max(0, Math.floor((Date.now() - Number(tOrStartTs || 0)) / 1000));
     const hrs = Math.floor(sec / 3600);
     const m = Math.floor((sec % 3600) / 60);
     const s = sec % 60;
@@ -113,12 +122,13 @@ window.STG_PROD = (() => {
     return { ok: true, block: blk, conflictWith: conflict ? conflict.title : null };
   }
 
-  // ---------- Persistent Single-Timer Engine (Only ONE timer runs at a time!) ----------
+  // ---------- Persistent Single-Timer Engine (Start / Pause / Resume / Stop) ----------
   function stopTaskTimer(state) {
     ensureState(state);
     const t = state.activeTimer;
     if (!t || !t.taskId) { state.activeTimer = null; return { ok: false }; }
-    const elapsedMin = Math.max(1, Math.round((Date.now() - Number(t.startTs)) / 60000));
+    const totalSec = getTimerElapsedSec(t);
+    const elapsedMin = Math.max(1, Math.round(totalSec / 60));
     const task = state.tasks.find((x) => x.id === t.taskId);
     if (task) {
       task.actualMin = Math.max(0, Number(task.actualMin) || 0) + elapsedMin;
@@ -127,7 +137,29 @@ window.STG_PROD = (() => {
     const stoppedId = t.taskId;
     const stoppedTitle = task ? task.title : (t.title || '');
     state.activeTimer = null;
-    return { ok: true, taskId: stoppedId, title: stoppedTitle, elapsedMin };
+    if (liveTimerInterval) { clearInterval(liveTimerInterval); liveTimerInterval = null; }
+    return { ok: true, taskId: stoppedId, title: stoppedTitle, elapsedMin, elapsedSec: totalSec };
+  }
+
+  function pauseTaskTimer(state) {
+    ensureState(state);
+    const t = state.activeTimer;
+    if (!t || t.paused) return { ok: false };
+    t.elapsedSec = getTimerElapsedSec(t);
+    t.startTs = 0;
+    t.paused = true;
+    if (liveTimerInterval) { clearInterval(liveTimerInterval); liveTimerInterval = null; }
+    return { ok: true, timer: t };
+  }
+
+  function resumeTaskTimer(state) {
+    ensureState(state);
+    const t = state.activeTimer;
+    if (!t || !t.paused) return { ok: false };
+    t.startTs = Date.now();
+    t.paused = false;
+    ensureLiveTimerTick();
+    return { ok: true, timer: t };
   }
 
   function startTaskTimer(state, taskId) {
@@ -139,9 +171,10 @@ window.STG_PROD = (() => {
     if (state.activeTimer && state.activeTimer.taskId !== taskId) {
       previous = stopTaskTimer(state);
     } else if (state.activeTimer && state.activeTimer.taskId === taskId) {
+      if (state.activeTimer.paused) return resumeTaskTimer(state);
       return { ok: true, alreadyRunning: true, timer: state.activeTimer };
     }
-    state.activeTimer = { taskId: task.id, title: task.title, startTs: Date.now() };
+    state.activeTimer = { taskId: task.id, title: task.title, startTs: Date.now(), elapsedSec: 0, paused: false };
     ensureLiveTimerTick();
     return { ok: true, timer: state.activeTimer, stoppedPrevious: previous };
   }
@@ -158,11 +191,11 @@ window.STG_PROD = (() => {
       const t = st && st.activeTimer;
       const clock = document.getElementById('prod-live-timer-clock');
       const modalLbl = document.getElementById('prod-tm-timer-lbl');
-      if (!t) {
+      if (!t || t.paused) {
         if (liveTimerInterval) { clearInterval(liveTimerInterval); liveTimerInterval = null; }
         return;
       }
-      const txt = formatElapsedClock(t.startTs);
+      const txt = formatElapsedClock(t);
       if (clock) clock.textContent = txt;
       if (modalLbl && document.getElementById('prod-tm-id')?.value === t.taskId) {
         modalLbl.textContent = liveTimerIsAr() ? `⏳ يعمل الآن: ${txt}` : `⏳ Running: ${txt}`;
@@ -174,16 +207,21 @@ window.STG_PROD = (() => {
     ensureState(state);
     const t = state.activeTimer;
     if (!t) return '';
-    ensureLiveTimerTick();
+    if (!t.paused) ensureLiveTimerTick();
     const task = state.tasks.find((x) => x.id === t.taskId);
     const label = task ? task.title : (t.title || (ar ? 'مهمة' : 'Task'));
+    const pauseLbl = t.paused ? (ar ? '▶ استئناف' : '▶ Resume') : (ar ? '⏸ إيقاف مؤقت' : '⏸ Pause');
     return `<div class="prod-timer-banner">
       <div style="display:flex;align-items:center;gap:8px;min-width:0">
-        <span class="tag-emerald">⏱</span>
+        <span class="tag-emerald">${t.paused ? '⏸' : '⏱'}</span>
         <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(label)}</strong>
-        <span id="prod-live-timer-clock" dir="ltr" style="font-weight:800;color:var(--primary)">${formatElapsedClock(t.startTs)}</span>
+        <span id="prod-live-timer-clock" dir="ltr" style="font-weight:800;color:var(--primary)">${formatElapsedClock(t)}</span>
+        ${t.paused ? `<small class="subtitle">(${ar ? 'متوقف مؤقتاً' : 'Paused'})</small>` : ''}
       </div>
-      <button type="button" class="btn btn-primary btn-sm" id="prod-stop-active-timer">⏹ ${ar ? 'إيقاف وحفظ الوقت' : 'Stop & Save'}</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn btn-soft btn-sm" id="prod-pause-active-timer">${pauseLbl}</button>
+        <button type="button" class="btn btn-primary btn-sm" id="prod-stop-active-timer">⏹ ${ar ? 'إيقاف وحفظ الوقت' : 'Stop & Save'}</button>
+      </div>
     </div>`;
   }
 
@@ -682,6 +720,7 @@ window.STG_PROD = (() => {
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
             <button type="button" class="btn btn-soft btn-sm" id="prod-tm-add15">+15m ${ar ? 'وقت فعلي' : 'actual'}</button>
             <button type="button" class="btn btn-soft btn-sm" id="prod-tm-timer-btn">▶ ${ar ? 'بدء تتبع الوقت' : 'Start timer'}</button>
+            <button type="button" class="btn btn-soft btn-sm hidden" id="prod-tm-pause-btn">⏸ ${ar ? 'إيقاف مؤقت' : 'Pause'}</button>
             <small class="subtitle" id="prod-tm-timer-lbl"></small>
           </div>
           <div class="form-row-2">
@@ -733,11 +772,23 @@ window.STG_PROD = (() => {
     if (bsEl) bsEl.value = linkedBlk ? linkedBlk.start : '';
     if (beEl) beEl.value = linkedBlk ? linkedBlk.end : '';
     const tBtn = document.getElementById('prod-tm-timer-btn');
+    const pBtn = document.getElementById('prod-tm-pause-btn');
     const tLbl = document.getElementById('prod-tm-timer-lbl');
     if (tBtn) {
-      const runningHere = Boolean(existing && state.activeTimer && state.activeTimer.taskId === existing.id);
-      tBtn.textContent = runningHere ? (ar ? '⏹ إيقاف وحفظ الوقت' : '⏹ Stop & Log') : (ar ? '▶ بدء تتبع الوقت' : '▶ Start timer');
-      if (tLbl) tLbl.textContent = runningHere ? (ar ? `⏳ يعمل الآن: ${formatElapsedClock(state.activeTimer.startTs)}` : `⏳ Running: ${formatElapsedClock(state.activeTimer.startTs)}`) : '';
+      const activeHere = Boolean(existing && state.activeTimer && state.activeTimer.taskId === existing.id);
+      const isPaused = Boolean(activeHere && state.activeTimer.paused);
+      tBtn.textContent = activeHere ? (ar ? '⏹ إيقاف وحفظ الوقت' : '⏹ Stop & Log') : (ar ? '▶ بدء تتبع الوقت' : '▶ Start timer');
+      if (pBtn) {
+        pBtn.classList.toggle('hidden', !activeHere);
+        pBtn.textContent = isPaused ? (ar ? '▶ استئناف' : '▶ Resume') : (ar ? '⏸ إيقاف مؤقت' : '⏸ Pause');
+      }
+      if (tLbl) {
+        tLbl.textContent = activeHere
+          ? (isPaused
+            ? (ar ? `⏸ متوقف مؤقتاً: ${formatElapsedClock(state.activeTimer)}` : `⏸ Paused: ${formatElapsedClock(state.activeTimer)}`)
+            : (ar ? `⏳ يعمل الآن: ${formatElapsedClock(state.activeTimer)}` : `⏳ Running: ${formatElapsedClock(state.activeTimer)}`))
+          : '';
+      }
     }
     document.getElementById('prod-tm-notes').value = existing ? (existing.notes || '') : '';
     modal.classList.remove('hidden');
@@ -759,6 +810,20 @@ window.STG_PROD = (() => {
       if (calPick) {
         selectedCalDate = calPick.dataset.prodCalPick;
         renderTasksExtrasPanel({ state: st, ar: ar() });
+        return;
+      }
+
+      if (e.target.closest('#prod-pause-active-timer')) {
+        if (st.activeTimer) {
+          if (st.activeTimer.paused) {
+            resumeTaskTimer(st);
+            toast(ar() ? '▶ تم استئناف مؤقت المهمة' : '▶ Task timer resumed');
+          } else {
+            pauseTaskTimer(st);
+            toast(ar() ? '⏸ تم إيقاف المؤقت مؤقتاً وحفظ التقدم' : '⏸ Task timer paused');
+          }
+          save(); renderAll();
+        }
         return;
       }
 
@@ -809,9 +874,29 @@ window.STG_PROD = (() => {
         return;
       }
 
+      if (e.target.closest('#prod-tm-pause-btn')) {
+        const tid = document.getElementById('prod-tm-id')?.value || '';
+        const pBtn = document.getElementById('prod-tm-pause-btn');
+        const lbl = document.getElementById('prod-tm-timer-lbl');
+        if (st.activeTimer && st.activeTimer.taskId === tid) {
+          if (st.activeTimer.paused) {
+            resumeTaskTimer(st);
+            if (pBtn) pBtn.textContent = ar() ? '⏸ إيقاف مؤقت' : '⏸ Pause';
+            if (lbl) lbl.textContent = ar() ? `⏳ يعمل الآن: ${formatElapsedClock(st.activeTimer)}` : `⏳ Running: ${formatElapsedClock(st.activeTimer)}`;
+          } else {
+            pauseTaskTimer(st);
+            if (pBtn) pBtn.textContent = ar() ? '▶ استئناف' : '▶ Resume';
+            if (lbl) lbl.textContent = ar() ? `⏸ متوقف مؤقتاً: ${formatElapsedClock(st.activeTimer)}` : `⏸ Paused: ${formatElapsedClock(st.activeTimer)}`;
+          }
+          save(); renderAll();
+        }
+        return;
+      }
+
       if (e.target.closest('#prod-tm-timer-btn')) {
         const tid = document.getElementById('prod-tm-id')?.value || '';
         const btn = document.getElementById('prod-tm-timer-btn');
+        const pBtn = document.getElementById('prod-tm-pause-btn');
         const lbl = document.getElementById('prod-tm-timer-lbl');
         if (!tid) {
           toast(ar() ? 'احفظ المهمة أولاً ثم ابدأ المؤقت لتتبع وقتها بدقة' : 'Save the task first to start its persistent timer');
@@ -823,11 +908,13 @@ window.STG_PROD = (() => {
           const aEl = document.getElementById('prod-tm-act');
           if (aEl && task) aEl.value = String(task.actualMin || 0);
           if (btn) btn.textContent = ar() ? '▶ بدء تتبع الوقت' : '▶ Start timer';
+          if (pBtn) pBtn.classList.add('hidden');
           if (lbl) lbl.textContent = ar() ? `✓ تمت إضافة +${res.elapsedMin} دقيقة` : `✓ Added +${res.elapsedMin}m`;
           save(); renderAll();
         } else {
           const res = startTaskTimer(st, tid);
           if (btn) btn.textContent = ar() ? '⏹ إيقاف وحفظ الوقت' : '⏹ Stop & Log';
+          if (pBtn) { pBtn.classList.remove('hidden'); pBtn.textContent = ar() ? '⏸ إيقاف مؤقت' : '⏸ Pause'; }
           if (lbl) lbl.textContent = ar() ? '⏳ التتبع يعمل الآن...' : '⏳ Tracking time...';
           save(); renderAll();
           if (res.stoppedPrevious) {
@@ -1057,8 +1144,11 @@ window.STG_PROD = (() => {
     unlinkDeletedTask,
     cleanupOrphanLinks,
     startTaskTimer,
+    pauseTaskTimer,
+    resumeTaskTimer,
     stopTaskTimer,
     getActiveTimer,
+    getTimerElapsedSec,
     renderActiveTimerBanner,
     formatElapsedClock,
     suggestDailyPlan,

@@ -231,7 +231,12 @@ window.STG_SEC = (() => {
           done: Boolean(b.done),
         };
       });
-      if (!state.activeTimer || typeof state.activeTimer !== 'object' || !state.activeTimer.taskId || !(Number(state.activeTimer.startTs) > 0) || !validTaskIds.has(state.activeTimer.taskId)) {
+      const tOk = state.activeTimer
+        && typeof state.activeTimer === 'object'
+        && state.activeTimer.taskId
+        && validTaskIds.has(state.activeTimer.taskId)
+        && ((state.activeTimer.paused && Number(state.activeTimer.elapsedSec) >= 0) || Number(state.activeTimer.startTs) > 0);
+      if (!tOk) {
         state.activeTimer = null;
       }
       state._schemaVersion = SCHEMA_VERSION;
