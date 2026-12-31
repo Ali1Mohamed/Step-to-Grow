@@ -329,7 +329,7 @@ window.STG_SKY = (() => {
             <div class="mini-stat"><span class="mini-stat-label">${ar ? 'تم صرفه كمكافآت' : 'Spent'}</span><strong>${sk.goldSpentTotal}</strong></div>
           </div>
           <div style="margin-bottom:10px">
-            <div class="cat-bar-head"><span>❤️ ${ar ? 'طاقة الانضباط اليومية (HP)' : 'Daily Discipline HP'}</span><strong>${hp} / 100</strong></div>
+            <div class="cat-bar-head"><span>❤️ ${ar ? 'طاقة الانضباط اليومية (HP)' : 'Daily Discipline HP'}</span><strong dir="ltr">${hp} / 100</strong></div>
             <div class="progress-bar" style="height:12px"><div class="progress-fill ${hpCls}" style="width:${hp}%"></div></div>
           </div>
           <p class="subtitle">${ar ? 'تكسب ذهباً تلقائياً: صلاة (+15) • مهمة (+10) • عادة (+10) • جلسة تركيز (+20) • إنهاء روتين (+30). اصرفهم في مكافآت حقيقية بدون تأنيب ضمير!' : 'Earn Gold automatically: Prayer (+15), Task (+10), Habit (+10), Focus (+20), Routine (+30). Redeem guilt-free real-life rewards!'}</p>

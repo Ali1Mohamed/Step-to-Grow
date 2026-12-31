@@ -4426,3 +4426,14 @@ body.liquid-glass .prod-timer-banner {
 }
 
 
+
+/* Mobile overflow fixes */
+@media (max-width: 600px) {
+  .topbar-actions { flex-wrap: wrap !important; overflow-x: visible; }
+  .pomo-layout, .pomo-pickers { grid-template-columns: minmax(0, 1fr); }
+  .pomo-layout > *, .pomo-card, .pomo-pickers > *, .pomo-active-task select { min-width: 0; max-width: 100%; }
+  .pomo-active-task select { width: 100%; }
+  #prayer-week-table { min-width: 0; table-layout: fixed; }
+  #prayer-week-table th, #prayer-week-table td { padding: 6px 1px; font-size: 0.68rem; }
+  .prayer-hero-clock, .countdown-clock.lg { min-width: 0; max-width: 100%; }
+}

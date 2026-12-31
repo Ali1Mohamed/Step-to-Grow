@@ -39,7 +39,16 @@ window.STG_TOOLKIT = (() => {
   }
   function sendNotification(title, body) {
     if ('Notification' in window && Notification.permission === 'granted') {
-      try { new Notification(title, { body, icon: './icon.svg' }); } catch {}
+      const opts = { body, icon: './icon.svg' };
+      const fallback = () => { try { new Notification(title, opts); } catch {} };
+      // Android Chrome only allows notifications through the service worker
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+        navigator.serviceWorker.getRegistration()
+          .then((reg) => (reg && reg.active ? reg.showNotification(title, opts) : fallback()))
+          .catch(fallback);
+      } else {
+        fallback();
+      }
     }
   }
 

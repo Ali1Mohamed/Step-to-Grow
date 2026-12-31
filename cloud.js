@@ -109,6 +109,9 @@ window.STG_CLOUD = (() => {
     if (cleanInput.length < 3) return { ok: false, errorAr: 'اسم المستخدم لازم يكون 3 حروف على الأقل', errorEn: 'Username must be at least 3 characters' };
     if (!password || password.length < 6) return { ok: false, errorAr: 'كلمة المرور في السحابة لازم تكون 6 أحرف على الأقل', errorEn: 'Cloud password must be at least 6 characters' };
 
+    if (!cleanInput.includes('@') && !/^[a-z0-9_.-]+$/.test(cleanInput)) {
+      return { ok: false, errorAr: 'اسم المستخدم لازم يكون حروف إنجليزي أو أرقام بس (من غير مسافات)، أو اكتب إيميلك', errorEn: 'Username can only use English letters and numbers (no spaces), or use your email' };
+    }
     const email = toAuthEmail(cleanInput);
     const username = cleanInput.includes('@') ? cleanInput.split('@')[0] : cleanInput;
     try {

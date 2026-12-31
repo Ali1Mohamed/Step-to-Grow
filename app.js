@@ -743,6 +743,8 @@
     document.documentElement.dir = meta.dir;
     document.title = t('doc_title');
     document.getElementById('btn-lang-toggle').textContent = isAr() ? 'EN' : 'عربي';
+    document.getElementById('btn-copy-summary').textContent = isAr() ? '📋 ملخص' : '📋 Summary';
+    document.getElementById('btn-open-help').textContent = isAr() ? '❓ مساعدة' : '❓ Help';
     document.querySelectorAll('[data-i18n]').forEach((el) => { const k = el.dataset.i18n; el.textContent = t(k); });
     document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.setAttribute('placeholder', t(el.dataset.i18nPh)); });
     document.getElementById('btn-prev-month').textContent = meta.dir === 'rtl' ? '→' : '←';
@@ -987,6 +989,9 @@
     if (income > 0 && save > income) save = income;
     return { income, mode, val, savingsTarget: save, spendBudget: Math.max(0, income - save) };
   }
+  function ensureFirstUseDate() {
+    if (!state.firstUseDate) { state.firstUseDate = toLocalISO(); saveState(); }
+  }
   function getMonthExpenses(mk) { return state.expenses.filter((e) => (e.date || '').startsWith(mk)); }
   function getBudgetStats(mk = selectedMonth) {
     const today = toLocalISO(), thisMK = toMonthKey(), monthExpenses = getMonthExpenses(mk);
@@ -1000,7 +1005,8 @@
     const catMap = {}; monthExpenses.forEach((e) => { catMap[e.category] = (catMap[e.category] || 0) + (Number(e.amount) || 0); });
     const categoriesSorted = Object.entries(catMap).map(([id, total]) => ({ ...getCategory(id), total, pct: monthTotal > 0 ? (total / monthTotal) * 100 : 0 })).sort((a, b) => b.total - a.total);
     const spendDays = new Set(monthExpenses.map((e) => e.date)); let noSpendDays = 0;
-    for (let d = 1; d <= el; d++) if (!spendDays.has(`${mk}-${String(d).padStart(2, '0')}`)) noSpendDays++;
+    const since = [state.firstUseDate || today, ...state.expenses.map((e) => e.date).filter(Boolean)].sort()[0];
+    for (let d = 1; d <= el; d++) { const iso = `${mk}-${String(d).padStart(2, '0')}`; if (iso >= since && !spendDays.has(iso)) noSpendDays++; }
     return { monthExpenses, monthTotal, todayTotal, plan, remainingBudget, projectedSavings, usagePct, dailySafe, categoriesSorted, topCategory: categoriesSorted[0] || null, noSpendDays };
   }
   function computeHabitStreak(h) { const lg = h.logs || {}, td = toLocalISO(); let s = 0, c = lg[td] ? td : addDays(td, -1); while (lg[c]) { s++; c = addDays(c, -1); } return s; }
@@ -2227,6 +2233,8 @@
         await CLOUD.pushStateNow(currentCloudUser.id, state);
       }
     }
+    if (currentCloudUser) { try { localStorage.removeItem('stg_guest_v1'); } catch {} }
+    ensureFirstUseDate();
     pomo.remainingSec = getModeDurSec(pomo.mode);
     selectedMonth = toMonthKey();
     historySelectedDate = toLocalISO();
@@ -2902,6 +2910,7 @@
         await CLOUD.logout();
       }
       currentCloudUser = null;
+      try { localStorage.removeItem('stg_guest_v1'); } catch {}
       if (AUTH) AUTH.logout();
       showAuthOverlay('login');
     });
@@ -2912,8 +2921,10 @@
     });
     document.getElementById('btn-guest-login').addEventListener('click', async () => {
       currentCloudUser = null;
+      try { localStorage.setItem('stg_guest_v1', '1'); } catch {}
       document.getElementById('auth-overlay').classList.add('hidden');
       state = loadState();
+      ensureFirstUseDate();
       renderAll(); renderMusicHub(false); fetchPrayerTimes(false);
       showToast(isAr() ? '👤 دخلت في وضع الضيف (بيانات محلية)' : '👤 Guest Mode (local only)');
     });
@@ -3475,7 +3486,13 @@
       showAuthOverlay('signup');
       showToast(isAr() ? '🔒 لحماية حسابك، يرجى تسجيل الدخول عبر Supabase (بياناتك المحلية محفوظة بالكامل).' : '🔒 Please sign in with Supabase Auth (your legacy local data is safely preserved).');
     } else {
-      showAuthOverlay();
+      let isGuest = false;
+      try { isGuest = localStorage.getItem('stg_guest_v1') === '1'; } catch {}
+      if (isGuest) {
+        await enterAppForCurrentUser(false, false);
+      } else {
+        showAuthOverlay();
+      }
     }
   })();
 
