@@ -4099,6 +4099,59 @@ button:focus-visible {
   .mobile-nav .nav-item span:first-child { font-size: 0.96rem; }
 }
 
+/* ---------- Phase 3: Smart Productivity Engine (Critical priority, Calendar, Weekly Planner) ---------- */
+.prio-critical {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+.task-row:has(.prio-critical) { border-inline-start: 4px solid #ef4444 !important; }
+.prod-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.prod-cal-cell {
+  min-height: 76px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.prod-cal-cell.empty { background: transparent; border-style: dashed; opacity: 0.35; }
+.prod-cal-cell.today { border-color: var(--primary); background: var(--primary-soft); }
+.prod-cal-num { font-size: 0.76rem; font-weight: 800; color: var(--text-muted); }
+.prod-cal-pill {
+  font-size: 0.68rem;
+  padding: 2px 5px;
+  border-radius: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--primary-soft);
+  color: var(--text);
+}
+.prod-cal-pill.critical { background: rgba(239, 68, 68, 0.24); color: #fecaca; }
+.prod-cal-pill.high { background: var(--rose-soft); }
+.prod-cal-pill.done { opacity: 0.55; text-decoration: line-through; }
+.prod-week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 960px) {
+  .prod-week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .prod-cal-grid { gap: 3px; }
+  .prod-cal-cell { min-height: 54px; padding: 4px; }
+}
+@media (max-width: 480px) {
+  .prod-week-grid { grid-template-columns: 1fr; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   body.liquid-glass::before, body.liquid-glass::after { animation: none; }
   *, *::before, *::after {

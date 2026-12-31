@@ -36,6 +36,9 @@ window.STG_PROD = (() => {
   let pendingSuggestions = [];
   let syncGuard = false;
   let calOffset = 0;
+  let editingBlockId = null;
+  let activeTimerTaskId = null;
+  let activeTimerStartTs = 0;
 
   function ensureState(state) {
     if (!Array.isArray(state.tasks)) state.tasks = [];
@@ -132,8 +135,15 @@ window.STG_PROD = (() => {
     const target = dateIso || todayISO();
     const existing = state.timeBlocks
       .filter((b) => b.date === target)
-      .map((b) => ({ s: toMins(b.start), e: toMins(b.end), taskId: b.taskId }))
-      .sort((a, b) => a.s - b.s);
+      .map((b) => ({ s: toMins(b.start), e: toMins(b.end), taskId: b.taskId }));
+    // Also respect legacy hourly entries in state.schedule[target][hour] so we NEVER collide with them!
+    const legacyDay = (state.schedule && state.schedule[target]) || {};
+    for (let h = 6; h <= 23; h++) {
+      if (String(legacyDay[h] || '').trim()) {
+        existing.push({ s: h * 60, e: (h + 1) * 60, taskId: null });
+      }
+    }
+    existing.sort((a, b) => a.s - b.s);
     const alreadyLinked = new Set(existing.map((x) => x.taskId).filter(Boolean));
 
     const candidates = state.tasks
@@ -367,6 +377,7 @@ window.STG_PROD = (() => {
           </div>
           <div style="display:flex;gap:5px;align-items:center">
             <input type="date" value="${esc(b.date)}" data-prod-blk-move="${esc(b.id)}" aria-label="Reschedule" style="width:auto;padding:4px 6px;font-size:0.75rem" />
+            <button type="button" class="row-edit" data-prod-blk-edit="${esc(b.id)}" aria-label="Edit block" title="${ar ? 'تعديل' : 'Edit'}">✏️</button>
             <button type="button" class="row-del" data-prod-blk-del="${esc(b.id)}" aria-label="Delete block">🗑</button>
           </div>
         </div>`;
@@ -411,13 +422,17 @@ window.STG_PROD = (() => {
         </div>
       </div>
 
-      <div class="p610-mini-stats" style="margin-bottom:12px">
+      <div class="p610-mini-stats" style="margin-bottom:10px">
         <div><small>${ar ? 'ساعات مخططة' : 'Planned'}</small><strong dir="ltr">${(plannedMin / 60).toFixed(1)} h</strong></div>
         <div><small>${ar ? 'ساعات منجزة' : 'Completed'}</small><strong dir="ltr" style="color:var(--emerald)">${(doneMin / 60).toFixed(1)} h</strong></div>
         <div><small>${ar ? 'مهام متبقية' : 'Remaining'}</small><strong>${remainingTasks}</strong></div>
         <div><small>${ar ? 'مواعيد قريبة (3 أيام)' : 'Deadlines'}</small><strong style="color:${deadlines ? 'var(--amber)' : 'var(--text)'}">${deadlines}</strong></div>
         <div><small>${ar ? 'الوقت المتاح' : 'Available'}</small><strong dir="ltr">${availHrs} h</strong></div>
         <div><small>${ar ? 'نسبة الإنجاز' : 'Completion'}</small><strong style="color:var(--primary)">${donePct}%</strong></div>
+      </div>
+      <div class="cat-bar-row" style="margin-bottom:12px">
+        <div class="cat-bar-head"><small class="subtitle">${ar ? 'المخطط مقابل الفعلي اليوم' : 'Planned vs Actual today'}</small><small dir="ltr"><strong>${(doneMin / 60).toFixed(1)} h</strong> / ${(plannedMin / 60).toFixed(1)} h</small></div>
+        <div class="progress-bar"><div class="progress-fill fill-emerald" style="width:${plannedMin > 0 ? Math.min(100, Math.round((doneMin / plannedMin) * 100)) : 0}%"></div></div>
       </div>
 
       ${sugHTML}
@@ -464,6 +479,11 @@ window.STG_PROD = (() => {
             <label class="field"><span>${ar ? 'المدة المقدرة (دقيقة)' : 'Estimated (min)'}</span><input type="number" id="prod-tm-est" min="5" max="960" value="30" /></label>
             <label class="field"><span>${ar ? 'الوقت الفعلي (دقيقة)' : 'Actual (min)'}</span><input type="number" id="prod-tm-act" min="0" max="960" value="0" /></label>
           </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <button type="button" class="btn btn-soft btn-sm" id="prod-tm-add15">+15m ${ar ? 'وقت فعلي' : 'actual'}</button>
+            <button type="button" class="btn btn-soft btn-sm" id="prod-tm-timer-btn">▶ ${ar ? 'بدء تتبع الوقت' : 'Start timer'}</button>
+            <small class="subtitle" id="prod-tm-timer-lbl"></small>
+          </div>
           <div class="form-row-2">
             <label class="field"><span>${ar ? 'الحالة' : 'Status'}</span><select id="prod-tm-status"><option value="todo">${ar ? 'للتنفيذ' : 'To Do'}</option><option value="doing">${ar ? 'قيد التنفيذ' : 'In Progress'}</option><option value="done">${ar ? 'مكتملة' : 'Completed'}</option></select></label>
             <label class="field"><span>${ar ? 'التكرار' : 'Repeat'}</span><select id="prod-tm-rep"><option value="none">${ar ? 'مرة واحدة' : 'Once'}</option><option value="daily">${ar ? 'يومياً' : 'Daily'}</option><option value="weekly">${ar ? 'أسبوعياً' : 'Weekly'}</option><option value="monthly">${ar ? 'شهرياً' : 'Monthly'}</option></select></label>
@@ -509,6 +529,53 @@ window.STG_PROD = (() => {
       if (e.target.closest('#prod-cal-next')) { calOffset += 1; renderTasksExtrasPanel({ state: st, ar: ar() }); return; }
       if (e.target.closest('#prod-cal-today')) { calOffset = 0; renderTasksExtrasPanel({ state: st, ar: ar() }); return; }
       if (e.target.closest('#prod-open-task-modal')) { openTaskModal(st, ar()); return; }
+
+      const editTaskBtn = e.target.closest('[data-prod-edit-task]');
+      if (editTaskBtn) { openTaskModal(st, ar(), editTaskBtn.dataset.prodEditTask); return; }
+
+      if (e.target.closest('#prod-tm-add15')) {
+        const aEl = document.getElementById('prod-tm-act');
+        if (aEl) aEl.value = String((Number(aEl.value) || 0) + 15);
+        return;
+      }
+
+      if (e.target.closest('#prod-tm-timer-btn')) {
+        const tid = document.getElementById('prod-tm-id')?.value || '';
+        const btn = document.getElementById('prod-tm-timer-btn');
+        const lbl = document.getElementById('prod-tm-timer-lbl');
+        if (activeTimerStartTs) {
+          const elapsedMin = Math.max(1, Math.round((Date.now() - activeTimerStartTs) / 60000));
+          const aEl = document.getElementById('prod-tm-act');
+          if (aEl) aEl.value = String((Number(aEl.value) || 0) + elapsedMin);
+          activeTimerStartTs = 0; activeTimerTaskId = null;
+          if (btn) btn.textContent = ar() ? '▶ بدء تتبع الوقت' : '▶ Start timer';
+          if (lbl) lbl.textContent = ar() ? `✓ تمت إضافة +${elapsedMin} دقيقة` : `✓ Added +${elapsedMin}m`;
+        } else {
+          activeTimerStartTs = Date.now(); activeTimerTaskId = tid || 'new';
+          if (btn) btn.textContent = ar() ? '⏹ إيقاف وحفظ الوقت' : '⏹ Stop & Log';
+          if (lbl) lbl.textContent = ar() ? '⏳ التتبع يعمل الآن...' : '⏳ Tracking time...';
+        }
+        return;
+      }
+
+      const bEdit = e.target.closest('[data-prod-blk-edit]');
+      if (bEdit) {
+        const blk = st.timeBlocks.find((b) => b.id === bEdit.dataset.prodBlkEdit);
+        if (blk) {
+          editingBlockId = blk.id;
+          const tEl = document.getElementById('prod-blk-title');
+          const sEl = document.getElementById('prod-blk-start');
+          const eEl = document.getElementById('prod-blk-end');
+          const kEl = document.getElementById('prod-blk-task');
+          if (tEl) tEl.value = blk.title || '';
+          if (sEl) sEl.value = blk.start || '09:00';
+          if (eEl) eEl.value = blk.end || '10:00';
+          if (kEl) kEl.value = blk.taskId || '';
+          tEl?.focus();
+          toast(ar() ? '✏️ عدّل البيانات واضغط إضافة لتحديث الكتلة' : '✏️ Edit fields & submit to update block');
+        }
+        return;
+      }
 
       const schTask = e.target.closest('[data-prod-schedule-task]');
       if (schTask) {
@@ -607,7 +674,21 @@ window.STG_PROD = (() => {
         const title = document.getElementById('prod-blk-title')?.value.trim() || '';
         const start = document.getElementById('prod-blk-start')?.value || '09:00';
         const end = document.getElementById('prod-blk-end')?.value || '10:00';
-        if (taskId) {
+        if (editingBlockId) {
+          const ex = st.timeBlocks.find((b) => b.id === editingBlockId);
+          if (ex) {
+            ex.title = title || ex.title;
+            ex.start = start;
+            ex.end = end;
+            ex.taskId = taskId || ex.taskId || null;
+            if (ex.taskId) {
+              const linked = st.tasks.find((t) => t.id === ex.taskId);
+              if (linked && !title) ex.title = linked.title;
+            }
+          }
+          editingBlockId = null;
+          toast(ar() ? '✓ تم تحديث الكتلة الزمنية' : '✓ Time block updated');
+        } else if (taskId) {
           const res = linkTaskToBlock(st, taskId, dt, start, end);
           if (res.ok) toast(res.duplicate ? (ar() ? 'مرتبطة بالفعل في نفس التوقيت' : 'Already linked') : (ar() ? '🔗 تم ربط المهمة بالجدول' : '🔗 Task linked'));
         } else if (title) {
@@ -628,7 +709,7 @@ window.STG_PROD = (() => {
           category: document.getElementById('prod-tm-cat').value.trim() || 'general',
           tag: document.getElementById('prod-tm-cat').value.trim() || '',
           startDate: document.getElementById('prod-tm-start').value,
-          due: document.getElementById('prod-tm-due').value || todayISO(),
+          due: document.getElementById('prod-tm-due').value || '',
           estMin: Math.max(5, Number(document.getElementById('prod-tm-est').value) || 30),
           actualMin: Math.max(0, Number(document.getElementById('prod-tm-act').value) || 0),
           status,

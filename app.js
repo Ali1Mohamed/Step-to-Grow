@@ -1552,7 +1552,8 @@
     const sub = NEXT ? NEXT.renderSubtaskArea(tk, isAr()) : { badge: '', panel: '' };
     return `<div class="task-row ${tk.done ? 'done' : ''} ${isOverdue ? 'task-overdue' : ''} ${sub.panel ? 'has-subpanel' : ''}"><button class="task-check ${tk.done ? 'checked' : ''}" data-toggle-task="${esc(tk.id)}">${tk.done ? '✓' : ''}</button>
       <div class="task-body"><div class="task-title">${esc(tk.title)}</div><div class="task-meta"><span class="priority-badge ${PRIORITY_CLS[tk.priority] || 'prio-medium'}">${pTxt}</span>${tk.tag ? `<span>#${esc(tk.tag)}</span>` : ''}${tk.due ? `<span>${isOverdue ? '⚠️' : '📅'} ${esc(tk.due)}</span>` : ''}${tk.estMin ? `<span>⏱ ${tk.estMin}m</span>` : ''}${sub.badge}</div></div>
-      <button type="button" class="row-edit" data-prod-schedule-task="${esc(tk.id)}" title="${isAr() ? 'إسناد لجدول اليوم' : 'Schedule today'}">📅</button>
+      <button type="button" class="row-edit" data-prod-schedule-task="${esc(tk.id)}" title="${isAr() ? 'إسناد لجدول اليوم' : 'Schedule today'}" aria-label="Schedule task">📅</button>
+      <button type="button" class="row-edit" data-prod-edit-task="${esc(tk.id)}" title="${isAr() ? 'تفاصيل المهمة وتتبع الوقت' : 'Details & time tracking'}" aria-label="Task details">📝</button>
       ${isOverdue ? `<button type="button" class="row-postpone" data-postpone-task="${esc(tk.id)}" title="${isAr() ? 'تأجيل لبكرة' : 'Move to tomorrow'}">⏭</button>` : ''}
       <button type="button" class="row-edit" data-edit-task="${esc(tk.id)}" title="${isAr() ? 'تعديل' : 'Edit'}">✏️</button>
       <button class="row-del" data-del-task="${esc(tk.id)}">🗑</button>${sub.panel}</div>`;
@@ -1674,10 +1675,12 @@
     const searchEl = document.getElementById('task-search');
     const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
     let list = [...state.tasks];
-    if (taskFilter === 'today') list = list.filter((x) => !x.due || x.due === td);
+    if (taskFilter === 'inbox') list = list.filter((x) => !x.done && !x.due);
+    else if (taskFilter === 'today') list = list.filter((x) => !x.due || x.due === td);
+    else if (taskFilter === 'upcoming') list = list.filter((x) => !x.done && x.due && x.due > td);
     else if (taskFilter === 'active') list = list.filter((x) => !x.done);
     else if (taskFilter === 'done') list = list.filter((x) => x.done);
-    else if (taskFilter === 'high') list = list.filter((x) => x.priority === 'high');
+    else if (taskFilter === 'high') list = list.filter((x) => x.priority === 'high' || x.priority === 'critical');
     else if (taskFilter === 'overdue') list = list.filter((x) => !x.done && x.due && x.due < td);
     if (q) list = list.filter((x) => (x.title || '').toLowerCase().includes(q) || (x.tag || '').toLowerCase().includes(q));
     list.sort((a, b) => Number(a.done) - Number(b.done) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
