@@ -25,6 +25,7 @@
   const V2 = window.STG_V2;
   const SEC = window.STG_SEC;
   const PROD = window.STG_PROD;
+  const GROWTH = window.STG_GROWTH;
   let editingItemCtx = null;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
@@ -835,7 +836,8 @@
     const rankTitle = isAr()
       ? (level >= 10 ? 'أسطورة Step to Grow' : level >= 6 ? 'قائد مثابر' : level >= 3 ? 'بطل متقدّم' : 'خطوة البداية')
       : (level >= 10 ? 'Step to Grow Legend' : level >= 6 ? 'Persistent Leader' : level >= 3 ? 'Rising Achiever' : 'First Stepper');
-    return { totalPrayers, fullPrayerDays, habitChecks, doneTasks, trees, studyMinutes, quranPages, journalCount, tasbeehTotal, hasBudgetPlan, challengesCount, activeDays, xp, level, xpInLevel, rankIcon, rankTitle, dayScores };
+    const gm = GROWTH ? GROWTH.getGrowthMetrics(state) : { bestHabitStreak: 0, curBestStreak: 0, activeGoals: 0, completedGoals: 0, overdueGoals: 0, completedMilestones: 0, totalMilestones: 0, avgGoalProgress: 0 };
+    return { totalPrayers, fullPrayerDays, habitChecks, doneTasks, trees, studyMinutes, quranPages, journalCount, tasbeehTotal, hasBudgetPlan, challengesCount, activeDays, xp, level, xpInLevel, rankIcon, rankTitle, dayScores, ...gm };
   }
 
   function renderGrowthView() {
@@ -860,13 +862,18 @@
     document.getElementById('heatmap-active-days').textContent = isAr() ? `${m.activeDays} يوم نشط` : `${m.activeDays} active days`;
     document.getElementById('heatmap-wrap').innerHTML = `<div class="heatmap-grid">${cells.join('')}</div>`;
 
-    // Badges
+    // Badges (with duplicate-safe one-time awards & progress toward locked achievements)
+    if (GROWTH && GROWTH.checkAndAwardNewBadges(state, m, DATA.ACHIEVEMENTS, (amt) => { if (SKY) SKY.awardGold(state, amt, 'badge'); }, showToast, isAr()) > 0) saveState();
     let unlocked = 0;
     document.getElementById('badges-grid').innerHTML = DATA.ACHIEVEMENTS.map((b) => {
       const ok = b.check(m); if (ok) unlocked++;
-      return `<div class="badge-card ${ok ? 'unlocked' : ''}"><div class="b-icon">${b.icon}</div><strong>${isAr() ? b.ar : b.en}</strong><small>${isAr() ? b.descAr : b.descEn}</small></div>`;
+      const hasProg = !ok && typeof b.cur === 'function' && Number(b.tgt) > 0;
+      const pct = hasProg ? Math.min(99, Math.round((b.cur(m) / b.tgt) * 100)) : (ok ? 100 : 0);
+      const progHTML = hasProg ? `<div class="progress-bar" style="margin-top:6px"><div class="progress-fill fill-emerald" style="width:${pct}%"></div></div><small dir="ltr">${b.cur(m)}/${b.tgt}</small>` : '';
+      return `<div class="badge-card ${ok ? 'unlocked' : ''}"><div class="b-icon">${b.icon}</div><strong>${isAr() ? b.ar : b.en}</strong><small>${isAr() ? b.descAr : b.descEn}</small>${progHTML}</div>`;
     }).join('');
     document.getElementById('badges-unlocked-count').textContent = `${unlocked} / ${DATA.ACHIEVEMENTS.length}`;
+    if (GROWTH) GROWTH.renderGrowthHub({ state, ar: isAr() });
 
     // Streak Freeze card
     const streak = PRO ? PRO.computeProtectedStreak(m.dayScores, state.streakFreeze.usedDates) : m.activeDays;
@@ -1598,6 +1605,7 @@
     document.getElementById('ov-water-cups').innerHTML = Array.from({ length: wt }, (_, i) => `<button class="water-cup ${i < wc ? 'filled' : ''}" data-set-water="${i + 1}">${i < wc ? '💧' : ''}</button>`).join('');
     const cs = document.getElementById('ov-countdowns-strip'), scd = [...state.countdowns].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
     if (!scd.length) cs.classList.add('hidden'); else { cs.classList.remove('hidden'); cs.innerHTML = scd.map((c) => { const d = diffDaysFromToday(c.date); return `<div class="cd-pill"><span>${esc(c.emoji || '🎯')}</span><span>${esc(c.title)}:</span><strong>${d === 0 ? `${t('today_word')}!` : d > 0 ? `${d}d` : `${Math.abs(d)}d ago`}</strong></div>`; }).join(''); }
+    if (GROWTH) GROWTH.renderOverviewWidget({ state, ar: isAr(), achievements: DATA.ACHIEVEMENTS, metrics: computeMetrics() });
     const tt = state.tasks.length, dt = state.tasks.filter((x) => x.done).length, tp = tt ? Math.round((dt / tt) * 100) : 0;
     document.getElementById('ov-tasks-count').textContent = `${dt} / ${tt}`; document.getElementById('ov-tasks-bar').style.width = `${tp}%`; document.getElementById('ov-tasks-note').textContent = tt ? `${tp}%` : '—';
     const pl = state.prayerLogs[today] || {}, pd = PRAYER_KEYS.filter((k) => pl[k]).length, hd = state.habits.filter((h) => h.logs && h.logs[today]).length;
@@ -1722,12 +1730,13 @@
   function renderHabits() {
     const td = toLocalISO(), l7 = Array.from({ length: 7 }, (_, i) => addDays(td, i - 6));
     const em = document.getElementById('habits-empty');
-    if (!state.habits.length) { document.getElementById('habits-thead').innerHTML = ''; document.getElementById('habits-tbody').innerHTML = ''; document.getElementById('habits-summary').innerHTML = ''; em.classList.remove('hidden'); return; }
+    if (!state.habits.length) { document.getElementById('habits-thead').innerHTML = ''; document.getElementById('habits-tbody').innerHTML = ''; document.getElementById('habits-summary').innerHTML = ''; em.classList.remove('hidden'); if (GROWTH) GROWTH.renderHabitsPanel({ state, ar: isAr() }); return; }
     em.classList.add('hidden');
     const wk = Math.round((state.habits.reduce((s, h) => s + l7.filter((d) => h.logs && h.logs[d]).length, 0) / (state.habits.length * 7)) * 100);
     document.getElementById('habits-summary').innerHTML = `<span>${t('today_word')}: <strong>${state.habits.filter((h) => h.logs && h.logs[td]).length}/${state.habits.length}</strong></span><span>${t('week_commit')} <strong>${wk}%</strong></span>`;
     document.getElementById('habits-thead').innerHTML = `<tr><th></th>${l7.map((iso) => { const d = parseISODate(iso); return `<th class="center">${iso === td ? t('today_word') : t('days')[d.getDay()]}<br><small>${d.getDate()}/${d.getMonth() + 1}</small></th>`; }).join('')}<th class="center">🔥</th><th></th></tr>`;
     document.getElementById('habits-tbody').innerHTML = state.habits.map((h) => `<tr><td><strong>${esc(h.emoji || '⭐')} ${esc(h.name)}</strong></td>${l7.map((iso) => `<td class="center"><button class="habit-day-btn ${h.logs && h.logs[iso] ? 'done' : ''}" data-toggle-habit="${esc(h.id)}" data-date="${iso}">✓</button></td>`).join('')}<td class="center"><span class="streak-badge">🔥 ${computeHabitStreak(h)}</span></td><td class="center"><button type="button" class="row-edit" data-edit-habit="${esc(h.id)}">✏️</button><button class="row-del" data-del-habit="${esc(h.id)}">🗑</button></td></tr>`).join('');
+    if (GROWTH) GROWTH.renderHabitsPanel({ state, ar: isAr() });
   }
   function formatTime(sec) { const s = Math.max(0, Math.round(sec)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
   function getModeDurSec(m) { const d = state.settings.pomo; return Math.max(1, Number(d[m === 'short' ? 'short' : m === 'long' ? 'long' : 'focus']) || 25) * 60; }
@@ -2351,7 +2360,7 @@
         saveState(); checkLevelUp(); renderAll();
       }
       const dh = e.target.closest('[data-tap-dhikr]'); if (dh) { const td = toLocalISO(), id = dh.dataset.tapDhikr, tg = Number(dh.dataset.target); state.adhkarLogs[td] = state.adhkarLogs[td] || {}; state.adhkarLogs[td][id] = (state.adhkarLogs[td][id] || 0) < tg ? (state.adhkarLogs[td][id] || 0) + 1 : 0; saveState(); renderPrayerView(); }
-      const tt = e.target.closest('[data-toggle-task]'); if (tt) { const x = state.tasks.find((a) => a.id === tt.dataset.toggleTask); if (x) { x.done = !x.done; if (PROD) PROD.syncFromTask(state, x.id); if (x.done && SKY) SKY.awardGold(state, 10, 'task'); if (x.done && TURBO) TURBO.checkMitBonus(state, showToast, (amt) => { if (SKY) SKY.awardGold(state, amt, 'mit'); }, isAr()); saveState(); renderAll(); } }
+      const tt = e.target.closest('[data-toggle-task]'); if (tt) { const x = state.tasks.find((a) => a.id === tt.dataset.toggleTask); if (x) { x.done = !x.done; if (PROD) PROD.syncFromTask(state, x.id); if (GROWTH) GROWTH.syncTaskToGoals(state, x.id); if (x.done && SKY) SKY.awardGold(state, 10, 'task'); if (x.done && TURBO) TURBO.checkMitBonus(state, showToast, (amt) => { if (SKY) SKY.awardGold(state, amt, 'mit'); }, isAr()); saveState(); renderAll(); } }
       const dt2 = e.target.closest('[data-del-task]'); if (dt2) {
         const delId = dt2.dataset.delTask;
         const removed = state.tasks.find((x) => x.id === delId);
@@ -2366,7 +2375,7 @@
         }, isAr());
       }
       const chH = e.target.closest('[data-clear-hour]'); if (chH) { const d = document.getElementById('schedule-date').value; if (state.schedule[d]) { delete state.schedule[d][chH.dataset.clearHour]; saveState(); renderSchedule(); } }
-      const thb = e.target.closest('[data-toggle-habit]'); if (thb) { const h = state.habits.find((x) => x.id === thb.dataset.toggleHabit), d = thb.dataset.date; if (h) { h.logs = h.logs || {}; if (h.logs[d]) delete h.logs[d]; else { h.logs[d] = true; if (SKY) SKY.awardGold(state, 10, 'habit'); } saveState(); renderAll(); } }
+      const thb = e.target.closest('[data-toggle-habit]'); if (thb) { const h = state.habits.find((x) => x.id === thb.dataset.toggleHabit), d = thb.dataset.date; if (h) { h.logs = h.logs || {}; h._awardedDays = h._awardedDays || {}; if (h.logs[d]) delete h.logs[d]; else { h.logs[d] = true; if (SKY && !h._awardedDays[d]) { h._awardedDays[d] = true; SKY.awardGold(state, 10, 'habit'); } } saveState(); renderAll(); } }
       const dhb = e.target.closest('[data-del-habit]'); if (dhb) {
         const removed = state.habits.find((x) => x.id === dhb.dataset.delHabit);
         state.habits = state.habits.filter((x) => x.id !== dhb.dataset.delHabit); saveState(); renderAll();
@@ -2469,7 +2478,7 @@
       }
       const kbm = e.target.closest('[data-kb-move]'); if (kbm) {
         const tk = state.tasks.find((x) => x.id === kbm.dataset.kbMove);
-        if (tk) { tk.status = kbm.dataset.to; tk.done = tk.status === 'done'; if (PROD) PROD.syncFromTask(state, tk.id); saveState(); checkLevelUp(); renderAll(); }
+        if (tk) { tk.status = kbm.dataset.to; tk.done = tk.status === 'done'; if (PROD) PROD.syncFromTask(state, tk.id); if (GROWTH) GROWTH.syncTaskToGoals(state, tk.id); saveState(); checkLevelUp(); renderAll(); }
       }
       const amv = e.target.closest('[data-add-move]'); if (amv) {
         const td = toLocalISO();
@@ -2836,7 +2845,7 @@
         e.preventDefault(); col.classList.remove('drag-over');
         const targetStatus = col.dataset.kbCol;
         const tk = state.tasks.find((x) => x.id === draggedTaskId);
-        if (tk && targetStatus) { tk.status = targetStatus; tk.done = targetStatus === 'done'; if (PROD) PROD.syncFromTask(state, tk.id); saveState(); checkLevelUp(); renderAll(); }
+        if (tk && targetStatus) { tk.status = targetStatus; tk.done = targetStatus === 'done'; if (PROD) PROD.syncFromTask(state, tk.id); if (GROWTH) GROWTH.syncTaskToGoals(state, tk.id); saveState(); checkLevelUp(); renderAll(); }
         draggedTaskId = null;
       });
     });
@@ -3397,6 +3406,16 @@
       toast: showToast,
       ar: isAr,
       onAwardGold: (amt) => { if (SKY) SKY.awardGold(state, amt, 'prod'); },
+    });
+  }
+  if (GROWTH) {
+    GROWTH.bindEvents({
+      getState: () => state,
+      save: saveState,
+      renderAll,
+      toast: showToast,
+      ar: isAr,
+      onAwardGold: (amt) => { if (SKY) SKY.awardGold(state, amt, 'growth'); },
     });
   }
   if (ESS) ESS.setupOfflineBanner(isAr);

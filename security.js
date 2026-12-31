@@ -10,7 +10,7 @@
 window.STG_SEC = (() => {
   'use strict';
 
-  const SCHEMA_VERSION = 4;
+  const SCHEMA_VERSION = 5;
   const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
   const MAX_BACKUP_BYTES = 8 * 1024 * 1024; // 8 MB safety cap
   const ALLOWED_CHALLENGE_TYPES = new Set(['prayers', 'study', 'quran', 'tasks', 'habits']);
@@ -156,7 +156,7 @@ window.STG_SEC = (() => {
       return { ok: false, errorAr: 'الملف لا يحتوي على بيانات Step to Grow صالحة.', errorEn: 'File does not look like a Step to Grow backup.' };
     }
     // Ensure array fields are actually arrays (never silently crash app)
-    const arrayFields = ['tasks', 'timeBlocks', 'habits', 'expenses', 'savingsGoals', 'recurringBills', 'debts', 'subjects', 'studyLogs', 'forest', 'countdowns', 'challenges', 'brainDump', 'supplements', 'stickyNotes', 'visionBoard'];
+    const arrayFields = ['tasks', 'timeBlocks', 'personalGoals', 'growthReviews', 'habits', 'expenses', 'savingsGoals', 'recurringBills', 'debts', 'subjects', 'studyLogs', 'forest', 'countdowns', 'challenges', 'brainDump', 'supplements', 'stickyNotes', 'visionBoard'];
     arrayFields.forEach((f) => {
       if (f in clean && !Array.isArray(clean[f])) {
         clean[f] = [];
@@ -187,7 +187,7 @@ window.STG_SEC = (() => {
         return true;
       });
     };
-    ['tasks', 'timeBlocks', 'habits', 'expenses', 'savingsGoals', 'recurringBills', 'debts', 'subjects', 'countdowns', 'challenges'].forEach((f) => {
+    ['tasks', 'timeBlocks', 'personalGoals', 'growthReviews', 'habits', 'expenses', 'savingsGoals', 'recurringBills', 'debts', 'subjects', 'countdowns', 'challenges'].forEach((f) => {
       if (Array.isArray(clean[f])) clean[f] = dedup(clean[f]);
     });
     clean._schemaVersion = Number(clean._schemaVersion) || 1;
@@ -239,6 +239,28 @@ window.STG_SEC = (() => {
       if (!tOk) {
         state.activeTimer = null;
       }
+    }
+    if (ver < 5) {
+      // Phase 4: Personal Growth Engine (non-destructive, preserves ALL legacy habits, logs, savingsGoals, XP!)
+      state.personalGoals = Array.isArray(state.personalGoals) ? state.personalGoals : [];
+      state.growthReviews = Array.isArray(state.growthReviews) ? state.growthReviews : [];
+      state.growthAwards = (state.growthAwards && typeof state.growthAwards === 'object' && !Array.isArray(state.growthAwards)) ? state.growthAwards : {};
+      // Upgrade existing habits with optional metadata while strictly keeping h.logs untouched!
+      state.habits = (Array.isArray(state.habits) ? state.habits : []).map((h) => {
+        if (!h || typeof h !== 'object') return h;
+        return {
+          ...h,
+          logs: (h.logs && typeof h.logs === 'object' && !Array.isArray(h.logs)) ? h.logs : {},
+          values: (h.values && typeof h.values === 'object' && !Array.isArray(h.values)) ? h.values : {},
+          type: h.type || 'completion',
+          frequency: h.frequency || 'daily',
+          target: Number(h.target) > 0 ? Number(h.target) : 1,
+          unit: h.unit || '',
+          category: h.category || 'personal',
+          color: h.color || '#35C9A5',
+          archived: Boolean(h.archived),
+        };
+      });
       state._schemaVersion = SCHEMA_VERSION;
     }
     return state;
@@ -285,6 +307,9 @@ window.STG_SEC = (() => {
       settings: mergeObjectsPreferNewer(local.settings, remote.settings, preferRemote),
       tasks: mergeById(local.tasks, remote.tasks),
       timeBlocks: mergeById(local.timeBlocks, remote.timeBlocks),
+      personalGoals: mergeById(local.personalGoals, remote.personalGoals),
+      growthReviews: mergeById(local.growthReviews, remote.growthReviews),
+      growthAwards: mergeObjectsPreferNewer(local.growthAwards, remote.growthAwards, preferRemote),
       habits: mergeById(local.habits, remote.habits),
       expenses: mergeById(local.expenses, remote.expenses),
       savingsGoals: mergeById(local.savingsGoals, remote.savingsGoals),

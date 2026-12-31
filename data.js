@@ -266,6 +266,12 @@ window.STG_DATA = (() => {
     { id: 'streak_7', icon: '🔥', ar: 'المثابر', en: 'Unstoppable', descAr: 'الالتزام 7 أيام أو أكثر', descEn: '7+ active days logged', check: (m) => m.activeDays >= 7 },
     { id: 'task_master', icon: '🏆', ar: 'منجز المهام', en: 'Task Master', descAr: 'إنهاء 15 مهمة', descEn: 'Finish 15+ tasks', check: (m) => m.doneTasks >= 15 },
     { id: 'challenge_hero', icon: '🤝', ar: 'روح التحدي', en: 'Challenger', descAr: 'بدء تحدي مع صحابك', descEn: 'Create or join a challenge', check: (m) => m.challengesCount >= 1 },
+    { id: 'habit_7_streak', icon: '📆', ar: 'التزام 7 أيام', en: '7-Day Consistency', descAr: 'سلسلة عادة 7 أيام متواصلة', descEn: 'Reach a 7-day habit streak', check: (m) => (m.bestHabitStreak || 0) >= 7, cur: (m) => Math.min(7, m.bestHabitStreak || 0), tgt: 7 },
+    { id: 'habit_30_builder', icon: '🧱', ar: 'بنّاء 30 يوماً', en: '30-Day Builder', descAr: 'سلسلة عادة 30 يوماً متواصلة', descEn: 'Reach a 30-day habit streak', check: (m) => (m.bestHabitStreak || 0) >= 30, cur: (m) => Math.min(30, m.bestHabitStreak || 0), tgt: 30 },
+    { id: 'goal_achiever', icon: '🎯', ar: 'محقّق الأهداف', en: 'Goal Achiever', descAr: 'إكمال هدف شخصي واحد على الأقل', descEn: 'Complete at least 1 personal goal', check: (m) => (m.completedGoals || 0) >= 1, cur: (m) => Math.min(1, m.completedGoals || 0), tgt: 1 },
+    { id: 'milestone_5', icon: '🏁', ar: 'بطل المراحل', en: 'Milestone Runner', descAr: 'إكمال 5 مراحل (Milestones)', descEn: 'Complete 5 goal milestones', check: (m) => (m.completedMilestones || 0) >= 5, cur: (m) => Math.min(5, m.completedMilestones || 0), tgt: 5 },
+    { id: 'learning_champion', icon: '🎓', ar: 'بطل التعلّم', en: 'Learning Champion', descAr: 'إتمام 5 ساعات مذاكرة/تركيز', descEn: 'Log 5+ hours of focused study', check: (m) => (m.studyMinutes || 0) >= 300, cur: (m) => Math.min(300, m.studyMinutes || 0), tgt: 300 },
+    { id: 'consistency_master', icon: '💎', ar: 'سيّد الاستمرارية', en: 'Master of Consistency', descAr: '30 يوماً نشطاً أو أكثر', descEn: '30+ active days logged', check: (m) => (m.activeDays || 0) >= 30, cur: (m) => Math.min(30, m.activeDays || 0), tgt: 30 },
   ];
 
   const TASBEEH_DEFAULTS = [
