@@ -4205,8 +4205,218 @@ button:focus-visible {
   .prod-week-grid { grid-template-columns: 1fr; }
 }
 
+/* =========================================================================
+   Unified Motion & Interaction Layer (Step to Grow)
+   Inspired by: Affect UI, NumberFlow, Magic UI, Liquid Glass, dnd kit,
+   Bézier Easing, Motion, React Bits, Animate UI.
+   Calm, GPU-composited, 7-theme safe, AR RTL / EN LTR safe.
+   ========================================================================= */
+:root {
+  --ease-expo-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-soft: cubic-bezier(0.34, 1.38, 0.64, 1);
+  --ease-snappy: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --dur-fast: 160ms;
+  --dur-base: 260ms;
+  --dur-slow: 420ms;
+  --spot-color: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+/* NumberFlow — tabular digits & crisp bump */
+.mk-numflow, .kpi-value, #ov-score-chip, #hdr-gold, #rec-level-badge, .p610-mini-stats strong {
+  font-variant-numeric: tabular-nums;
+}
+@keyframes mkNumBump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+.mk-num-bump { animation: mkNumBump 320ms var(--ease-spring-soft); }
+
+/* React Bits — subtle cursor spotlight + Liquid Glass specular rim */
+.card, .kpi-card, .okr-card, .badge-card, .prod-timer-banner {
+  --spot-x: 50%;
+  --spot-y: 0%;
+  position: relative;
+}
+@media (hover: hover) and (pointer: fine) {
+  .card::after, .kpi-card::after, .prod-timer-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(380px circle at var(--spot-x) var(--spot-y), var(--spot-color), transparent 62%);
+    transition: opacity var(--dur-base) var(--ease-expo-out);
+    z-index: 0;
+  }
+  .card:hover::after, .kpi-card:hover::after, .prod-timer-banner:hover::after { opacity: 1; }
+  .card > *, .kpi-card > *, .prod-timer-banner > * { position: relative; z-index: 1; }
+}
+
+/* Liquid Glass optical specular top bevel */
+body.liquid-glass .card,
+body.liquid-glass .kpi-card,
+body.liquid-glass .modal {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 12px 32px rgba(0, 0, 0, 0.24);
+}
+body.liquid-glass .prod-timer-banner {
+  backdrop-filter: blur(18px) saturate(145%) url(#stg-lg-refract);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+}
+
+/* Magic UI — subtle conic border-beam on hero/active focus elements */
+@property --mk-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes mkBeamSpin {
+  to { --mk-angle: 360deg; }
+}
+.mk-border-beam, .prod-timer-banner {
+  border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
+}
+.mk-border-beam::before, .prod-timer-banner::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--mk-angle), transparent 0deg, color-mix(in srgb, var(--primary) 75%, white) 55deg, color-mix(in srgb, var(--secondary, #A78BFA) 60%, transparent) 95deg, transparent 140deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.65;
+  animation: mkBeamSpin 5.5s linear infinite;
+}
+
+/* Magic UI — calm shimmer sweep on primary CTA buttons */
+.mk-shimmer-btn, .btn-primary {
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--dur-fast) var(--ease-spring-soft), box-shadow var(--dur-base) var(--ease-expo-out), filter var(--dur-fast) ease;
+}
+.mk-shimmer-btn::before, .btn-primary::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.24) 50%, transparent 100%);
+  transform: skewX(-18deg);
+  pointer-events: none;
+  transition: left 620ms var(--ease-expo-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mk-shimmer-btn:hover::before, .btn-primary:hover::before { left: 125%; }
+}
+
+/* Motion — tactile press scale physics */
+.btn:active, .pill:active, .nav-item:active, .chip-btn:active {
+  transform: scale(0.965);
+}
+
+/* React Bits — crisp click ripple */
+.mk-ripple-host { position: relative; overflow: hidden; }
+@keyframes mkRipple {
+  0% { transform: scale(0); opacity: 0.34; }
+  100% { transform: scale(1); opacity: 0; }
+}
+.mk-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  pointer-events: none;
+  animation: mkRipple 520ms var(--ease-expo-out) forwards;
+  z-index: 2;
+}
+
+/* Motion — shared-element sliding pill indicator */
+.mk-pill-track { position: relative; }
+.mk-pill-ind {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 30%, transparent);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: transform var(--dur-base) var(--ease-snappy), width var(--dur-base) var(--ease-snappy), opacity var(--dur-fast) ease;
+}
+.mk-pill-track > .pill { position: relative; z-index: 1; }
+.mk-pill-track > .pill.active {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Motion — staggered card entrance choreography */
+@keyframes mkStaggerEnter {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.992); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.mk-stagger-in {
+  animation: mkStaggerEnter 360ms var(--ease-expo-out) both;
+  animation-delay: calc(var(--stagger-i, 0) * 38ms);
+}
+
+/* Animate UI — completion check pop */
+@keyframes mkCheckPop {
+  0% { transform: scale(0.84); }
+  52% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+.mk-check-pop { animation: mkCheckPop 280ms var(--ease-spring-soft); }
+
+/* dnd kit — elevated Kanban drag & animated drop zones */
+.kanban-card {
+  transition: transform var(--dur-fast) var(--ease-expo-out), box-shadow var(--dur-fast) var(--ease-expo-out), opacity var(--dur-fast) ease;
+  cursor: grab;
+}
+.kanban-card:active { cursor: grabbing; }
+.kanban-card.mk-dragging {
+  opacity: 0.55;
+  transform: scale(1.035) rotate(1.2deg);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.35);
+}
+.kanban-col {
+  transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease, transform var(--dur-base) var(--ease-spring-soft);
+}
+.kanban-col.mk-drop-active {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  transform: scale(1.01);
+}
+@keyframes mkDropSettle {
+  0% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+.kanban-col.mk-drop-settle { animation: mkDropSettle 280ms var(--ease-spring-soft); }
+
+/* Affect UI — calm breathing live status dot */
+@keyframes mkStatusBreath {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.86); }
+}
+#sync-status-dot {
+  transition: background 240ms ease;
+}
+.prod-timer-banner .tag-emerald {
+  animation: mkStatusBreath 1.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   body.liquid-glass::before, body.liquid-glass::after { animation: none; }
+  .mk-border-beam::before, .prod-timer-banner::before, .prod-timer-banner .tag-emerald { animation: none; }
+  .mk-pill-ind { display: none; }
+  .mk-pill-track > .pill.active { background: var(--primary); }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
