@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta name="theme-color" content="#4f46e5" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.aladhan.com https://dev.to https://cdn.jsdelivr.net; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://open.spotify.com https://w.soundcloud.com; object-src 'none'; base-uri 'self';" />
+  <meta name="theme-color" content="#0b0f19" />
   <title>Step to Grow — قَدَم</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
@@ -271,6 +272,7 @@
         <div id="ov-sky-briefing" class="ov-sky-briefing"></div>
 
         <!-- V20 Turbo: Top-3 Must-Win Tasks (MIT) & 7-Day Sparkline -->
+        <div id="ov-v2-strip"></div>
         <div id="ov-turbo-card"></div>
 
         <!-- Tell me your day (Smart Voice / Natural Input) -->
@@ -1492,6 +1494,10 @@
 
         <h4 data-i18n="choose_theme">اختر الثيم</h4>
         <div class="theme-picker-grid" id="theme-picker-grid"></div>
+        <div style="margin-top:10px">
+          <small class="subtitle" style="display:block;font-weight:700">🎨 اللون الرئيسي (Accent Color)</small>
+          <div class="accent-picker-row" id="v2-accent-picker"></div>
+        </div>
 
         <hr class="divider" />
         <h4 data-i18n="wallpaper_title">🖼️ خلفية الشاشة (Set a Wallpaper + تناسق تلقائي)</h4>
@@ -1851,6 +1857,7 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="security.js"></script>
   <script src="data.js"></script>
   <script src="auth.js"></script>
   <script src="cloud.js"></script>
@@ -1873,6 +1880,7 @@
   <script src="pillars610.js"></script>
   <script src="pillars1115.js"></script>
   <script src="pillars1620.js"></script>
+  <script src="v2core.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

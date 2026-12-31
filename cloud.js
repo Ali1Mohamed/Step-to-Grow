@@ -18,6 +18,8 @@ window.STG_CLOUD = (() => {
   let retryCount = 0;
   let statusCb = null;
   let lastError = '';
+  let pushInFlight = false;
+  let authListenerBound = false;
 
   function setStatus(status, label) {
     if (typeof statusCb === 'function') statusCb(status, label);
@@ -188,12 +190,13 @@ window.STG_CLOUD = (() => {
         .eq('user_id', userId)
         .maybeSingle();
       if (error) {
-        console.error('[STG Cloud] pullState error:', error);
-        setStatus('error', error.message || 'Sync error');
-        return { ok: false, error: error.message };
+        lastError = error.message || 'Sync error';
+        setStatus('error', lastError);
+        return { ok: false, error: lastError };
       }
+      const cleanState = (data && data.data && window.STG_SEC) ? window.STG_SEC.sanitizeObject(data.data) : (data ? data.data : null);
       setStatus('synced', 'Synced');
-      return { ok: true, state: data ? data.data : null, updatedAt: data ? data.updated_at : null };
+      return { ok: true, state: cleanState, updatedAt: data ? data.updated_at : null };
     } catch {
       setStatus('offline', 'Offline');
       return { ok: false, offline: true };
@@ -202,18 +205,24 @@ window.STG_CLOUD = (() => {
 
   async function pushStateNow(userId, stateObj) {
     const sb = getClient();
-    if (!sb || !userId || !stateObj) return { ok: false };
+    if (!sb || !userId || !stateObj || typeof stateObj !== 'object' || Array.isArray(stateObj)) return { ok: false };
+    if (pushInFlight) return { ok: false, busy: true };
+    if (!navigator.onLine) {
+      setStatus('offline', 'Offline');
+      return { ok: false, offline: true };
+    }
+    pushInFlight = true;
     setStatus('syncing', 'Syncing...');
     try {
+      const safePayload = window.STG_SEC ? window.STG_SEC.sanitizeObject(stateObj) : stateObj;
       const { error } = await sb
         .from(TABLE)
         .upsert(
-          { user_id: userId, data: stateObj, updated_at: new Date().toISOString() },
+          { user_id: userId, data: safePayload, updated_at: new Date().toISOString() },
           { onConflict: 'user_id' }
         );
       if (error) {
         lastError = error.message || 'Sync error';
-        console.error('[STG Cloud] pushState error:', error);
         setStatus('error', lastError);
         return { ok: false, error: lastError };
       }
@@ -226,6 +235,8 @@ window.STG_CLOUD = (() => {
       lastError = 'Offline';
       setStatus('offline', 'Offline');
       return { ok: false, offline: true };
+    } finally {
+      pushInFlight = false;
     }
   }
 
@@ -378,6 +389,20 @@ window.STG_CLOUD = (() => {
     } catch { return { ok: false, offline: true }; }
   }
 
+  function onSessionExpired(cb) {
+    const sb = getClient();
+    if (!sb || typeof cb !== 'function' || authListenerBound) return;
+    authListenerBound = true;
+    try {
+      sb.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT' || (event === 'TOKEN_REFRESHED' && !session)) {
+          unsubscribeRealtime();
+          cb(event);
+        }
+      });
+    } catch {}
+  }
+
   return {
     SUPABASE_URL,
     isAvailable,
@@ -390,6 +415,7 @@ window.STG_CLOUD = (() => {
     signInWithGoogle,
     resetPassword,
     onPasswordRecovery,
+    onSessionExpired,
     updateUserPassword,
     logout,
     pullState,

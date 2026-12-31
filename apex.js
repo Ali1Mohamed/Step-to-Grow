@@ -227,7 +227,13 @@ window.STG_APEX = (() => {
         if (!pw) return;
         try {
           const parsed = await decryptBackup(String(r.result), pw);
-          if (onRestoreState) onRestoreState(parsed);
+          if (window.STG_SEC && window.STG_SEC.validateBackupObject) {
+            const check = window.STG_SEC.validateBackupObject(parsed);
+            if (!check.ok) { toast(ar() ? check.errorAr : check.errorEn); return; }
+            if (onRestoreState) onRestoreState(check.data);
+          } else if (onRestoreState) {
+            onRestoreState(parsed);
+          }
           toast(ar() ? '🔓 تم فك التشفير واسترجاع البيانات!' : '🔓 Decrypted & restored!');
         } catch {
           toast(ar() ? '❌ كلمة السر غير صحيحة أو الملف تالف' : '❌ Wrong password or corrupt file');

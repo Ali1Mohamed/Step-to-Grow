@@ -142,13 +142,21 @@ window.STG_P610 = (() => {
 
   function renderAvatar(state, userDisplayName) {
     ensureState(state);
-    const activeSrc = avatarCache || state.profile.avatarDataUrl || '';
+    const rawSrc = avatarCache || state.profile.avatarDataUrl || '';
+    const activeSrc = (window.STG_SEC && window.STG_SEC.isSafeAvatarSrc)
+      ? (window.STG_SEC.isSafeAvatarSrc(rawSrc) ? rawSrc : '')
+      : (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(rawSrc) ? rawSrc : '');
     const initials = getInitials(userDisplayName || state.settings?.userName || '');
 
     const applyToEl = (el, cls) => {
       if (!el) return;
       if (activeSrc) {
-        el.innerHTML = `<img src="${activeSrc}" alt="Avatar" class="stg-avatar-img" />`;
+        el.textContent = '';
+        const img = document.createElement('img');
+        img.src = activeSrc;
+        img.alt = 'Avatar';
+        img.className = 'stg-avatar-img';
+        el.appendChild(img);
         el.classList.add('has-photo');
       } else {
         el.textContent = initials;

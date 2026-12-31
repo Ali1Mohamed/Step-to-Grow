@@ -1,6 +1,7 @@
-/* Local Multi-Account Auth Manager for Step to Grow (Qadam / قَدَم)
- * Note: Stores accounts locally in localStorage with salted SHA-256 hashing.
- * Ready to be swapped/synced with Supabase later for cross-device cloud sync.
+/* Local Multi-Account Auth Manager (OFFLINE FALLBACK ONLY) for Step to Grow (Qadam / قَدَم)
+ * Primary authentication is Supabase Auth (cloud.js).
+ * This offline fallback uses salted PBKDF2-HMAC-SHA256 (100,000 iterations via Web Crypto API)
+ * and transparently migrates legacy sha_/fb_ accounts upon successful login.
  */
 window.STG_AUTH = (() => {
   'use strict';
@@ -44,6 +45,13 @@ window.STG_AUTH = (() => {
     return 'fb_' + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
   }
   async function hashPassword(password, salt) {
+    // Preferred: salted PBKDF2-HMAC-SHA256 (100,000 iterations) via STG_SEC
+    if (window.STG_SEC && typeof window.STG_SEC.pbkdf2Hash === 'function') {
+      try {
+        const derived = await window.STG_SEC.pbkdf2Hash(password, salt, 100000);
+        if (derived) return derived;
+      } catch { /* fallback below */ }
+    }
     const input = `${salt}::${password}::stg_v1`;
     if (window.crypto && crypto.subtle && window.TextEncoder) {
       try {
@@ -52,6 +60,28 @@ window.STG_AUTH = (() => {
       } catch { /* fallback below */ }
     }
     return fallbackHash(input);
+  }
+  async function verifyPassword(password, user) {
+    if (!user || !user.passHash) return false;
+    if (String(user.passHash).startsWith('pbkdf2_')) {
+      const m = /^pbkdf2_(\d+)_/.exec(user.passHash);
+      const iters = m ? Number(m[1]) : 100000;
+      if (window.STG_SEC && typeof window.STG_SEC.pbkdf2Hash === 'function') {
+        const calc = await window.STG_SEC.pbkdf2Hash(password || '', user.salt, iters);
+        return Boolean(calc && calc === user.passHash);
+      }
+      return false;
+    }
+    // Legacy sha_/fb_ verification
+    const input = `${user.salt}::${password || ''}::stg_v1`;
+    if (String(user.passHash).startsWith('sha_') && window.crypto && crypto.subtle && window.TextEncoder) {
+      try {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+        const sha = 'sha_' + Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+        return sha === user.passHash;
+      } catch { return false; }
+    }
+    return fallbackHash(input) === user.passHash;
   }
   function storageKeyForUser(userId) {
     return `stg_data_${userId}`;
@@ -70,7 +100,7 @@ window.STG_AUTH = (() => {
     const username = String(usernameRaw || '').trim().toLowerCase();
     if (username.length < 3) return { ok: false, errorAr: 'اسم المستخدم لازم يكون 3 حروف على الأقل', errorEn: 'Username must be at least 3 characters' };
     if (!/^[a-z0-9_.-]+$/.test(username)) return { ok: false, errorAr: 'استخدم حروف إنجليزية وأرقام فقط في اسم المستخدم', errorEn: 'Use letters, numbers, _ . - only' };
-    if (!password || password.length < 4) return { ok: false, errorAr: 'كلمة المرور لازم تكون 4 أحرف على الأقل', errorEn: 'Password must be at least 4 characters' };
+    if (!password || password.length < 6) return { ok: false, errorAr: 'كلمة المرور لازم تكون 6 أحرف على الأقل', errorEn: 'Password must be at least 6 characters' };
 
     const users = loadUsers();
     if (users.some((u) => u.username === username)) {
@@ -103,8 +133,20 @@ window.STG_AUTH = (() => {
     const users = loadUsers();
     const user = users.find((u) => u.username === username);
     if (!user) return { ok: false, errorAr: 'اسم المستخدم غير موجود', errorEn: 'Username not found' };
-    const hash = await hashPassword(password || '', user.salt);
-    if (hash !== user.passHash) return { ok: false, errorAr: 'كلمة المرور غير صحيحة', errorEn: 'Incorrect password' };
+    const ok = await verifyPassword(password || '', user);
+    if (!ok) return { ok: false, errorAr: 'كلمة المرور غير صحيحة', errorEn: 'Incorrect password' };
+    // Transparently upgrade legacy sha_/fb_ password hash to PBKDF2-HMAC-SHA256
+    if (!String(user.passHash).startsWith('pbkdf2_') && window.STG_SEC && window.STG_SEC.pbkdf2Hash) {
+      try {
+        const newSalt = makeSalt();
+        const upgraded = await window.STG_SEC.pbkdf2Hash(password || '', newSalt, 100000);
+        if (upgraded) {
+          user.salt = newSalt;
+          user.passHash = upgraded;
+          saveUsers(users);
+        }
+      } catch { /* non-blocking upgrade */ }
+    }
     setSession(user);
     return { ok: true, user };
   }

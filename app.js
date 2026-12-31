@@ -22,6 +22,8 @@
   const P610 = window.STG_P610;
   const P1115 = window.STG_P1115;
   const P1620 = window.STG_P1620;
+  const V2 = window.STG_V2;
+  const SEC = window.STG_SEC;
   let editingItemCtx = null;
   const DEFAULT_PLAYLIST_ID = 'PLJEObnngeJJg';
   const QURAN_TOTAL_PAGES = 604;
@@ -126,7 +128,7 @@
       today_word: 'اليوم', am: 'ص', pm: 'م',
       prayers: { Fajr: 'الفجر', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء' },
       cats: { food: 'أكل وشرب', transport: 'مواصلات', bills: 'فواتير', shopping: 'تسوق', health: 'صحة', fun: 'ترفيه', edu: 'تعليم', other: 'أخرى' },
-      themes: { light: 'فاتح كلاسيكي', dark: 'داكن ليلي', emerald: 'زمردي هادي', warm: 'دافئ / ورقي', ocean: 'أزرق محيطي', amoled: 'أسود AMOLED' },
+      themes: { light: 'فاتح كلاسيكي', dark: 'داكن هادئ', midnight: 'منتصف الليل', emerald: 'زمردي هادي', warm: 'دافئ / ورقي', ocean: 'أزرق محيطي', amoled: 'أسود AMOLED' },
       all_cats: 'كل الفئات', total_word: 'الإجمالي', done_word: 'تمت ✓', next_word: 'القادمة', log_word: 'سجّلها',
       paid_word: 'مدفوعة ✓', pay_bill_btn: 'سجّلها كمصروف', deposit_btn: '+ إيداع', withdraw_btn: '- سحب', transfer_btn: 'تحويل للتحويش',
       completed_pct: '% منجز', of: 'من', left_word: 'متبقي:', hrs: 'ساعة', min_s: 'د', day_s: 'يوم',
@@ -227,7 +229,7 @@
       today_word: 'Today', am: 'AM', pm: 'PM',
       prayers: { Fajr: 'Fajr', Dhuhr: 'Dhuhr', Asr: 'Asr', Maghrib: 'Maghrib', Isha: 'Isha' },
       cats: { food: 'Food', transport: 'Transport', bills: 'Bills', shopping: 'Shopping', health: 'Health', fun: 'Fun', edu: 'Education', other: 'Other' },
-      themes: { light: 'Classic Light', dark: 'Midnight Dark', emerald: 'Calm Emerald', warm: 'Warm Paper', ocean: 'Ocean Blue', amoled: 'AMOLED Black' },
+      themes: { light: 'Classic Light', dark: 'Calm Dark', midnight: 'Midnight', emerald: 'Calm Emerald', warm: 'Warm Paper', ocean: 'Ocean Blue', amoled: 'AMOLED Black' },
       all_cats: 'All Categories', total_word: 'Total', done_word: 'Done ✓', next_word: 'Next', log_word: 'Mark',
       paid_word: 'Paid ✓', pay_bill_btn: 'Log Expense', deposit_btn: '+ Deposit', withdraw_btn: '- Withdraw', transfer_btn: 'Transfer Surplus',
       completed_pct: '% done', of: 'of', left_word: 'Left:', hrs: 'h', min_s: 'm', day_s: 'days',
@@ -245,12 +247,13 @@
   }
 
   const THEMES = [
-    { id: 'light', colors: ['#f4f6fb', '#4f46e5', '#0d9488'] },
-    { id: 'dark', colors: ['#0b1120', '#6366f1', '#2dd4bf'] },
+    { id: 'dark', colors: ['#0b0f19', '#35c9a5', '#a78bfa'] },
+    { id: 'light', colors: ['#f4f6fb', '#0d9488', '#7c3aed'] },
+    { id: 'midnight', colors: ['#080c18', '#a78bfa', '#35c9a5'] },
+    { id: 'amoled', colors: ['#000000', '#35c9a5', '#f5c451'] },
     { id: 'emerald', colors: ['#f0f9f5', '#059669', '#0d9488'] },
     { id: 'warm', colors: ['#f7f1e6', '#b45309', '#0f766e'] },
     { id: 'ocean', colors: ['#0c192c', '#38bdf8', '#2dd4bf'] },
-    { id: 'amoled', colors: ['#000000', '#a78bfa', '#2dd4bf'] },
   ];
 
   const ADHKAR_DATA = {
@@ -380,10 +383,26 @@
     return AUTH ? AUTH.getActiveStorageKey() : 'yawmi_dashboard_v2';
   }
   function loadState() {
+    const key = activeStorageKey();
+    let parsed = null;
+    if (SEC && SEC.safeReadJSON) {
+      const read = SEC.safeReadJSON(key);
+      if (read.corrupt) {
+        setTimeout(() => showToast(isAr()
+          ? '⚠️ تم رصد بيانات محلية تالفة — تم حفظ نسخة منها في الأمان قبل الاستعادة'
+          : '⚠️ Corrupt local data detected — quarantined safely before recovery'), 500);
+        return defaultState();
+      }
+      if (!read.ok || read.missing || !read.data) return defaultState();
+      parsed = read.data;
+    } else {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return defaultState();
+        parsed = JSON.parse(raw);
+      } catch { return defaultState(); }
+    }
     try {
-      const raw = localStorage.getItem(activeStorageKey());
-      if (!raw) return defaultState();
-      const parsed = JSON.parse(raw);
       const base = defaultState();
       const merged = {
         ...base, ...parsed,
@@ -442,7 +461,7 @@
         }
         merged.alexandriaDefaultApplied = true;
       }
-      return merged;
+      return (SEC && SEC.migrateState) ? SEC.migrateState(merged) : merged;
     } catch { return defaultState(); }
   }
 
@@ -484,6 +503,7 @@
   if (CLOUD) CLOUD.onStatus(updateSyncPill);
 
   function saveState() {
+    if (SEC && SEC.SCHEMA_VERSION) state._schemaVersion = SEC.SCHEMA_VERSION;
     state._updatedAt = new Date().toISOString();
     try {
       localStorage.setItem(activeStorageKey(), JSON.stringify(state));
@@ -934,15 +954,20 @@
 
   function importChallengeFromHash() {
     if (!location.hash.startsWith('#challenge=')) return;
+    const encoded = location.hash.replace('#challenge=', '');
+    if (encoded.length > 2048) { history.replaceState(null, '', location.pathname + location.search); return; }
     try {
-      const raw = decodeURIComponent(escape(atob(location.hash.replace('#challenge=', ''))));
-      const ch = JSON.parse(raw);
+      const raw = decodeURIComponent(escape(atob(encoded)));
+      const parsed = JSON.parse(raw);
+      const ch = (SEC && SEC.validateSharedChallenge) ? SEC.validateSharedChallenge(parsed) : parsed;
       if (ch && ch.title && ch.goal && ch.type && !state.challenges.some((x) => x.title === ch.title && x.goal === ch.goal)) {
         state.challenges.unshift({ id: uid(), title: ch.title, type: ch.type, goal: Number(ch.goal) });
         saveState(); showToast(`🤝 ${ch.title}`); switchView('growth');
       }
       history.replaceState(null, '', location.pathname + location.search);
-    } catch {}
+    } catch {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
   }
 
   // ---------- Budget & Savings ----------
@@ -1395,10 +1420,14 @@
       layer.style.backgroundImage = p.bg;
       primary = p.primary; teal = p.teal; isDark = p.isDark;
     } else if (wp.type === 'image') {
-      layer.style.backgroundImage = `url("${wp.value}")`;
+      if (!SEC || SEC.isSafeWallpaperCssValue(wp.value)) {
+        layer.style.backgroundImage = `url("${wp.value}")`;
+      }
     } else if (wp.type === 'idb' && APEX) {
       APEX.loadWallpaperIDB(wp.value).then((dataUrl) => {
-        if (dataUrl) layer.style.backgroundImage = `url("${dataUrl}")`;
+        if (dataUrl && (!SEC || SEC.isSafeWallpaperCssValue(dataUrl))) {
+          layer.style.backgroundImage = `url("${dataUrl}")`;
+        }
       });
     }
 
@@ -1463,7 +1492,10 @@
     document.getElementById('dynamic-greeting').textContent = getDynamicGreeting();
     document.getElementById('page-title').textContent = viewTitle(currentView);
     document.getElementById('word-of-year-badge').textContent = `✦ ${state.settings.wordOfYear || 'Grow'}`;
-    document.getElementById('today-date').textContent = `${t('days')[now.getDay()]}${isAr() ? '، ' : ', '}${now.getDate()} ${t('months')[now.getMonth()]} ${now.getFullYear()}`;
+    const hijri = V2 ? V2.getHijriString(isAr()) : '';
+    const greg = `${t('days')[now.getDay()]}${isAr() ? '، ' : ', '}${now.getDate()} ${t('months')[now.getMonth()]} ${now.getFullYear()}`;
+    document.getElementById('today-date').textContent = hijri ? `${greg} • ${hijri}` : greg;
+    if (V2) V2.applyAccent(state);
     const pend = state.tasks.filter((x) => !x.done).length, tb = document.getElementById('badge-tasks');
     tb.textContent = pend; tb.style.display = pend > 0 ? 'inline-block' : 'none';
     const pl = state.prayerLogs[toLocalISO()] || {};
@@ -1519,6 +1551,7 @@
   function renderOverview() {
     renderQuote(); renderPrayerCountdownTick();
     if (SKY) SKY.renderOverviewBriefing({ state, money, allCats: allCategories(), ar: isAr() });
+    if (V2) V2.renderOverviewStrip({ state, ar: isAr() });
     if (TURBO) TURBO.renderOverviewPowerUps({ state, scoreFn: computeDailyScore, ar: isAr() });
     const today = toLocalISO();
     const sc = computeDailyScore(today);
@@ -2043,11 +2076,31 @@
   }
   function lockApp() { if (!state.settings.pinHash) { showToast('🔒'); return; } pinBuffer = ''; updatePinDots(); document.getElementById('pin-error').classList.add('hidden'); document.getElementById('pin-overlay').classList.remove('hidden'); }
   function updatePinDots() { document.querySelectorAll('#pin-dots span').forEach((d, i) => d.classList.toggle('filled', i < pinBuffer.length)); }
-  function handlePinKey(k) {
+  async function handlePinKey(k) {
     document.getElementById('pin-error').classList.add('hidden');
     if (k === 'clear') pinBuffer = ''; else if (k === 'back') pinBuffer = pinBuffer.slice(0, -1); else if (/^\d$/.test(k) && pinBuffer.length < 4) pinBuffer += k;
     updatePinDots();
-    if (pinBuffer.length === 4) { if (simpleHash(pinBuffer) === state.settings.pinHash) { document.getElementById('pin-overlay').classList.add('hidden'); pinBuffer = ''; } else { document.getElementById('pin-error').classList.remove('hidden'); pinBuffer = ''; setTimeout(updatePinDots, 180); } }
+    if (pinBuffer.length === 4) {
+      const entered = pinBuffer;
+      const ok = (SEC && SEC.verifyPin)
+        ? await SEC.verifyPin(entered, state.settings.pinHash, simpleHash)
+        : (simpleHash(entered) === state.settings.pinHash);
+      if (ok) {
+        // Transparently upgrade legacy weak FNV PIN hash to salted PBKDF2
+        if (SEC && SEC.hashPin && state.settings.pinHash && !String(state.settings.pinHash).includes('$pbkdf2_')) {
+          try {
+            const upgraded = await SEC.hashPin(entered);
+            if (upgraded) { state.settings.pinHash = upgraded; saveState(); }
+          } catch {}
+        }
+        document.getElementById('pin-overlay').classList.add('hidden');
+        pinBuffer = '';
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
+        pinBuffer = '';
+        setTimeout(updatePinDots, 180);
+      }
+    }
   }
   function dl(content, name, type) { const b = new Blob([content], { type }), u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; a.click(); URL.revokeObjectURL(u); }
 
@@ -2071,14 +2124,26 @@
       showToast(isAr() ? '☁️ جاري مزامنة بياناتك...' : '☁️ Syncing your data...');
       const pulled = await CLOUD.pullState(currentCloudUser.id);
       if (pulled.ok && pulled.state && typeof pulled.state === 'object' && Object.keys(pulled.state).length > 0) {
-        const localTime = Date.parse(state._updatedAt || 0) || 0;
-        const cloudTime = Date.parse(pulled.updatedAt || pulled.state._updatedAt || 0) || 0;
-        if (cloudTime >= localTime || localTime === 0) {
-          localStorage.setItem(activeStorageKey(), JSON.stringify(pulled.state));
+        if (SEC && SEC.mergeStatesSafe) {
+          const { merged, conflictDetected } = SEC.mergeStatesSafe(state, pulled.state, pulled.updatedAt);
+          if (SEC.createSafetySnapshot && conflictDetected) SEC.createSafetySnapshot(activeStorageKey(), state, 'pre_cloud_merge');
+          try { localStorage.setItem(activeStorageKey(), JSON.stringify(merged)); } catch {}
           state = loadState();
           migrated = true;
+          if (conflictDetected) {
+            await CLOUD.pushStateNow(currentCloudUser.id, state);
+            showToast(isAr() ? '🔄 تم دمج تعديلات الجهازين بأمان بدون فقدان بيانات' : '🔄 Conflict resolved safely by merging both devices');
+          }
         } else {
-          await CLOUD.pushStateNow(currentCloudUser.id, state);
+          const localTime = Date.parse(state._updatedAt || 0) || 0;
+          const cloudTime = Date.parse(pulled.updatedAt || pulled.state._updatedAt || 0) || 0;
+          if (cloudTime >= localTime || localTime === 0) {
+            localStorage.setItem(activeStorageKey(), JSON.stringify(pulled.state));
+            state = loadState();
+            migrated = true;
+          } else {
+            await CLOUD.pushStateNow(currentCloudUser.id, state);
+          }
         }
       } else if (pulled.ok && !pulled.state) {
         // Check if legacy local data exists to migrate straight to cloud!
@@ -2098,13 +2163,27 @@
     historySelectedDate = toLocalISO();
     if (ENH) ENH.ensureRecurringTasksForToday(state);
     if (CLOUD && currentCloudUser) {
+      if (CLOUD.onSessionExpired) {
+        CLOUD.onSessionExpired(() => {
+          currentCloudUser = null;
+          showToast(isAr() ? '🔒 انتهت جلستك — أعد تسجيل الدخول (بياناتك المحلية محفوظة)' : '🔒 Session expired — please sign in again (local data safe)');
+          showAuthOverlay('login');
+        });
+      }
       CLOUD.subscribeRealtime(currentCloudUser.id, (remoteData, updatedAt) => {
-        const lt = Date.parse(state._updatedAt || 0) || 0;
-        const rt = Date.parse(updatedAt || remoteData._updatedAt || 0) || 0;
-        if (rt > lt) {
-          localStorage.setItem(activeStorageKey(), JSON.stringify(remoteData));
+        if (SEC && SEC.mergeStatesSafe) {
+          const { merged } = SEC.mergeStatesSafe(state, remoteData, updatedAt);
+          try { localStorage.setItem(activeStorageKey(), JSON.stringify(merged)); } catch {}
           state = loadState();
           renderAll();
+        } else {
+          const lt = Date.parse(state._updatedAt || 0) || 0;
+          const rt = Date.parse(updatedAt || remoteData._updatedAt || 0) || 0;
+          if (rt > lt) {
+            localStorage.setItem(activeStorageKey(), JSON.stringify(remoteData));
+            state = loadState();
+            renderAll();
+          }
         }
       });
     }
@@ -2633,11 +2712,24 @@
         draggedTaskId = null;
       });
     });
-    document.getElementById('btn-set-pin').addEventListener('click', () => { const p = document.getElementById('set-pin-input').value.trim(); if (!/^\d{4}$/.test(p)) return; state.settings.pinHash = simpleHash(p); document.getElementById('set-pin-input').value = ''; document.getElementById('pin-status-text').textContent = t('pin_on'); saveState(); showToast('🔒'); });
+    document.getElementById('btn-set-pin').addEventListener('click', async () => {
+      const p = document.getElementById('set-pin-input').value.trim();
+      if (!/^\d{4}$/.test(p)) return;
+      state.settings.pinHash = (SEC && SEC.hashPin) ? (await SEC.hashPin(p)) || simpleHash(p) : simpleHash(p);
+      document.getElementById('set-pin-input').value = '';
+      document.getElementById('pin-status-text').textContent = t('pin_on');
+      saveState(); showToast('🔒');
+    });
     document.getElementById('btn-disable-pin').addEventListener('click', () => { state.settings.pinHash = null; document.getElementById('pin-status-text').textContent = t('pin_off'); saveState(); });
     document.getElementById('btn-lock-now').addEventListener('click', lockApp);
     document.querySelectorAll('#pin-keypad button').forEach((b) => b.addEventListener('click', () => handlePinKey(b.dataset.key)));
-    document.getElementById('btn-export-json').addEventListener('click', () => { state.settings.lastBackupAt = Date.now(); saveState(); dl(JSON.stringify(state, null, 2), `step-to-grow-backup-${toLocalISO()}.json`, 'application/json'); showToast('💾 ✓'); });
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      state.settings.lastBackupAt = Date.now();
+      saveState();
+      const payload = (SEC && SEC.buildExportPayload) ? SEC.buildExportPayload(state) : state;
+      dl(JSON.stringify(payload, null, 2), `step-to-grow-backup-${toLocalISO()}.json`, 'application/json');
+      showToast('💾 ✓');
+    });
     // Auth, Wizard, Closeout, History, Brain Dump & Modules
     document.querySelectorAll('#auth-tabs [data-auth-tab]').forEach((b) => b.addEventListener('click', () => { authTab = b.dataset.authTab; updateAuthTabsUI(); }));
     document.getElementById('auth-form').addEventListener('submit', async (e) => {
@@ -2724,15 +2816,23 @@
       const r = new FileReader();
       r.onload = () => {
         try {
-          const parsed = JSON.parse(String(r.result));
-          const doMerge = confirm(isAr() ? 'اضغط OK لدمج البيانات بذكاء مع بياناتك الحالية (أو Cancel للاستبدال بالكامل).' : 'Press OK to smart-merge with existing data (Cancel to replace all).');
-          const nextState = (doMerge && ESS) ? ESS.smartMergeState(state, parsed) : parsed;
+          const check = (SEC && SEC.validateBackupObject)
+            ? SEC.validateBackupObject(String(r.result))
+            : { ok: true, data: JSON.parse(String(r.result)) };
+          if (!check.ok) {
+            showToast(`⚠️ ${isAr() ? check.errorAr : check.errorEn}`);
+            return;
+          }
+          if (SEC && SEC.createSafetySnapshot) SEC.createSafetySnapshot(activeStorageKey(), state, 'pre_import');
+          const doMerge = confirm(isAr() ? 'اضغط OK لدمج البيانات بذكاء مع بياناتك الحالية (أو Cancel للاستبدال بالكامل — تم حفظ لقطة أمان قبل الاستيراد).' : 'Press OK to smart-merge with existing data (Cancel to replace all — a safety snapshot was saved).');
+          const nextState = (doMerge && ESS) ? ESS.smartMergeState(state, check.data) : check.data;
           localStorage.setItem(activeStorageKey(), JSON.stringify(nextState));
           state = loadState(); saveState(); closeModal('settings-modal'); renderAll();
-          showToast(isAr() ? '✓ تم استيراد البيانات بنجاح' : '✓ Imported!');
-        } catch { showToast('Invalid JSON'); }
+          showToast(isAr() ? '✓ تم التحقق واستيراد البيانات بأمان' : '✓ Verified & imported safely!');
+        } catch { showToast(isAr() ? '⚠️ ملف JSON غير صالح' : '⚠️ Invalid JSON'); }
       };
       r.readAsText(f);
+      e.target.value = '';
     });
     // ---- V13 ESSENTIALS DIRECT LISTENERS ----
     document.getElementById('task-search').addEventListener('input', renderTasks);
@@ -2861,7 +2961,16 @@
         saveState(); renderPrayerView(); showToast('✓');
       }
     });
-    document.getElementById('btn-reset-all').addEventListener('click', () => { if (confirm('Delete all data for this account?')) { localStorage.removeItem(activeStorageKey()); state = defaultState(); closeModal('settings-modal'); renderAll(); } });
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      if (confirm('Delete all data for this account? (A safety snapshot will be kept locally.)')) {
+        if (SEC && SEC.createSafetySnapshot) SEC.createSafetySnapshot(activeStorageKey(), state, 'pre_reset');
+        localStorage.removeItem(activeStorageKey());
+        state = defaultState();
+        closeModal('settings-modal');
+        renderAll();
+        showToast(isAr() ? '🛡️ تم الحفظ في لقطات الأمان وإعادة التعيين' : '🛡️ Safety snapshot saved & reset');
+      }
+    });
     document.getElementById('btn-open-cmd').addEventListener('click', () => { renderCmdList(''); openModal('cmd-modal'); document.getElementById('cmd-input').focus(); });
     document.getElementById('btn-close-cmd').addEventListener('click', () => closeModal('cmd-modal'));
     document.getElementById('cmd-input').addEventListener('input', (e) => renderCmdList(e.target.value));
@@ -2890,12 +2999,21 @@
       if (!document.hidden && CLOUD && currentCloudUser && !CLOUD.hasPending()) {
         const pulled = await CLOUD.pullState(currentCloudUser.id);
         if (pulled.ok && pulled.state && typeof pulled.state === 'object' && Object.keys(pulled.state).length > 0) {
-          const localTime = Date.parse(state._updatedAt || 0) || 0;
-          const cloudTime = Date.parse(pulled.updatedAt || pulled.state._updatedAt || 0) || 0;
-          if (cloudTime > localTime) {
-            try { localStorage.setItem(activeStorageKey(), JSON.stringify(pulled.state)); } catch {}
-            state = loadState();
-            renderAll();
+          if (SEC && SEC.mergeStatesSafe) {
+            const { merged, conflictDetected } = SEC.mergeStatesSafe(state, pulled.state, pulled.updatedAt);
+            if (conflictDetected) {
+              try { localStorage.setItem(activeStorageKey(), JSON.stringify(merged)); } catch {}
+              state = loadState();
+              renderAll();
+            }
+          } else {
+            const localTime = Date.parse(state._updatedAt || 0) || 0;
+            const cloudTime = Date.parse(pulled.updatedAt || pulled.state._updatedAt || 0) || 0;
+            if (cloudTime > localTime) {
+              try { localStorage.setItem(activeStorageKey(), JSON.stringify(pulled.state)); } catch {}
+              state = loadState();
+              renderAll();
+            }
           }
         }
       }
@@ -3125,6 +3243,14 @@
       ar: isAr,
       onAwardGold: (amt) => { if (SKY) SKY.awardGold(state, amt, 'p1620'); },
       renderProHub: () => { if (SKY) SKY.renderHub({ state, money, allCats: allCategories(), ar: isAr(), scoreFn: computeDailyScore }); },
+    });
+  }
+  if (V2) {
+    V2.bindEvents({
+      getState: () => state,
+      save: saveState,
+      toast: showToast,
+      ar: isAr,
     });
   }
   if (ESS) ESS.setupOfflineBanner(isAr);
