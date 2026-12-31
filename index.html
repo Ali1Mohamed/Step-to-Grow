@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
@@ -93,7 +93,7 @@
           <h3 data-i18n="wiz_title">✨ خصّص Step to Grow على مقاسك</h3>
           <small class="subtitle" id="wiz-step-counter">1 / 10</small>
         </div>
-        <button class="icon-btn" id="btn-close-wizard" title="Skip">✕</button>
+        <button class="icon-btn" id="btn-close-wizard" title="Skip" aria-label="Close wizard">✕</button>
       </div>
       <div class="progress-bar" style="margin:0 18px"><div class="progress-fill fill-indigo" id="wiz-progress-bar" style="width:10%"></div></div>
       <div class="modal-body" id="wiz-body"></div>
@@ -116,7 +116,7 @@
         <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
         <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
         <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
-        <button data-key="clear" class="pin-fn" data-i18n="clear">مسح</button><button data-key="0">0</button><button data-key="back" class="pin-fn">⌫</button>
+        <button data-key="clear" class="pin-fn" data-i18n="clear">مسح</button><button data-key="0">0</button><button data-key="back" class="pin-fn" aria-label="Backspace">⌫</button>
       </div>
     </div>
   </div>
@@ -139,7 +139,7 @@
             <span data-i18n="brand_sub">قَدَم • Qadam</span>
           </div>
         </button>
-        <button type="button" class="icon-btn sidebar-collapse-btn" id="btn-collapse-sidebar" title="تصغير / توسيع القائمة">⇄</button>
+        <button type="button" class="icon-btn sidebar-collapse-btn" id="btn-collapse-sidebar" title="تصغير / توسيع القائمة" aria-label="Toggle sidebar">⇄</button>
       </div>
 
       <nav class="nav-list" aria-label="Main navigation">
@@ -311,7 +311,7 @@
           <div class="quote-actions">
             <button class="score-chip" id="ov-score-chip" data-goto="history">⭐ 0/100</button>
             <button class="level-chip" data-goto="growth" id="ov-level-chip">🏆 L1 • 0 XP</button>
-            <button class="icon-btn" id="btn-next-quote" title="New quote">↻</button>
+            <button class="icon-btn" id="btn-next-quote" title="New quote" aria-label="Next quote">↻</button>
           </div>
         </div>
 
@@ -364,8 +364,8 @@
                 <div class="water-sub" id="ov-water-label">0 / 8</div>
               </div>
               <div class="water-btns">
-                <button class="icon-btn" id="btn-water-minus">−</button>
-                <button class="icon-btn btn-water-plus" id="btn-water-plus">+</button>
+                <button class="icon-btn" id="btn-water-minus" aria-label="Decrease water">−</button>
+                <button class="icon-btn btn-water-plus" id="btn-water-plus" aria-label="Increase water">+</button>
               </div>
             </div>
             <div class="water-cups" id="ov-water-cups"></div>
@@ -576,7 +576,7 @@
               <div class="quran-meta">
                 <span><span data-i18n="khatmah_total">إجمالي الختمة:</span> <strong id="quran-total-pages">0</strong> / 604</span>
                 <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
-                  <label class="inline-num-label"><span data-i18n="daily_target">هدفي اليومي:</span> <input type="number" id="quran-target-input" min="1" max="100" value="20" style="width:70px;padding:4px 8px" /></label>
+                  <label class="inline-num-label"><span data-i18n="daily_target">هدفي اليومي:</span> <input type="number" id="quran-target-input" min="1" max="100" value="20" style="width:70px;padding:4px 8px" aria-label="Daily Quran target pages"/></label>
                   <button class="btn btn-ghost btn-sm" id="btn-quran-reset-khatmah" data-i18n="new_khatmah">بدء ختمة جديدة</button>
                 </div>
               </div>
@@ -640,7 +640,7 @@
               <option value="medium" selected data-i18n="prio_medium_full">أولوية متوسطة</option>
               <option value="low" data-i18n="prio_low_full">أولوية منخفضة</option>
             </select>
-            <input type="date" id="task-due" />
+            <input type="date" id="task-due" aria-label="Due date"/>
             <input type="text" id="task-tag" data-i18n-ph="ph_tag" placeholder="تصنيف" />
             <select id="task-repeat" aria-label="Repeat" title="تكرار المهمة">
               <option value="none">مرة واحدة</option>
@@ -975,9 +975,9 @@
       <section class="view" id="view-expenses">
         <div class="expenses-topbar">
           <div class="month-picker">
-            <button class="icon-btn" id="btn-prev-month">→</button>
+            <button class="icon-btn" id="btn-prev-month" aria-label="Previous month">→</button>
             <strong id="selected-month-label">—</strong>
-            <button class="icon-btn" id="btn-next-month">←</button>
+            <button class="icon-btn" id="btn-next-month" aria-label="Next month">←</button>
           </div>
           <div class="topbar-actions">
             <button class="btn btn-soft btn-sm" id="btn-export-csv" data-i18n="export_csv">تصدير CSV (Excel)</button>
@@ -1027,7 +1027,7 @@
               </div>
               <div class="form-row-2">
                 <label class="field"><span data-i18n="note_opt">ملاحظة</span><input type="text" id="exp-note" data-i18n-ph="ph_exp_note" placeholder="غداء، مواصلات" /></label>
-                <label class="field"><span data-i18n="date">التاريخ</span><input type="date" id="exp-date" required /></label>
+                <label class="field"><span data-i18n="date">التاريخ</span><input type="date" id="exp-date" required aria-label="Expense date"/></label>
               </div>
               <button type="submit" class="btn btn-primary btn-block" id="exp-submit-btn">+ تسجيل المصروف</button>
               <button type="button" class="btn btn-ghost btn-block hidden" id="exp-cancel-edit" data-i18n="cancel_edit">إلغاء التعديل</button>
@@ -1168,9 +1168,9 @@
           </div>
           <div class="exp-range-bar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
             <small class="subtitle">فترة مخصصة:</small>
-            <input type="date" id="exp-range-from" style="width:auto;padding:5px 8px" />
+            <input type="date" id="exp-range-from" style="width:auto;padding:5px 8px" aria-label="From date"/>
             <span>→</span>
-            <input type="date" id="exp-range-to" style="width:auto;padding:5px 8px" />
+            <input type="date" id="exp-range-to" style="width:auto;padding:5px 8px" aria-label="To date"/>
             <span class="tag-emerald" id="exp-range-total">—</span>
           </div>
           <div class="table-wrap"><table class="data-table"><thead><tr><th data-i18n="date">التاريخ</th><th data-i18n="category">الفئة</th><th data-i18n="note">ملاحظة</th><th data-i18n="amount">المبلغ</th><th data-i18n="action">إجراء</th></tr></thead><tbody id="expenses-tbody"></tbody></table></div>
@@ -1299,7 +1299,7 @@
           <div class="card">
             <div class="card-header">
               <h3 data-i18n="journal_title">📝 مفكرة وتقييم اليوم</h3>
-              <input type="date" id="journal-date" style="width:auto" />
+              <input type="date" id="journal-date" style="width:auto" aria-label="Journal date"/>
             </div>
             <form id="journal-form" class="expense-form">
               <div class="field">
@@ -1365,9 +1365,9 @@
           <div class="card-header">
             <h3 data-i18n="history_day_title">📆 السجل اليومي (يوم بيوم)</h3>
             <div class="topbar-actions">
-              <button class="icon-btn" id="btn-hist-prev" title="Previous day">→</button>
+              <button class="icon-btn" id="btn-hist-prev" title="Previous day" aria-label="Previous day">→</button>
               <input type="date" id="history-date-picker" style="width:auto" />
-              <button class="icon-btn" id="btn-hist-next" title="Next day">←</button>
+              <button class="icon-btn" id="btn-hist-next" title="Next day" aria-label="Next day">←</button>
               <button class="btn btn-soft btn-sm" id="btn-hist-today" data-i18n="today_word">اليوم</button>
             </div>
           </div>
@@ -1475,7 +1475,7 @@
     <div class="modal" role="dialog" aria-modal="true">
       <div class="modal-header">
         <h3 data-i18n="settings_title">الإعدادات والبلد والثيمات والخلفيات</h3>
-        <button class="icon-btn" id="btn-close-settings">✕</button>
+        <button class="icon-btn" id="btn-close-settings" aria-label="Close settings">✕</button>
       </div>
       <div class="modal-body">
         <div class="avatar-settings-row">
@@ -1648,7 +1648,7 @@
   <!-- Quick Expense Modal -->
   <div class="modal-backdrop hidden" id="quick-expense-modal">
     <div class="modal modal-sm" role="dialog" aria-modal="true">
-      <div class="modal-header"><h3 data-i18n="quick_exp_title">إضافة مصروف سريع</h3><button class="icon-btn" id="btn-close-quick-exp">✕</button></div>
+      <div class="modal-header"><h3 data-i18n="quick_exp_title">إضافة مصروف سريع</h3><button class="icon-btn" id="btn-close-quick-exp" aria-label="Close quick expense">✕</button></div>
       <form class="modal-body" id="quick-expense-form">
         <label class="field"><span data-i18n="amount">المبلغ</span><input type="number" id="qexp-amount" step="any" min="0.01" placeholder="45" required /></label>
         <label class="field"><span data-i18n="category">الفئة</span><select id="qexp-category"></select></label>
@@ -1661,7 +1661,7 @@
   <!-- Goal Deposit Modal -->
   <div class="modal-backdrop hidden" id="deposit-modal">
     <div class="modal modal-sm" role="dialog" aria-modal="true">
-      <div class="modal-header"><h3 id="deposit-modal-title">—</h3><button class="icon-btn" id="btn-close-deposit">✕</button></div>
+      <div class="modal-header"><h3 id="deposit-modal-title">—</h3><button class="icon-btn" id="btn-close-deposit" aria-label="Close deposit">✕</button></div>
       <form class="modal-body" id="deposit-form">
         <input type="hidden" id="deposit-goal-id" />
         <input type="hidden" id="deposit-mode" value="add" />
@@ -1674,7 +1674,7 @@
   <!-- Command Palette -->
   <div class="modal-backdrop hidden" id="cmd-modal">
     <div class="modal modal-sm" role="dialog" aria-modal="true">
-      <div class="modal-header"><h3 data-i18n="cmd_title">⚡ أوامر سريعة (Ctrl+K)</h3><button class="icon-btn" id="btn-close-cmd">✕</button></div>
+      <div class="modal-header"><h3 data-i18n="cmd_title">⚡ أوامر سريعة (Ctrl+K)</h3><button class="icon-btn" id="btn-close-cmd" aria-label="Close commands">✕</button></div>
       <div class="modal-body">
         <input type="search" id="cmd-input" data-i18n-ph="ph_cmd" placeholder="ابحث عن صفحة أو إجراء..." />
         <div class="list-stack" id="cmd-list"></div>
@@ -1687,7 +1687,7 @@
     <div class="modal" role="dialog" aria-modal="true">
       <div class="modal-header">
         <h3 data-i18n="closeout_title">🌙 ملخص وقفل اليوم</h3>
-        <button class="icon-btn" id="btn-close-closeout">✕</button>
+        <button class="icon-btn" id="btn-close-closeout" aria-label="Close day summary">✕</button>
       </div>
       <div class="modal-body" id="closeout-body"></div>
     </div>
@@ -1712,7 +1712,7 @@
         <button type="button" class="icon-btn" id="fd-toggle-timer" title="Start/Pause">▶</button>
         <button type="button" class="icon-btn" id="fd-open-zen" title="Zen Mode">🌅</button>
         <button type="button" class="icon-btn" id="fd-expand" title="Expand/Collapse">⤢</button>
-        <button type="button" class="icon-btn" id="fd-close" title="Close">✕</button>
+        <button type="button" class="icon-btn" id="fd-close" title="Close" aria-label="Close music player">✕</button>
       </div>
     </div>
     <div class="fd-player-slot" id="fd-player-slot"></div>
@@ -1723,7 +1723,7 @@
     <div class="modal modal-sm wrapped-modal-card" role="dialog" aria-modal="true">
       <div class="modal-header">
         <h3>✨ Step to Grow Wrapped</h3>
-        <button class="icon-btn" id="btn-close-wrapped">✕</button>
+        <button class="icon-btn" id="btn-close-wrapped" aria-label="Close wrapped report">✕</button>
       </div>
       <div class="modal-body">
         <div id="wrapped-slide-body"></div>
@@ -1738,7 +1738,7 @@
   <!-- Keyboard Shortcuts Cheat Sheet Modal -->
   <div class="modal-backdrop hidden" id="shortcuts-modal">
     <div class="modal modal-sm" role="dialog" aria-modal="true">
-      <div class="modal-header"><h3>⌨️ اختصارات الكيبورد السريعة</h3><button class="icon-btn" id="btn-close-shortcuts">✕</button></div>
+      <div class="modal-header"><h3>⌨️ اختصارات الكيبورد السريعة</h3><button class="icon-btn" id="btn-close-shortcuts" aria-label="Close shortcuts">✕</button></div>
       <div class="modal-body">
         <div class="bill-row"><span>البحث الشامل والأوامر</span><code>Ctrl + K</code></div>
         <div class="bill-row"><span>وضع التركيز الكامل (Zen)</span><code>Z</code></div>
@@ -1753,7 +1753,7 @@
   <!-- Quick Help Guide Modal -->
   <div class="modal-backdrop hidden" id="help-modal">
     <div class="modal modal-sm" role="dialog" aria-modal="true">
-      <div class="modal-header"><h3>❓ دليل استخدام Step to Grow</h3><button class="icon-btn" id="btn-close-help">✕</button></div>
+      <div class="modal-header"><h3>❓ دليل استخدام Step to Grow</h3><button class="icon-btn" id="btn-close-help" aria-label="Close help">✕</button></div>
       <div class="modal-body" style="font-size:0.9rem;line-height:1.7">
         <p><strong>🎙️ احكي لي يومك:</strong> اكتب جملة زي "صرفت 80 غداء / شربت 2 مية / تمرنت 30 دقيقة" وبتتسجل فوراً.</p>
         <p><strong>☁️ المزامنة:</strong> أي تعديل بيتحفظ محلياً فوراً وبيتزامن تلقائياً مع السحابة بين الموبايل والكمبيوتر.</p>
@@ -1768,7 +1768,7 @@
   <!-- Universal Edit Item Modal (Tasks / Habits / Goals / Bills) -->
   <div class="modal-backdrop hidden" id="edit-item-modal">
     <div class="modal modal-sm" role="dialog" aria-modal="true">
-      <div class="modal-header"><h3 id="edit-item-title">✏️ تعديل</h3><button class="icon-btn" id="btn-close-edit-item">✕</button></div>
+      <div class="modal-header"><h3 id="edit-item-title">✏️ تعديل</h3><button class="icon-btn" id="btn-close-edit-item" aria-label="Close edit modal">✕</button></div>
       <form class="modal-body" id="edit-item-form">
         <label class="field"><span>الاسم / العنوان</span><input type="text" id="edit-item-name" required /></label>
         <label class="field hidden" id="edit-item-extra-wrap"><span id="edit-item-extra-lbl">قيمة إضافية</span><input type="text" id="edit-item-extra" /></label>
@@ -1786,7 +1786,7 @@
           <h3 id="emoji-picker-title">😀 مكتبة الإيموجيز</h3>
           <span class="tag-emerald" id="emoji-picker-count">260+</span>
         </div>
-        <button class="icon-btn" id="btn-close-emoji-picker">✕</button>
+        <button class="icon-btn" id="btn-close-emoji-picker" aria-label="Close emoji picker">✕</button>
       </div>
       <div class="modal-body" style="padding-top:10px">
         <input type="search" id="emoji-picker-search" placeholder="ابحث بالعربي أو الإنجليزي (مثلاً: هدف، قلب، fire، mosque)..." />
@@ -1801,7 +1801,7 @@
     <div class="modal modal-sm" role="dialog" aria-modal="true">
       <div class="modal-header">
         <h3>📧 استعادة كلمة المرور</h3>
-        <button class="icon-btn" id="btn-close-forgot-pw">✕</button>
+        <button class="icon-btn" id="btn-close-forgot-pw" aria-label="Close reset password">✕</button>
       </div>
       <form class="modal-body" id="forgot-pw-form">
         <p class="subtitle" style="line-height:1.6">اكتب <strong>البريد الإلكتروني الحقيقي</strong> المسجّل بيه حسابك (مثلاً Gmail)، وهنبعتلك فوراً رابط لتعيين كلمة مرور جديدة.</p>
@@ -1821,7 +1821,7 @@
     <div class="modal modal-sm" role="dialog" aria-modal="true">
       <div class="modal-header">
         <h3>🔐 تعيين كلمة مرور جديدة</h3>
-        <button class="icon-btn" id="btn-close-recovery-pw">✕</button>
+        <button class="icon-btn" id="btn-close-recovery-pw" aria-label="Close update password">✕</button>
       </div>
       <form class="modal-body" id="recovery-pw-form">
         <label class="field">
@@ -1856,7 +1856,7 @@
     <div class="modal modal-sm" role="dialog" aria-modal="true">
       <div class="modal-header">
         <h3>🆕 إيه الجديد في Step to Grow؟</h3>
-        <button class="icon-btn" id="btn-close-changelog">✕</button>
+        <button class="icon-btn" id="btn-close-changelog" aria-label="Close updates">✕</button>
       </div>
       <div class="modal-body" id="ng-changelog-body"></div>
     </div>
@@ -1867,7 +1867,7 @@
     <div class="modal modal-sm" role="dialog" aria-modal="true">
       <div class="modal-header">
         <h3 id="legal-modal-title">—</h3>
-        <button class="icon-btn" id="btn-close-legal">✕</button>
+        <button class="icon-btn" id="btn-close-legal" aria-label="Close info modal">✕</button>
       </div>
       <div class="modal-body" id="legal-modal-body" style="font-size:0.9rem;line-height:1.75"></div>
     </div>
@@ -1903,3 +1903,4 @@
   <script src="app.js"></script>
 </body>
 </html>
+

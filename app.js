@@ -2477,11 +2477,23 @@
       }
     });
 
-    // Schedule inline autosave
+    // Schedule inline autosave + live planned counter update
     document.getElementById('schedule-grid').addEventListener('change', (e) => {
       const h = e.target.dataset.schedHour; if (!h) return;
       const d = document.getElementById('schedule-date').value || toLocalISO();
-      state.schedule[d] = state.schedule[d] || {}; state.schedule[d][h] = e.target.value; saveState();
+      state.schedule[d] = state.schedule[d] || {};
+      const v = e.target.value.trim();
+      if (v) state.schedule[d][h] = v;
+      else delete state.schedule[d][h];
+      saveState();
+      const row = e.target.closest('.sched-row');
+      if (row) row.classList.toggle('sched-filled', Boolean(v));
+      const badge = document.getElementById('sched-planned-badge');
+      if (badge) {
+        let cnt = 0;
+        for (let hr = 6; hr <= 23; hr++) { if (String((state.schedule[d] || {})[hr] || '').trim()) cnt++; }
+        badge.textContent = `${cnt} / 18`;
+      }
     });
     document.getElementById('schedule-date').addEventListener('change', renderSchedule);
     document.getElementById('btn-clear-schedule').addEventListener('click', () => { delete state.schedule[document.getElementById('schedule-date').value]; saveState(); renderSchedule(); });
