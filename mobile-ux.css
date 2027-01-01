@@ -1,0 +1,53 @@
+/* Mobile UX: compact header, focused home, 5-item bottom bar with centre + */
+.ux-only { display: none !important; }
+
+@media (max-width: 820px) {
+  .ux-only { display: inline-flex !important; }
+
+  /* 1. Header: secondary buttons live behind ⋯ */
+  .topbar-start { width: 100%; }
+  .topbar-title-block { flex: 1; min-width: 0; }
+  #ux-more-actions { width: 44px; height: 44px; align-items: center; justify-content: center; font-size: 1.3rem; }
+  .topbar .topbar-actions { display: none; }
+  .topbar.ux-open .topbar-actions { display: flex; }
+  .topbar-actions > button { min-height: 44px; }
+  #btn-quick-expense { display: none !important; }
+
+  /* 2. Home: essentials first, the rest behind "show more" */
+  #view-overview.active { display: flex; flex-direction: column; }
+  #view-overview > * { order: 10; flex-shrink: 0; }
+  #view-overview > .hero-strip { order: 1; }
+  #view-overview > #ov-turbo-card { order: 2; }
+  #view-overview > :has(#ov-habits-list) { order: 3; }
+  #view-overview > .kpi-grid { order: 4; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-overview > #ux-show-more { order: 5; display: flex !important; justify-content: center; min-height: 48px; margin: 4px 0 14px; }
+  #view-overview:not(.ux-all) > :not(.hero-strip):not(#ov-turbo-card):not(:has(#ov-habits-list)):not(.kpi-grid):not(#ux-show-more) { display: none !important; }
+  #view-overview:not(.ux-all) > .kpi-grid > :not([data-goto="expenses"]) { display: none; }
+  #view-overview:not(.ux-all) > .kpi-grid { grid-template-columns: 1fr; }
+  #view-overview:not(.ux-all) .card:has(#ov-habits-list) { order: -1; }
+
+  #view-overview:not(.ux-all) .hero-strip > :not(.hero-prayer-card) { display: none; }
+
+  #view-overview:not(.ux-all) #ov-turbo-card .card:not(.mit-card) { display: none; }
+
+  /* 3. Bottom bar: home, tasks, (+), prayer, expenses, more */
+  .mobile-nav { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center; }
+  .mobile-nav .nav-item { min-height: 50px; font-size: 0.72rem; justify-content: center; }
+  .mobile-nav .nav-item span:first-child { font-size: 1.2rem; }
+  .mobile-nav [data-view="pomodoro"], .mobile-nav [data-view="growth"], .mobile-nav [data-view="history"] { display: none; }
+  .mobile-nav [data-view="overview"] { order: 1; }
+  .mobile-nav [data-view="tasks"] { order: 2; }
+  .mobile-nav [data-view="prayer"] { order: 4; }
+  .mobile-nav [data-view="expenses"] { order: 5; }
+  .mobile-nav #ux-nav-more { order: 6; }
+  .mobile-nav::after { content: ""; order: 3; }
+
+  /* 4. The + button sits in the middle of the bar */
+  .stg-fab-wrap { inset-inline-start: calc(100% / 6 * 2); inset-inline-end: auto; width: calc(100% / 6); bottom: max(13px, calc(env(safe-area-inset-bottom) + 5px)); align-items: center; }
+  .stg-fab-menu { width: max-content; }
+}
+
+@media (max-width: 600px) {
+  /* The bar is inset 10px + 4px padding on phones */
+  .stg-fab-wrap { inset-inline-start: calc(15px + (100% - 30px) / 6 * 2); width: calc((100% - 30px) / 6); }
+}
